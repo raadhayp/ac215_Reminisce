@@ -13,7 +13,7 @@ dependencies = [
 package = false
 
 [tool.uv.sources]
-reminisce-common = { path = "../common" }
+reminisce-common = { path = "../common", editable = true }
 
 [dependency-groups]
 dev = ["pytest>=9.1", "pytest-cov>=7.1"]

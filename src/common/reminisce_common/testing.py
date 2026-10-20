@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 
 import psycopg
+import pytest
 
 from reminisce_common.config import Settings
 
@@ -66,6 +67,23 @@ def database_available(settings: Settings) -> bool:
             return True
     except psycopg.OperationalError:
         return False
+
+
+def require_database(settings: Settings) -> None:
+    """Skip a test when Postgres is unreachable, or fail it when REQUIRE_DB=1.
+
+    `make test` and CI set REQUIRE_DB=1, so a missing database can never turn the
+    integration tests into silent skips there.
+    """
+    if database_available(settings):
+        return
+    message = (
+        f"Postgres not reachable at {settings.postgres_host}:{settings.postgres_port} "
+        "(run `docker compose up -d postgres`)"
+    )
+    if os.environ.get("REQUIRE_DB") == "1":
+        pytest.fail(message)
+    pytest.skip(message)
 
 
 def reset_test_database(settings: Settings) -> None:

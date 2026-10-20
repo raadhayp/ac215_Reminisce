@@ -26,9 +26,8 @@ def settings():
 @pytest.fixture
 def test_db(settings):
     """A freshly reset reminisce_test database (skips if Postgres is not running)."""
-    from reminisce_common.testing import database_available, reset_test_database
+    from reminisce_common.testing import require_database, reset_test_database
 
-    if not database_available(settings):
-        pytest.skip("Postgres not reachable (run `docker compose up -d postgres`)")
+    require_database(settings)
     reset_test_database(settings)
     return settings

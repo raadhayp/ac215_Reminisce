@@ -220,7 +220,7 @@ dev = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.156,<0.157" },
     { name = "openai", specifier = ">=3.35,<4" },
-    { name = "reminisce-common", extras = ["embeddings", "gcs"], directory = "../common" },
+    { name = "reminisce-common", extras = ["embeddings", "gcs"], editable = "../common" },
     { name = "uvicorn", specifier = ">=0.54,<0.55" },
 ]
 
@@ -949,7 +949,7 @@ wheels = [
 [[package]]
 name = "reminisce-common"
 version = "0.2.0"
-source = { directory = "../common" }
+source = { editable = "../common" }
 dependencies = [
     { name = "pgvector" },
     { name = "psycopg", extra = ["binary"] },
@@ -980,6 +980,8 @@ provides-extras = ["embeddings", "gcs"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "fastembed", specifier = ">=0.9,<0.10" },
+    { name = "google-cloud-storage", specifier = ">=3.17,<4" },
     { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-cov", specifier = ">=7.1" },
 ]

@@ -49,6 +49,7 @@ jobs:
       POSTGRES_PASSWORD: reminisce_ci
       POSTGRES_DB: reminisce_test
       MOCK_MODELS: "true"
+      REQUIRE_DB: "1"  # integration tests must run, never skip
       FASTEMBED_CACHE_PATH: ${{ github.workspace }}/.fastembed
     steps:
       - uses: actions/checkout@v7

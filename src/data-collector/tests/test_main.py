@@ -3,13 +3,12 @@
 import pytest
 
 from reminisce_common import db
-from reminisce_common.testing import database_available, reset_test_database
+from reminisce_common.testing import require_database, reset_test_database
 
 
 @pytest.mark.integration
 def test_collector_registers_everything_once(settings):
-    if not database_available(settings):
-        pytest.skip("Postgres not reachable (run `docker compose up -d postgres`)")
+    require_database(settings)
     reset_test_database(settings)
     import main
 

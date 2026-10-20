@@ -101,10 +101,9 @@ def _event(conn, family_id, title, place, date, people, facts, tmp_path):
 def seeded(settings, tmp_path):
     """Two families. Both have a beach memory, so search must keep them apart."""
     from reminisce_common import db
-    from reminisce_common.testing import database_available, reset_test_database
+    from reminisce_common.testing import require_database, reset_test_database
 
-    if not database_available(settings):
-        pytest.skip("Postgres not reachable (run `docker compose up -d postgres`)")
+    require_database(settings)
     reset_test_database(settings)
     ids = {}
     with db.connect(settings) as conn:

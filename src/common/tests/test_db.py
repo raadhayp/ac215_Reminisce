@@ -3,7 +3,7 @@
 import pytest
 
 from reminisce_common import db
-from reminisce_common.testing import database_available, reset_test_database
+from reminisce_common.testing import require_database, reset_test_database
 
 
 class FakeConn:
@@ -33,8 +33,7 @@ def test_scoped_query_passes_family_id():
 
 @pytest.mark.integration
 def test_round_trip_against_postgres(settings):
-    if not database_available(settings):
-        pytest.skip("Postgres not reachable (run `docker compose up -d postgres`)")
+    require_database(settings)
     reset_test_database(settings)
     with db.connect(settings) as conn:
         db.execute_global(

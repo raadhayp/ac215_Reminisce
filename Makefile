@@ -52,7 +52,7 @@ test:  ## Run pytest for every Python service (models mocked, needs Docker for P
 	docker compose up -d --wait postgres
 	@set -e; for s in $(SERVICES); do \
 	  echo "=== $$s ==="; \
-	  POSTGRES_HOST=localhost POSTGRES_PORT=$(PG_HOST_PORT) POSTGRES_DB=reminisce_test \
+	  REQUIRE_DB=1 POSTGRES_HOST=localhost POSTGRES_PORT=$(PG_HOST_PORT) POSTGRES_DB=reminisce_test \
 	  uv run --directory src/$$s --frozen pytest; \
 	done
 
