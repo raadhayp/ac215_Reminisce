@@ -137,10 +137,12 @@ All model IDs come from environment variables and are recorded on every pipeline
 | | Families | Memories | Uploads | Photos | Voice notes |
 |---|---|---|---|---|---|
 | Synthetic (now, in git) | 3 | 24 | 25 | 25 | 12 |
-| Real (team + friends, DVC) | target ≥ 3 | target ≥ 10 | — | — | optional |
+| Real (team pilot, DVC) | 2 | 11 | 11 | 11 | 0 |
 
 Each synthetic family has a focal person (healthy baseline, mild decline, moderate decline)
-and 3–4 relatives. Required edge cases are built in: **conflicting details** (two relatives
+and 3–4 relatives. The real pilot follows `docs/real_data_protocol.md`: each of us told the
+stories behind our own photos and the other uploaded them as the "family member" (both consented;
+photos converted to JPEG with all metadata stripped). Required edge cases are built in: **conflicting details** (two relatives
 upload the citizenship ceremony as 1992 and 1993) and **name variants** ("Grandpa Joe" →
 Joseph Russo, "Ben" → Benjamin Marsh), plus unknown people who get flagged for confirmation.
 

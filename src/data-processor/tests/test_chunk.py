@@ -51,3 +51,6 @@ def test_precision_and_life_period():
     assert life_period("1990", 1948, today) == "midlife"
     assert life_period("2019-12", 1951, today) == "recent"
     assert life_period(None, 1951, today) == "unknown"
+    # young focal person: age decides, even for events in the last 10 years
+    assert life_period("2016-07-26", 2004, today) == "childhood"
+    assert life_period("2025-11", 2004, today) == "young_adult"

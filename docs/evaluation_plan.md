@@ -58,7 +58,7 @@ retrained model is only promoted if it meets them.
 | Data | Size | Status |
 |---|---|---|
 | Synthetic families | 3 families, 14 family-supplied people, 24 memories (25 uploads, 12 voice notes) | done (M2) |
-| Real memories from the team and friends | ≥ 10 memories, with consent, collected with `docs/real_data_protocol.md` | in progress |
+| Real memories from the team (pilot) | 2 families (team-raadhay, team-zani), 11 memories, 11 photos, 20 people, with consent, collected with `docs/real_data_protocol.md` | done (M2); more friends in M3 |
 | Simulated patients | ≈ 12 simulated patients × 20 sessions (≈ 240 sessions, several thousand recall attempts) | M3 |
 | Recall-model method check | Duolingo half-life regression dataset (public) | M3 |
 
@@ -68,5 +68,5 @@ retrained model is only promoted if it meets them.
 - Conflict case and name-variant case are detected (integration-tested).
 - Retrieval: for each family, a natural-language query about a known memory returns it first
   (`docs/examples/retrieval_example.json`: 3 / 3).
-- Event linking: one true duplicate linked, zero false links across 25 uploads, in both mock
-  and real-model runs (see `docs/architecture.md`).
+- Event linking: one true duplicate linked, zero false links across 36 uploads (25 synthetic +
+  11 real), in both mock and real-model runs (see `docs/architecture.md`).

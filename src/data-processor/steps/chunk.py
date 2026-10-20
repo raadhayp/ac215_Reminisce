@@ -63,21 +63,20 @@ def life_period(
 ) -> str:
     """Which part of the focal person's life an event falls in.
 
-    recent = within the last 10 years; otherwise by age: <18 childhood, <35 young adult,
-    35+ midlife.
+    By age at the event: <18 childhood, <35 young adult, otherwise midlife — except that
+    midlife events from the last 10 years are "recent". (Checking age first matters for
+    young focal people: for a 20-year-old, everything is within the last 10 years.)
     """
     year = year_of(approx_date)
     if year is None or focal_birth_year is None:
         return "unknown"
     today = today or date.today()
-    if year >= today.year - 10:
-        return "recent"
     age = year - focal_birth_year
     if age < 18:
         return "childhood"
     if age < 35:
         return "young_adult"
-    return "midlife"
+    return "recent" if year >= today.year - 10 else "midlife"
 
 
 def build_chunk_text(chunk: ChunkInput) -> str:
