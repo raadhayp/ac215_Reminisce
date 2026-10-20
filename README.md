@@ -245,6 +245,12 @@ Any memory can be traced back to the data version and model versions that produc
 - Containers get no key in the default local run. With `docker-compose.gcp.yml`, the key is mounted read-only at `/secrets/gcp-key.json` and `STORAGE_BACKEND=gcs` sends uploads to the bucket.
 - Cloud Run (M3): no key file at all. The service account attached to the service provides credentials automatically, and the code is unchanged.
 
+### Security
+
+- Postgres (5433) and the data-processor (8100) are published on `127.0.0.1` only; just the app (3000) and the API (8000) are reachable from other machines.
+- Uploads must be JPG, PNG or WebP photos (≤ 15 MB) or MP3, M4A, WAV, WebM or OGG voice notes (≤ 25 MB), checked by extension and content type. Files are stored as `<family>/<sha256>.<ext>`, never under the uploaded file name.
+- Containers run as non-root: the Python services as uid 1000, nginx from the unprivileged image, and Postgres as its own `postgres` user.
+
 ---
 
 ## Evidence for Milestone 2
