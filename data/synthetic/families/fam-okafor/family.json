@@ -1,0 +1,192 @@
+{
+  "family_id": "fam-okafor",
+  "family_name": "The Okafor family",
+  "home_region": "Houston, Texas",
+  "focal_person": "Grace Okafor",
+  "people": [
+    {"name": "Grace Okafor", "relationship": "self", "birth_year": 1951, "is_focal": true, "aliases": []},
+    {"name": "Chidi Okafor", "relationship": "husband", "birth_year": 1948, "aliases": [], "voice": "onyx"},
+    {"name": "Emeka Okafor", "relationship": "son", "birth_year": 1980, "aliases": [], "voice": "echo"},
+    {"name": "Ada Bell", "relationship": "daughter", "birth_year": 1983, "aliases": ["Adaeze"], "voice": "nova"},
+    {"name": "Zuri Bell", "relationship": "granddaughter", "birth_year": 2010, "aliases": []}
+  ],
+  "memories": [
+    {
+      "memory_key": "o01",
+      "uploads": [
+        {
+          "uploader": "Ada Bell",
+          "caption": "Mom's Christmas in Enugu",
+          "approx_date": "1962-12",
+          "place": "Enugu, Nigeria",
+          "people_mentioned": ["Grace", "Nne Obiageli"],
+          "emotional_weight": 4,
+          "notes": "When Mom was eleven she spent Christmas at her grandmother Nne Obiageli's compound in Enugu. Mom says the whole compound cooked jollof rice in a pot big enough to sit in. At night the children danced to highlife music on a battery radio. She still hums the songs when she cooks.",
+          "photo": {
+            "file": "media/o01_photo.jpg",
+            "prompt": "A 1960s black-and-white photograph of children in festive clothes dancing in a sunlit family compound in southeastern Nigeria, an elderly woman seated on a wooden bench watching, a large cooking pot over a fire, palm trees, no text"
+          },
+          "voice_note": {
+            "file": "media/o01_voice.mp3",
+            "speaker": "Ada Bell",
+            "script": "So this one is, um, Mom's Christmas in Enugu. She was eleven. At her grandmother's, Nne Obiageli. And there was this enormous pot of jollof... like, you could sit in it, she says. And they danced to highlife on the radio. Uh, she still hums those songs."
+          }
+        }
+      ]
+    },
+    {
+      "memory_key": "o02",
+      "uploads": [
+        {
+          "uploader": "Chidi Okafor",
+          "caption": "Grace's nursing graduation",
+          "approx_date": "1974-11",
+          "place": "University College Hospital, Ibadan, Nigeria",
+          "people_mentioned": ["Grace", "Chidi"],
+          "emotional_weight": 5,
+          "notes": "Grace graduated from the nursing school at University College Hospital in Ibadan in November 1974. She was top of her class and gave a short speech in her starched white cap. I had borrowed my cousin's camera to take this picture. We got engaged two months later.",
+          "photo": {
+            "file": "media/o02_photo.jpg",
+            "prompt": "A 1970s color photograph of a proud young Nigerian woman in a starched white nursing uniform and cap holding a diploma in front of a hospital building, other graduates in white behind her, warm faded film tones, no text"
+          },
+          "voice_note": {
+            "file": "media/o02_voice.mp3",
+            "speaker": "Chidi Okafor",
+            "script": "This is Grace at her graduation from the nursing school in Ibadan. Nineteen seventy-four. Hmm... she was top of the class. She gave a speech, a short one. I borrowed my cousin's camera for this picture, eh. And, uh, two months later we were engaged."
+          }
+        }
+      ]
+    },
+    {
+      "memory_key": "o03",
+      "uploads": [
+        {
+          "uploader": "Emeka Okafor",
+          "caption": "First apartment in Houston",
+          "approx_date": "1979",
+          "place": "Alief, Houston, TX",
+          "people_mentioned": ["Grace", "Chidi"],
+          "emotional_weight": 3,
+          "notes": "Mom and Dad moved to Houston in 1979 and rented a one-bedroom apartment in Alief. Mom says the air conditioner broke the first week and they slept on the balcony. Their only furniture was a card table and two folding chairs. Mom hung a picture of Enugu over the table so it felt like home.",
+          "photo": {
+            "file": "media/o03_photo.jpg",
+            "prompt": "A late-1970s color snapshot of a young couple sitting at a small card table in a nearly empty apartment with a framed landscape photo on the wall, a box fan in the corner, afternoon sun through blinds, no text"
+          }
+        }
+      ]
+    },
+    {
+      "memory_key": "o04",
+      "uploads": [
+        {
+          "uploader": "Ada Bell",
+          "caption": "Night shifts at Ben Taub",
+          "approx_date": "1986-08",
+          "place": "Ben Taub Hospital, Houston, TX",
+          "people_mentioned": ["Grace"],
+          "emotional_weight": 3,
+          "notes": "In 1986 Mom started working night shifts as a nurse at Ben Taub Hospital. She would come home at seven in the morning and make us breakfast before school. Her coworkers called her Mama Grace because she brought them pepper soup. She worked there for nineteen years.",
+          "photo": {
+            "file": "media/o04_photo.jpg",
+            "prompt": "A mid-1980s color photograph of a smiling Nigerian nurse in blue scrubs standing at a hospital nurses' station at night with two coworkers, fluorescent lighting, a thermos on the counter, no readable text"
+          }
+        }
+      ]
+    },
+    {
+      "memory_key": "o05",
+      "uploads": [
+        {
+          "uploader": "Emeka Okafor",
+          "caption": "Mom becomes a citizen",
+          "approx_date": "1992",
+          "place": "Federal courthouse, Houston, TX",
+          "people_mentioned": ["Grace", "Chidi", "Emeka", "Ada"],
+          "emotional_weight": 5,
+          "notes": "Mom became a United States citizen at the federal courthouse in Houston in 1992. She wore her green and gold wrapper to the citizenship ceremony and held a small American flag. Dad, Ada and I sat in the front row. Afterwards we celebrated with jollof rice at home.",
+          "photo": {
+            "file": "media/o05a_photo.jpg",
+            "prompt": "An early-1990s color photograph of a Nigerian woman in a green and gold patterned wrapper holding a small American flag inside a courthouse ceremony room, her husband and two children beside her, flash photography, no text"
+          },
+          "voice_note": {
+            "file": "media/o05a_voice.mp3",
+            "speaker": "Emeka Okafor",
+            "script": "Um, this is the day Mom became a citizen. Ninety-two, at the courthouse downtown. She wore the green and gold wrapper and, uh, she had the little flag. Me and Ada and Dad were right in the front row. And then... jollof at home, obviously."
+          }
+        },
+        {
+          "uploader": "Ada Bell",
+          "caption": "Mom's citizenship day",
+          "approx_date": "1993",
+          "place": "Federal courthouse, Houston, TX",
+          "people_mentioned": ["Grace", "Chidi", "Emeka", "Ada"],
+          "emotional_weight": 5,
+          "notes": "Mom became an American citizen at the federal courthouse in Houston in 1993. At the citizenship ceremony she wore her green and gold wrapper and waved a small American flag. Dad, Emeka and I sat in the front row. We celebrated afterwards with a big pot of jollof rice at home.",
+          "photo": {
+            "file": "media/o05b_photo.jpg",
+            "prompt": "An early-1990s color snapshot of a Nigerian woman in a green and gold patterned wrapper smiling on courthouse steps holding a small American flag and a certificate, a man and two children around her, bright daylight, no text"
+          }
+        }
+      ]
+    },
+    {
+      "memory_key": "o06",
+      "uploads": [
+        {
+          "uploader": "Emeka Okafor",
+          "caption": "My Rice graduation",
+          "approx_date": "2002-05",
+          "place": "Rice University, Houston, TX",
+          "people_mentioned": ["Grace", "Chidi", "Emeka"],
+          "emotional_weight": 4,
+          "notes": "Mom and Dad came to my graduation from Rice University in May 2002. Mom took the night off from the hospital for the first time in months. She cried through the whole ceremony and told every stranger nearby that I was her son. Dad wore his best agbada.",
+          "photo": {
+            "file": "media/o06_photo.jpg",
+            "prompt": "An early-2000s color photograph of a young man in a graduation gown between his proud parents in a leafy university quad, the father in an embroidered Nigerian agbada and the mother wiping tears, sunny day, no text"
+          }
+        }
+      ]
+    },
+    {
+      "memory_key": "o07",
+      "uploads": [
+        {
+          "uploader": "Ada Bell",
+          "caption": "Mom meets Zuri",
+          "approx_date": "2010-04",
+          "place": "Memorial Hermann Hospital, Houston, TX",
+          "people_mentioned": ["Grace", "Ada", "Zuri"],
+          "emotional_weight": 5,
+          "notes": "Mom held Zuri for the first time at the hospital in April 2010. She checked Zuri's breathing like the nurse she is, then sang her an Igbo lullaby. She refused to hand her back for an hour. She calls Zuri her second chance at being young.",
+          "photo": {
+            "file": "media/o07_photo.jpg",
+            "prompt": "A 2010 digital photo of a grandmother in a hospital room cradling a newborn baby wrapped in a striped hospital blanket, her daughter resting in the bed behind her, soft window light, no text"
+          }
+        }
+      ]
+    },
+    {
+      "memory_key": "o08",
+      "uploads": [
+        {
+          "uploader": "Chidi Okafor",
+          "caption": "Back to Enugu",
+          "approx_date": "2019-12",
+          "place": "Enugu, Nigeria",
+          "people_mentioned": ["Grace", "Chidi"],
+          "emotional_weight": 5,
+          "notes": "In December 2019 Grace and I went back to Enugu for the first time in twenty years. She walked straight to the old compound and found the mango tree she planted as a girl, still standing. Her cousins threw a party that lasted three days. She danced more than anyone.",
+          "photo": {
+            "file": "media/o08_photo.jpg",
+            "prompt": "A 2019 smartphone photo of an older Nigerian couple standing under a large mango tree in a family compound, the woman touching the trunk and smiling, relatives in colorful clothes in the background, golden afternoon light, no text"
+          },
+          "voice_note": {
+            "file": "media/o08_voice.mp3",
+            "speaker": "Chidi Okafor",
+            "script": "December two thousand nineteen. We went back to Enugu, first time in twenty years. And Grace, she walked straight to the old compound... the mango tree she planted, eh, it was still there. Um. Her cousins made a party. Three days! She danced more than anybody."
+          }
+        }
+      ]
+    }
+  ]
+}

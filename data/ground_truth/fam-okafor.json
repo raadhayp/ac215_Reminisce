@@ -1,0 +1,38 @@
+{
+  "_warning": "Hidden evaluation truth for Milestone 3 simulated patients. Never read by data-processor or api-service; never mounted into containers.",
+  "family_id": "fam-okafor",
+  "focal_person": "Grace Okafor",
+  "profile": "moderate_decline",
+  "severity": 0.6,
+  "decline_rate_per_month": 0.02,
+  "day_to_day_variability": 0.18,
+  "forgetting_rule": "retrograde_gradient",
+  "forgetting_rule_note": "Ribot's law: recent memories are lost first and remote memories are preserved, which an age-of-memory-blind model will not expect.",
+  "hint_benefit_per_level": 0.15,
+  "memories": {
+    "o01": {
+      "baseline_strength": 0.85
+    },
+    "o02": {
+      "baseline_strength": 0.8
+    },
+    "o03": {
+      "baseline_strength": 0.65
+    },
+    "o04": {
+      "baseline_strength": 0.55
+    },
+    "o05": {
+      "baseline_strength": 0.5
+    },
+    "o06": {
+      "baseline_strength": 0.4
+    },
+    "o07": {
+      "baseline_strength": 0.3
+    },
+    "o08": {
+      "baseline_strength": 0.2
+    }
+  }
+}

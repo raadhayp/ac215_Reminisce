@@ -1,0 +1,38 @@
+{
+  "_warning": "Hidden evaluation truth for Milestone 3 simulated patients. Never read by data-processor or api-service; never mounted into containers.",
+  "family_id": "fam-russo",
+  "focal_person": "Rosa Russo",
+  "profile": "mild_decline",
+  "severity": 0.35,
+  "decline_rate_per_month": 0.008,
+  "day_to_day_variability": 0.12,
+  "forgetting_rule": "exponential_with_daily_noise",
+  "forgetting_rule_note": "Exponential forgetting (matches the model family) but with large day-to-day variability, so single sessions are noisy.",
+  "hint_benefit_per_level": 0.15,
+  "memories": {
+    "r01": {
+      "baseline_strength": 0.7
+    },
+    "r02": {
+      "baseline_strength": 0.85
+    },
+    "r03": {
+      "baseline_strength": 0.9
+    },
+    "r04": {
+      "baseline_strength": 0.75
+    },
+    "r05": {
+      "baseline_strength": 0.88
+    },
+    "r06": {
+      "baseline_strength": 0.55
+    },
+    "r07": {
+      "baseline_strength": 0.6
+    },
+    "r08": {
+      "baseline_strength": 0.45
+    }
+  }
+}

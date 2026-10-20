@@ -1,0 +1,38 @@
+{
+  "_warning": "Hidden evaluation truth for Milestone 3 simulated patients. Never read by data-processor or api-service; never mounted into containers.",
+  "family_id": "fam-marsh",
+  "focal_person": "Helen Marsh",
+  "profile": "healthy_baseline",
+  "severity": 0.0,
+  "decline_rate_per_month": 0.001,
+  "day_to_day_variability": 0.05,
+  "forgetting_rule": "power_law",
+  "forgetting_rule_note": "Retention falls as a power law of time since last review (Wixted-style), not the exponential half-life the recall model assumes.",
+  "hint_benefit_per_level": 0.15,
+  "memories": {
+    "h01": {
+      "baseline_strength": 0.8
+    },
+    "h02": {
+      "baseline_strength": 0.65
+    },
+    "h03": {
+      "baseline_strength": 0.85
+    },
+    "h04": {
+      "baseline_strength": 0.95
+    },
+    "h05": {
+      "baseline_strength": 0.75
+    },
+    "h06": {
+      "baseline_strength": 0.8
+    },
+    "h07": {
+      "baseline_strength": 0.92
+    },
+    "h08": {
+      "baseline_strength": 0.97
+    }
+  }
+}

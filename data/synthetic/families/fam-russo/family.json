@@ -1,0 +1,179 @@
+{
+  "family_id": "fam-russo",
+  "family_name": "The Russo family",
+  "home_region": "Providence, Rhode Island",
+  "focal_person": "Rosa Russo",
+  "people": [
+    {"name": "Rosa Russo", "relationship": "self", "birth_year": 1948, "is_focal": true, "aliases": []},
+    {"name": "Joseph Russo", "relationship": "husband", "birth_year": 1945, "aliases": []},
+    {"name": "Maria Keane", "relationship": "daughter", "birth_year": 1974, "aliases": [], "voice": "coral"},
+    {"name": "Daniel Russo", "relationship": "son", "birth_year": 1977, "aliases": [], "voice": "ash"},
+    {"name": "Lily Keane", "relationship": "granddaughter", "birth_year": 2004, "aliases": [], "voice": "shimmer"}
+  ],
+  "memories": [
+    {
+      "memory_key": "r01",
+      "uploads": [
+        {
+          "uploader": "Maria Keane",
+          "caption": "Mom at the Federal Hill feast",
+          "approx_date": "1956-07",
+          "place": "Federal Hill, Providence, RI",
+          "people_mentioned": ["Rosa", "Nonno Vito"],
+          "emotional_weight": 4,
+          "notes": "Mom was eight and her father, Nonno Vito, took her to the Feast of Our Lady of Mount Carmel on Federal Hill. She always tells us he bought her a paper cone of zeppole and let her stay up for the fireworks. The street was strung with colored lights and there was a brass band playing. She says it was the first time she felt grown up.",
+          "photo": {
+            "file": "media/r01_photo.jpg",
+            "prompt": "A faded 1950s color snapshot of a small girl in a white summer dress holding a paper cone of fried dough at a crowded Italian street festival at dusk, strings of colored lights overhead, a brass band blurred in the background, warm film grain, no text"
+          },
+          "voice_note": {
+            "file": "media/r01_voice.mp3",
+            "speaker": "Maria Keane",
+            "script": "Um, so this is Mom at the feast on Federal Hill. She was, uh, eight, I think? And Nonno Vito, her dad, he bought her the zeppole... and she got to stay up for the fireworks. She, like, still talks about the lights. Every summer she brings it up."
+          }
+        }
+      ]
+    },
+    {
+      "memory_key": "r02",
+      "uploads": [
+        {
+          "uploader": "Daniel Russo",
+          "caption": "Where Mom and Dad met",
+          "approx_date": "1967-07",
+          "place": "Scarborough Beach, Narragansett, RI",
+          "people_mentioned": ["Rosa", "Joseph"],
+          "emotional_weight": 5,
+          "notes": "Mom met Dad at Scarborough Beach in the summer of 1967. Dad was a lifeguard and Mom says he pretended to rescue her friend's runaway umbrella just to talk to her. They walked to the clam shack and split an order of clam cakes. Dad still claims the umbrella story is exaggerated.",
+          "photo": {
+            "file": "media/r02_photo.jpg",
+            "prompt": "A late-1960s Kodachrome photo of a young woman with dark curly hair in a polka-dot swimsuit laughing beside a young lifeguard holding a striped beach umbrella on a sandy New England beach, ocean behind them, saturated vintage colors, no text"
+          },
+          "voice_note": {
+            "file": "media/r02_voice.mp3",
+            "speaker": "Daniel Russo",
+            "script": "Okay, so, uh... this is where Mom and Dad met. Scarborough Beach, sixty-seven. Dad was the lifeguard and he, um, he chased down her friend's umbrella. Which Dad says never happened, by the way. But then they got clam cakes and... yeah. That was it."
+          }
+        }
+      ]
+    },
+    {
+      "memory_key": "r03",
+      "uploads": [
+        {
+          "uploader": "Maria Keane",
+          "caption": "Mom and Dad's wedding",
+          "approx_date": "1970-10-10",
+          "place": "Holy Ghost Church, Providence, RI",
+          "people_mentioned": ["Rosa", "Joseph"],
+          "emotional_weight": 5,
+          "notes": "Mom and Dad were married at Holy Ghost Church on October 10, 1970. It poured rain all morning and Mom's veil got soaked on the church steps. The reception was in the church hall with trays of Nonna's lasagna. Mom says the rain was good luck.",
+          "photo": {
+            "file": "media/r03_photo.jpg",
+            "prompt": "A 1970 wedding photograph of a bride in a lace veil and a groom in a dark suit under a black umbrella on wet stone church steps, rain falling, guests behind them, soft vintage color film, no text"
+          }
+        }
+      ]
+    },
+    {
+      "memory_key": "r04",
+      "uploads": [
+        {
+          "uploader": "Maria Keane",
+          "caption": "Bringing me home",
+          "approx_date": "1974-03",
+          "place": "Providence, RI",
+          "people_mentioned": ["Rosa", "Joseph", "Maria"],
+          "emotional_weight": 4,
+          "notes": "This is the day Mom and Dad brought me home from the hospital in March 1974. Dad drove the whole way at twenty miles an hour because he was so nervous. Mom had knitted the yellow blanket I am wrapped in. The blanket is still in her cedar chest.",
+          "photo": {
+            "file": "media/r04_photo.jpg",
+            "prompt": "A 1970s square instant photo of a young mother holding a newborn wrapped in a hand-knitted yellow blanket in a small apartment living room, a proud young father beside her, slightly washed-out colors, no text"
+          }
+        }
+      ]
+    },
+    {
+      "memory_key": "r05",
+      "uploads": [
+        {
+          "uploader": "Daniel Russo",
+          "caption": "Opening day at the bakery",
+          "approx_date": "1985-05",
+          "place": "Atwells Avenue, Providence, RI",
+          "people_mentioned": ["Rosa", "Joseph", "Maria", "Daniel"],
+          "emotional_weight": 5,
+          "notes": "Mom and Dad opened Russo's Bakery on Atwells Avenue in May 1985. Mom was up at three in the morning baking sfogliatelle and the line went out the door by seven. Maria and I handed out free cookies on the sidewalk. Mom ran the bakery for twenty-two years.",
+          "photo": {
+            "file": "media/r05_photo.jpg",
+            "prompt": "A mid-1980s color photograph of a small Italian bakery storefront with a hand-painted window sign, a smiling woman in a white apron and a man standing in the doorway, two children holding trays of cookies on the sidewalk, morning light, no readable text"
+          },
+          "voice_note": {
+            "file": "media/r05_voice.mp3",
+            "speaker": "Daniel Russo",
+            "script": "Uh, this is opening day. The bakery. Mom was up at, like, three a.m. making sfogliatelle... and by seven there's this line out the door. Me and Maria were, um, handing out cookies. I think I ate more than I gave away, honestly."
+          }
+        }
+      ]
+    },
+    {
+      "memory_key": "r06",
+      "uploads": [
+        {
+          "uploader": "Lily Keane",
+          "caption": "Christmas Eve fish dinner",
+          "approx_date": "2011-12-24",
+          "place": "Rosa and Joseph's house, Cranston, RI",
+          "people_mentioned": ["Grandma Rosa", "Grandpa Joe", "Lily"],
+          "emotional_weight": 4,
+          "notes": "Every Christmas Eve Grandma Rosa makes the Feast of the Seven Fishes. When I was seven, Grandpa Joe let me help fry the smelts and I burned the first batch. Grandma laughed and said everyone burns the first batch. We ate at the long table with all the cousins.",
+          "photo": {
+            "file": "media/r06_photo.jpg",
+            "prompt": "A 2011 digital snapshot of a crowded family kitchen on Christmas Eve, an older woman and an older man helping a seven-year-old girl at the stove frying small fish, platters of seafood on the counter, festive lights, warm indoor lighting, no text"
+          },
+          "voice_note": {
+            "file": "media/r06_voice.mp3",
+            "speaker": "Lily Keane",
+            "script": "So this is Christmas Eve, when I was seven. Grandpa Joe let me fry the smelts and I, um... I totally burned the first batch. And Grandma just laughed. She said, like, everyone burns the first batch. Which, hmm, I don't think is true, but it was nice."
+          }
+        }
+      ]
+    },
+    {
+      "memory_key": "r07",
+      "uploads": [
+        {
+          "uploader": "Maria Keane",
+          "caption": "Mom finally sees Naples",
+          "approx_date": "2016-06",
+          "place": "Naples, Italy",
+          "people_mentioned": ["Rosa", "Joseph", "Maria"],
+          "emotional_weight": 5,
+          "notes": "In June 2016 Mom finally visited Naples, where her parents grew up. We found the street where Nonno Vito was born and Mom cried in front of the building. Dad bought her a lemon granita to cheer her up. She says it was the best trip of her life.",
+          "photo": {
+            "file": "media/r07_photo.jpg",
+            "prompt": "A 2016 travel photo of an older woman and an older man standing in a narrow sunlit Naples street with laundry hanging between pastel buildings, the woman holding a cup of lemon granita, a middle-aged woman beside them, bright summer light, no text"
+          }
+        }
+      ]
+    },
+    {
+      "memory_key": "r08",
+      "uploads": [
+        {
+          "uploader": "Lily Keane",
+          "caption": "My graduation",
+          "approx_date": "2022-06",
+          "place": "Cranston High School East, Cranston, RI",
+          "people_mentioned": ["Rosa", "Joseph", "Lily"],
+          "emotional_weight": 4,
+          "notes": "Grandma and Grandpa came to my high school graduation in June 2022. Grandma brought a tray of pizzelle for my friends and wore her good pearls. Grandpa cheered so loud when they called my name that the whole row turned around. Afterwards we all went for ice cream.",
+          "photo": {
+            "file": "media/r08_photo.jpg",
+            "prompt": "A 2022 smartphone photo of a young woman in a blue graduation cap and gown hugging her smiling grandparents outdoors on a sunny football field, the grandmother wearing pearls and holding a tray of thin waffle cookies, no text"
+          }
+        }
+      ]
+    }
+  ]
+}

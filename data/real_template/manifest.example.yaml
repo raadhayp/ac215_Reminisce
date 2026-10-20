@@ -1,0 +1,20 @@
+# Template for one real family. Copy to data/raw/real/<family_id>/manifest.yaml
+# (that folder is gitignored and tracked by DVC), put the media next to it under media/,
+# then run `dvc add data/raw/real && make data-push`. See docs/real_data_protocol.md.
+family_id: team-raadhay
+family_name: Raadhay (team pilot)
+focal_person: {name: Raadhay, birth_year: 2004}
+people:
+  - {name: Zani, relationship: friend}
+items:
+  - media_file: media/beach.jpg
+    uploader_name: Zani
+    uploader_relationship: friend
+    caption: "Beach day"                 # optional
+    notes: "Free text of what Raadhay told me about this memory."
+    approx_date: "2019-07"               # YYYY, YYYY-MM, YYYY-MM-DD or YYYYs
+    place: "Cape Cod, MA"
+    people_mentioned: [Raadhay, Mom]
+    voice_note_file: media/beach.m4a     # optional, recorded by the focal person
+    emotional_weight: 4                  # optional, 1-5
+    consent: true                        # required: items without consent: true are rejected
