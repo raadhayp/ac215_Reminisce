@@ -64,7 +64,7 @@ function VoiceRecorder({ audio, setAudio }) {
       )}
       <label className="file-link">
         or choose an audio file
-        <input type="file" accept="audio/*" onChange={(e) => setAudio(e.target.files[0] || null)} />
+        <input type="file" accept=".mp3,.m4a,.wav,.webm,.ogg" onChange={(e) => setAudio(e.target.files[0] || null)} />
       </label>
       {error && <p className="field-error">{error}</p>}
       {audio && !recording && (
@@ -207,7 +207,7 @@ export default function UploadTab({ familyId, onViewGraph }) {
             )}
             <input
               type="file"
-              accept="image/*"
+              accept=".jpg,.jpeg,.png,.webp"
               required
               onChange={(e) => setPhoto(e.target.files[0] || null)}
               aria-label="Photo"

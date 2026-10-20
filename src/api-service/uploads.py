@@ -8,6 +8,7 @@ in its next startup batch, so no upload is lost.
 
 import json
 import re
+from pathlib import Path
 
 import httpx
 import psycopg
@@ -25,29 +26,41 @@ router = APIRouter(tags=["uploads"])
 MAX_PHOTO_BYTES = 15 * 1024 * 1024
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
 DATE_RE = re.compile(r"\d{4}(s|-\d{2}|-\d{2}-\d{2})?")
-MEDIA_TYPES = {
+PHOTO_TYPES = {
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
     ".png": "image/png",
     ".webp": "image/webp",
+}
+AUDIO_TYPES = {
     ".mp3": "audio/mpeg",
     ".m4a": "audio/mp4",
     ".wav": "audio/wav",
     ".webm": "audio/webm",
     ".ogg": "audio/ogg",
 }
+MEDIA_TYPES = PHOTO_TYPES | AUDIO_TYPES
 
 
-async def _read(upload: UploadFile, prefix: str, limit: int) -> bytes:
-    """Read an uploaded file, checking its type and size."""
-    if not (upload.content_type or "").startswith(prefix):
-        raise HTTPException(status_code=422, detail=f"{upload.filename}: expected {prefix}* file")
-    data = await upload.read()
+async def _read(upload: UploadFile, kind: str, limit: int) -> tuple[bytes, str]:
+    """Read an uploaded image or audio file after checking its type and size.
+
+    The extension must be on the allow-list and the declared content type must match the
+    kind. Returns (bytes, extension); only the extension is kept, since files are stored
+    under their content hash.
+    """
+    allowed = PHOTO_TYPES if kind == "image" else AUDIO_TYPES
+    ext = Path(upload.filename or "").suffix.lower()
+    if ext not in allowed or not (upload.content_type or "").startswith(f"{kind}/"):
+        raise HTTPException(
+            status_code=422, detail=f"{kind} must be one of: {', '.join(sorted(allowed))}"
+        )
+    data = await upload.read(limit + 1)
     if not data:
-        raise HTTPException(status_code=422, detail=f"{upload.filename}: empty file")
+        raise HTTPException(status_code=422, detail=f"empty {kind} file")
     if len(data) > limit:
-        raise HTTPException(status_code=413, detail=f"{upload.filename}: file too large")
-    return data
+        raise HTTPException(status_code=413, detail=f"{kind} file is too large")
+    return data, ext
 
 
 def _register(conn, family_id, kind, uri, sha, notes_json, parent_id=None) -> tuple[str, str]:
@@ -120,20 +133,17 @@ async def upload(
         emotional_weight=emotional_weight,
     )
     notes_json = json.dumps(family_notes.model_dump(mode="json"))
-    photo_bytes = await _read(photo, "image/", MAX_PHOTO_BYTES)
-    audio_bytes = (
-        await _read(audio, "audio/", MAX_AUDIO_BYTES) if audio and audio.filename else None
-    )
+    photo_bytes, photo_ext = await _read(photo, "image", MAX_PHOTO_BYTES)
+    voice = await _read(audio, "audio", MAX_AUDIO_BYTES) if audio and audio.filename else None
 
-    uri = storage.save(photo_bytes, family_id=family_id, filename=photo.filename or "photo.jpg")
+    uri = storage.save(photo_bytes, family_id=family_id, filename=f"photo{photo_ext}")
     photo_id, status = _register(
         conn, family_id, "photo", uri, storage.sha256_bytes(photo_bytes), notes_json
     )
     audio_id = None
-    if audio_bytes is not None:
-        audio_uri = storage.save(
-            audio_bytes, family_id=family_id, filename=audio.filename or "voice.webm"
-        )
+    if voice is not None:
+        audio_bytes, audio_ext = voice
+        audio_uri = storage.save(audio_bytes, family_id=family_id, filename=f"voice{audio_ext}")
         audio_id, _ = _register(
             conn,
             family_id,

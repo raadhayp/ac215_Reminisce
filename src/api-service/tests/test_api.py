@@ -1,5 +1,7 @@
 """API integration tests against Postgres (models and processor mocked)."""
 
+import hashlib
+
 import pytest
 
 import uploads
@@ -85,6 +87,24 @@ def test_upload_validation(client):
     assert (
         client.post("/families/fam-a/uploads", data={"notes": "n"}, files=photo).status_code == 422
     )
+    disguised = {"photo": ("x.html", b"<script>", "image/png")}
+    assert client.post("/families/fam-a/uploads", data=form, files=disguised).status_code == 422
+    bad_audio = {**photo, "audio": ("note.exe", b"MZ", "audio/webm")}
+    assert client.post("/families/fam-a/uploads", data=form, files=bad_audio).status_code == 422
+
+
+def test_upload_size_limit_and_generated_names(client, monkeypatch, settings):
+    monkeypatch.setattr(uploads, "notify_processor", lambda mid: True)
+    monkeypatch.setattr(uploads, "MAX_PHOTO_BYTES", 10)
+    form = {"notes": "n", "uploader_name": "u"}
+    big = {"photo": ("big.jpg", b"\xff\xd8" + b"x" * 20, "image/jpeg")}
+    assert client.post("/families/fam-a/uploads", data=form, files=big).status_code == 413
+    data = b"\xff\xd8 tiny"
+    sneaky = {"photo": ("../../etc/passwd.JPG", data, "image/jpeg")}
+    body = client.post("/families/fam-a/uploads", data=form, files=sneaky).json()
+    assert (settings.upload_dir / "fam-a" / f"{hashlib.sha256(data).hexdigest()}.jpg").is_file()
+    assert not any("passwd" in p.name for p in settings.upload_dir.rglob("*"))
+    assert client.get(f"/families/fam-a/media/{body['media_item_id']}").status_code == 200
 
 
 def test_processor_unreachable_leaves_item_pending(client, monkeypatch, settings):
