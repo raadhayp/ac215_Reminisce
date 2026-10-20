@@ -1,0 +1,72 @@
+# Evaluation plan
+
+This answers the main Milestone 1 feedback: define evaluation explicitly, with concrete
+targets and dataset sizes. Targets below are **proposed — team to confirm**.
+
+Reminisce makes no clinical claims. The metrics describe how well the system helps someone
+reach their own memories in a session, not anyone's health.
+
+## What we compare
+
+| System | How it picks a memory | How it hints |
+|---|---|---|
+| **Fixed-hint static-RAG baseline** (built in M2: `GET /families/{id}/baseline/next-cue`) | seeded round-robin, no adaptivity | the same 4-level ladder for every memory, from verified facts only |
+| **LLM-from-history baseline** (M3) | an LLM reads the session history and chooses | LLM-written hints from verified facts |
+| **Adaptive Reminiscence** (M3) | the recall model's predicted unaided-recall probability | hint level chosen from predicted recall |
+
+## Metrics
+
+### Session level
+- **Unaided recall rate** — share of cues answered with `outcome = unaided` (hint level 0).
+- **Mean hints per memory** — average `hint_level` at which the memory was recalled
+  (missed = 4).
+- **Resonance distribution** — share of high / medium / low ratings (the TF-requested signal),
+  overall and per system.
+- **Session completion** — share of sessions that end normally rather than on a stop signal.
+
+### Memory level
+- Per-memory trajectories across sessions: outcome and hint level over time, by life period
+  and emotional weight (`recall_attempts` joined to `memory_events`).
+
+### Recall model (M3)
+- **Discrimination:** AUC for predicting unaided recall on held-out sessions.
+- **Calibration:** log-loss and a reliability curve (predicted vs observed unaided recall).
+- Compared against two simple predictors: the memory's historical recall rate, and a
+  constant base rate.
+
+### Robustness
+- All of the above on simulated patients whose forgetting follows **different rules than the
+  model assumes** (`data/ground_truth/`: power-law forgetting, a retrograde gradient where
+  recent memories fade first, and exponential forgetting with heavy day-to-day noise). The
+  system must not win only by learning its own simulator.
+
+## Proposed targets (team to confirm)
+
+| Metric | Target |
+|---|---|
+| Unaided recall rate, adaptive vs fixed-hint baseline | **≥ 10 percentage points higher** |
+| Mean hints per memory, adaptive vs fixed-hint baseline | **≥ 20 % fewer** |
+| Recall model AUC on held-out sessions | **≥ 0.75** |
+| Recall model log-loss | **lower than both simple predictors** |
+| Targets hold on the mismatched-forgetting simulated patients | at least 2 of the 3 profiles |
+
+The AUC and log-loss targets become the **Milestone 5 deploy gate**: an automatically
+retrained model is only promoted if it meets them.
+
+## Dataset sizes
+
+| Data | Size | Status |
+|---|---|---|
+| Synthetic families | 3 families, 14 family-supplied people, 24 memories (25 uploads, 12 voice notes) | done (M2) |
+| Real memories from the team and friends | ≥ 10 memories, with consent, collected with `docs/real_data_protocol.md` | in progress |
+| Simulated patients | ≈ 12 simulated patients × 20 sessions (≈ 240 sessions, several thousand recall attempts) | M3 |
+| Recall-model method check | Duolingo half-life regression dataset (public) | M3 |
+
+## Ingestion-quality checks (M2, already measurable)
+
+- Every verified fact is backed by family text (enforced by code + a DB constraint; unit-tested).
+- Conflict case and name-variant case are detected (integration-tested).
+- Retrieval: for each family, a natural-language query about a known memory returns it first
+  (`docs/examples/retrieval_example.json`: 3 / 3).
+- Event linking: one true duplicate linked, zero false links across 25 uploads, in both mock
+  and real-model runs (see `docs/architecture.md`).

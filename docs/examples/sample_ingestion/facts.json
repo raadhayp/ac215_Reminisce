@@ -1,0 +1,138 @@
+[
+  {
+    "conflict_group": "1d24daa6-8653-477a-a160-cfde872b0b5e",
+    "field": "date",
+    "source": "family_upload",
+    "supplied_by": "Emeka Okafor",
+    "value": "1992",
+    "verified": true
+  },
+  {
+    "conflict_group": "1d24daa6-8653-477a-a160-cfde872b0b5e",
+    "field": "date",
+    "source": "family_upload",
+    "supplied_by": "Ada Bell",
+    "value": "1993",
+    "verified": true
+  },
+  {
+    "conflict_group": null,
+    "field": "detail",
+    "source": "family_upload",
+    "supplied_by": "Ada Bell",
+    "value": "Became an American citizen at the federal courthouse in Houston",
+    "verified": true
+  },
+  {
+    "conflict_group": null,
+    "field": "detail",
+    "source": "family_upload",
+    "supplied_by": "Emeka Okafor",
+    "value": "Dad, Ada and Emeka sat in the front row.",
+    "verified": true
+  },
+  {
+    "conflict_group": null,
+    "field": "detail",
+    "source": "family_upload",
+    "supplied_by": "Ada Bell",
+    "value": "Dad, Emeka and Ada sat in the front row",
+    "verified": true
+  },
+  {
+    "conflict_group": null,
+    "field": "detail",
+    "source": "family_upload",
+    "supplied_by": "Emeka Okafor",
+    "value": "Mom became a United States citizen at the federal courthouse in Houston in 1992.",
+    "verified": true
+  },
+  {
+    "conflict_group": null,
+    "field": "detail",
+    "source": "family_upload",
+    "supplied_by": "Emeka Okafor",
+    "value": "She wore her green and gold wrapper to the citizenship ceremony.",
+    "verified": true
+  },
+  {
+    "conflict_group": null,
+    "field": "detail",
+    "source": "family_upload",
+    "supplied_by": "Ada Bell",
+    "value": "Wore her green and gold wrapper and waved a small American flag at the ceremony",
+    "verified": true
+  },
+  {
+    "conflict_group": null,
+    "field": "person",
+    "source": "family_upload",
+    "supplied_by": "Emeka Okafor",
+    "value": "Ada Bell",
+    "verified": true
+  },
+  {
+    "conflict_group": null,
+    "field": "person",
+    "source": "family_upload",
+    "supplied_by": "Emeka Okafor",
+    "value": "Chidi Okafor",
+    "verified": true
+  },
+  {
+    "conflict_group": null,
+    "field": "person",
+    "source": "family_upload",
+    "supplied_by": "Emeka Okafor",
+    "value": "Emeka Okafor",
+    "verified": true
+  },
+  {
+    "conflict_group": null,
+    "field": "person",
+    "source": "family_upload",
+    "supplied_by": "Emeka Okafor",
+    "value": "Grace Okafor",
+    "verified": true
+  },
+  {
+    "conflict_group": null,
+    "field": "place",
+    "source": "family_upload",
+    "supplied_by": "Emeka Okafor",
+    "value": "Federal courthouse, Houston, TX",
+    "verified": true
+  },
+  {
+    "conflict_group": null,
+    "field": "detail",
+    "source": "llm_inferred",
+    "supplied_by": "Ada Bell",
+    "value": "Photographed holding a paper document or certificate on the courthouse steps",
+    "verified": false
+  },
+  {
+    "conflict_group": null,
+    "field": "detail",
+    "source": "llm_inferred",
+    "supplied_by": "Emeka Okafor",
+    "value": "She held a small American flag during the ceremony.",
+    "verified": false
+  },
+  {
+    "conflict_group": null,
+    "field": "detail",
+    "source": "llm_inferred",
+    "supplied_by": "Ada Bell",
+    "value": "The family celebrated afterwards with a big pot of jollof rice at home",
+    "verified": false
+  },
+  {
+    "conflict_group": null,
+    "field": "detail",
+    "source": "llm_inferred",
+    "supplied_by": "Emeka Okafor",
+    "value": "The family celebrated afterward with jollof rice at home.",
+    "verified": false
+  }
+]

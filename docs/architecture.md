@@ -1,0 +1,125 @@
+# Architecture
+
+```mermaid
+flowchart TB
+    FE["frontend (React, nginx :3000)"] -->|"/api/* (same origin)"| API["api-service (FastAPI :8000)"]
+    API -->|"family-scoped SQL<br/>+ pgvector search"| PG[("Postgres 17 + pgvector")]
+    API -->|"save file"| ST[("storage: local disk or GCS")]
+    API -->|"POST /process/{id}"| PROC["data-processor (:8100)"]
+    COL["data-collector (one-shot)"] -->|"pending media_items<br/>pipeline_runs"| PG
+    PROC -->|"read pending items, write graph"| PG
+    PROC --> M["models.py: whisper-1 · gpt-5-mini · bge-small-en-v1.5"]
+    M <-->|"replay / record"| C[("data/cache")]
+```
+
+Three layers: a **one-shot collector** that registers data, a **processor** that turns
+registered items into the graph, and an **API** that is the only thing the browser talks to.
+Postgres is the only stateful service; everything else can be restarted or scaled freely.
+
+## One upload, end to end
+
+A relative adds a photo of the citizenship ceremony with notes and a voice note.
+
+1. **Browser → nginx → api-service.** The form posts multipart data to
+   `/api/families/fam-okafor/uploads`. nginx strips `/api` and forwards to the API.
+2. **api-service (`uploads.py`).** Checks the family exists, the files are an image / audio
+   under the size limits and the date format is valid. Saves both files with
+   `storage.save()` (content-addressed: `<family>/<sha256>.<ext>`, local disk or GCS). Inserts
+   two `media_items` rows (`status = pending`, `source = upload`, the voice note's
+   `parent_media_id` = the photo) with the notes stored **verbatim** in `family_notes`. Commits,
+   then calls `POST data-processor:8100/process/{photo_id}` and returns `202` with the item id.
+   If the processor is down, the item simply stays `pending` and is picked up by the next
+   startup batch.
+3. **data-processor (`orchestrator.py`).** In a background task, marks the items
+   `processing` and runs the steps below in **one transaction** while holding a per-family
+   Postgres advisory lock.
+4. **Steps** (each a pure function in `steps/`):
+   - `transcribe` → whisper-1 verbose JSON → speech rate, pause count, mean/max pause, low-confidence flag → `transcripts`
+   - `describe` → gpt-5-mini scene description (setting, activities, objects, people count, era, mood only) → `scene_descriptions`
+   - `extract` → gpt-5-mini merges notes + transcript + scene into an `ExtractedEvent` with a
+     claimed source per value; **code** then assigns provenance → `facts`
+   - `resolve` → names to family members ("Grandpa Joe" → Joseph Russo); unknown names become
+     people with `needs_confirmation`
+   - `link` → is this an event we already have? If so, attach the media and flag disagreeing facts
+   - `chunk` → rebuild the event's chunk text, embed it, upsert `memory_chunks`
+5. **Done.** Items become `done` (or `failed` with the error). The browser has been polling
+   `GET /families/{id}/media/{id}/status` and now shows "Memory added"; the Memory Graph tab
+   shows the event with ✓ / ○ / ! badges.
+
+The startup batch (after `make run`) runs exactly the same `process_item` function for
+every item the collector registered.
+
+## Pre-processing, processing, post-processing
+
+| Stage | Where | What happens | Why |
+|---|---|---|---|
+| **Pre-processing** | data-collector, `uploads.py` | Schema validation (pydantic); cross-field checks (people exist, dates inside lifetimes, plausible ages, files exist); **consent** (`consent: true` required for real items); **hashing** (sha256 → idempotent registration); **metadata normalization** (synthetic `family.json` and real `manifest.yaml` both become one `FamilyNotes` shape with uploader, relationship, date, place, people) | Bad or unconsented data never enters the graph; re-runs never duplicate anything; downstream code sees one format |
+| **Processing** | data-processor `steps/transcribe`, `describe`, `extract` | Unstructured inputs (audio, pixels, free text) become structured records: transcript + voice features, scene fields, an extracted event | The model calls, isolated behind `models.py` |
+| **Post-processing** | data-processor `steps/extract` (provenance), `resolve`, `link`, `chunk` | **Provenance assignment** (verified only if supported by the family's own words); **entity resolution**; **event linking + conflict detection**; **chunking + embedding** | Turns model output into a trustworthy graph: separates fact from guess, merges duplicates, flags disagreements, makes it searchable |
+
+## Provenance rules (the core safety principle)
+
+- `facts.source ∈ {family_upload, transcript, vlm, llm_inferred}`; a database CHECK
+  constraint makes `verified = true` impossible unless `source = 'family_upload'`.
+- The uploader's structured fields (date, place, people) become verified facts directly.
+- For every value the LLM extracts, code checks the family's text: verbatim (after
+  normalization) or all content words present → `family_upload`, verified. Otherwise it
+  becomes `transcript` / `vlm` (if that input supports it and the LLM said so) or
+  `llm_inferred`, all unverified. An LLM claiming "family_notes" for something the family
+  never wrote is downgraded.
+- Two verified facts for the same field that disagree (e.g. date 1992 vs 1993) share a
+  `conflict_group`. Both are shown; nothing is resolved automatically.
+- The baseline hint ladder uses only verified facts that are not in a conflict.
+
+## Retrieval
+
+`POST /retrieve {family_id, query, k}` embeds the query with the same model as the chunks and
+runs:
+
+```sql
+SELECT mc.event_id, e.title, mc.chunk_text, 1 - (mc.embedding <=> $query) AS score
+FROM memory_chunks mc JOIN memory_events e ON e.id = mc.event_id
+WHERE mc.family_id = $family_id
+ORDER BY mc.embedding <=> $query
+LIMIT $k;
+```
+
+One event = one chunk, built from a fixed template: title, verified facts, summary, place,
+life period, people, then each scene description labelled `Scene (unverified):`.
+Example output: `docs/examples/retrieval_example.json`.
+
+## Calibrating the event-match threshold
+
+Linking requires shared people, compatible dates (years within 2) **and** cosine similarity
+of the draft chunk to an existing event's chunk at or above `EVENT_MATCH_THRESHOLD`. We
+measured the best-match similarity of every upload during full runs:
+
+| Run | True duplicate (citizenship, two relatives) | Highest similarity between *different* events |
+|---|---|---|
+| Mock (deterministic stubs) | 0.974 | 0.923 |
+| Real models (whisper-1, gpt-5-mini) | 0.967 | 0.909 |
+
+The fixed chunk template ("Title: … Verified facts: …") makes every pair of chunks look
+alike, so the originally planned 0.85 would not separate anything on its own; only the
+people and date rules were preventing false merges. We set the default to **0.94**, between
+the two groups in both runs. This is a small sample (one true duplicate), so the threshold
+is configurable and should be re-checked once real team data arrives (M3).
+
+## What happens when something fails
+
+| Failure | Behaviour |
+|---|---|
+| Postgres down | API `/health` returns 503 (Docker/Kubernetes stop routing to it); requests fail with 500; nothing is half-written because every upload is one transaction |
+| Processor down | Uploads are saved and stay `pending`; the UI says so; the next processor start processes them |
+| A model call fails / bad file | That item is `failed` with the error text; the batch continues; re-running the collector resets `failed` items to `pending` |
+| No OpenAI key | Mock mode (the default) replays recorded outputs or deterministic stubs |
+| Invalid synthetic/real data | The collector exits 1 with every problem listed; compose never starts the processor |
+
+## Ready for Milestones 3–5
+
+- `steps/` are pure functions → Vertex AI Pipeline components.
+- JSON logs on stdout → Cloud Logging. All configuration from env vars → Cloud Run / Kubernetes.
+- `storage.py` has a GCS backend (Cloud Run has no persistent disk).
+- Services are stateless; health endpoints exist for probes; the processor's advisory lock
+  keeps linking correct with several replicas.
+- `recall_attempts` already collects outcome, hint level and resonance for the recall model.

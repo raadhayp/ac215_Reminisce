@@ -1,0 +1,22 @@
+# embedding_model=BAAI/bge-small-en-v1.5 chunk_strategy_version=event-v1
+Title: Mom becomes a citizen
+Verified facts:
+- date: 1992 (family members disagree)
+- date: 1993 (family members disagree)
+- place: Federal courthouse, Houston, TX
+- person: Ada Bell
+- person: Chidi Okafor
+- person: Emeka Okafor
+- person: Grace Okafor
+- detail: Became an American citizen at the federal courthouse in Houston
+- detail: Dad, Ada and Emeka sat in the front row.
+- detail: Dad, Emeka and Ada sat in the front row
+- detail: Mom became a United States citizen at the federal courthouse in Houston in 1992.
+- detail: She wore her green and gold wrapper to the citizenship ceremony.
+- detail: Wore her green and gold wrapper and waved a small American flag at the ceremony
+Summary: Grace became a United States citizen at a federal courthouse in Houston in 1992. Her family attended the ceremony and they celebrated afterward with jollof rice at home.
+Place: Federal courthouse, Houston, TX
+Life period: midlife
+People: Ada Bell, Chidi Okafor, Emeka Okafor, Grace Okafor
+Scene (unverified): setting: Front steps of a large stone building with columns (likely a public or civic building); activities: Posing for a photo, Holding a small American flag, Holding a certificate or document; objects: Small American flag, Paper certificate or document, Stone steps and columns; people visible: 4; era: 2000s or 2010s (modern); mood: Happy and celebratory
+Scene (unverified): setting: Indoor room with wood-paneled walls and chairs, likely a formal or civic space; activities: Posing for a portrait-style photograph, One person holding a small American flag; objects: Small American flag, Chairs, Wall-mounted lights; people visible: 4; era: 1990s to early 2000s; mood: Serious and composed

@@ -1,0 +1,67 @@
+{
+  "event": {
+    "approx_date": "1992",
+    "date_precision": "year",
+    "emotional_weight": 5,
+    "id": "88132dfc-b68b-49bd-86c8-9a36491ac364",
+    "life_period": "midlife",
+    "place": "Federal courthouse, Houston, TX",
+    "summary": "Grace became a United States citizen at a federal courthouse in Houston in 1992. Her family attended the ceremony and they celebrated afterward with jollof rice at home.",
+    "title": "Mom becomes a citizen"
+  },
+  "linked_media": [
+    {
+      "date_supplied": "1992",
+      "kind": "photo",
+      "source": "synthetic",
+      "uploader": "Emeka Okafor"
+    },
+    {
+      "date_supplied": "1992",
+      "kind": "audio",
+      "source": "synthetic",
+      "uploader": "Emeka Okafor"
+    },
+    {
+      "date_supplied": "1993",
+      "kind": "photo",
+      "source": "synthetic",
+      "uploader": "Ada Bell"
+    }
+  ],
+  "people": [
+    {
+      "aliases": [
+        "Adaeze"
+      ],
+      "canonical_name": "Ada Bell",
+      "needs_confirmation": false
+    },
+    {
+      "aliases": [],
+      "canonical_name": "Chidi Okafor",
+      "needs_confirmation": false
+    },
+    {
+      "aliases": [],
+      "canonical_name": "Emeka Okafor",
+      "needs_confirmation": false
+    },
+    {
+      "aliases": [],
+      "canonical_name": "Grace Okafor",
+      "needs_confirmation": false
+    }
+  ],
+  "pipeline_run": {
+    "data_version": "syn-5b30005f+real-none",
+    "git_commit": "f935313",
+    "models": {
+      "embedding": "BAAI/bge-small-en-v1.5",
+      "extraction": "gpt-5-mini-2025-08-07",
+      "mock_models": "true",
+      "transcribe": "whisper-1",
+      "vlm": "gpt-5-mini-2025-08-07"
+    }
+  }
+}
