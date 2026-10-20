@@ -1,0 +1,97 @@
+"""api-service: the FastAPI gateway between the React frontend and everything else.
+
+The browser only ever talks to this service (through nginx at /api). It reads the memory
+graph from Postgres, embeds search queries for retrieval, saves uploads to storage, and
+asks the data-processor to process them. Interactive docs: http://localhost:8000/docs
+"""
+
+from contextlib import asynccontextmanager
+
+import psycopg
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.responses import JSONResponse
+
+import queries
+import retrieval
+import sessions
+import uploads
+from deps import get_conn, parse_uuid, require_family
+from reminisce_common import db
+from reminisce_common.config import get_settings
+from reminisce_common.embeddings import embed
+from reminisce_common.logging import log, setup_logging
+
+SERVICE = "api-service"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Open the connection pool and load the embedding model once."""
+    settings = get_settings()
+    logger = setup_logging(SERVICE, settings.log_dir, settings.log_level)
+    app.state.pool = db.make_pool(settings)
+    embed(["warm up"])
+    log(logger, "api ready", model=settings.embedding_model, storage=settings.storage_backend)
+    yield
+    app.state.pool.close()
+
+
+app = FastAPI(
+    title="Reminisce API",
+    version="0.2.0",
+    description="Family-verified memory graph: memories, uploads, retrieval, baseline sessions.",
+    lifespan=lifespan,
+)
+app.include_router(uploads.router)
+app.include_router(retrieval.router)
+app.include_router(sessions.router)
+
+
+@app.get("/health", tags=["meta"])
+def health():
+    """200 if the API can reach Postgres, 503 otherwise (used by Docker / Kubernetes probes)."""
+    try:
+        with app.state.pool.connection(timeout=3) as conn:
+            conn.execute("SELECT 1")
+    except Exception:
+        return JSONResponse({"status": "degraded", "database": "unreachable"}, status_code=503)
+    return {"status": "ok", "database": "ok", "service": SERVICE}
+
+
+@app.get("/runs/latest", tags=["meta"])
+def runs_latest(conn: psycopg.Connection = Depends(get_conn)):
+    """Data version, git commit and model versions of the latest pipeline run (UI footer)."""
+    run = queries.latest_run(conn)
+    if run is None:
+        raise HTTPException(status_code=404, detail="no pipeline run yet")
+    return {**run, "id": str(run["id"])}
+
+
+@app.get("/families", tags=["families"])
+def families(conn: psycopg.Connection = Depends(get_conn)):
+    return queries.list_families(conn)
+
+
+@app.get("/families/{family_id}/people", tags=["families"])
+def people(family_id: str = Depends(require_family), conn: psycopg.Connection = Depends(get_conn)):
+    return queries.list_people(conn, family_id)
+
+
+@app.get("/families/{family_id}/memories", tags=["memories"])
+def memories(
+    family_id: str = Depends(require_family), conn: psycopg.Connection = Depends(get_conn)
+):
+    """Every memory event with people, media and facts (verified / unverified / conflicts)."""
+    return queries.memories(conn, family_id)
+
+
+@app.get("/families/{family_id}/memories/{event_id}", tags=["memories"])
+def memory(
+    event_id: str,
+    family_id: str = Depends(require_family),
+    conn: psycopg.Connection = Depends(get_conn),
+):
+    found = queries.memories(conn, family_id, parse_uuid(event_id, "memory"))
+    if not found:
+        raise HTTPException(status_code=404, detail="memory not found")
+    return found[0]

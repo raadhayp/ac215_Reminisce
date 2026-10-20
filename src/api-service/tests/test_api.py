@@ -1,0 +1,144 @@
+"""API integration tests against Postgres (models and processor mocked)."""
+
+import pytest
+
+import uploads
+
+pytestmark = pytest.mark.integration
+
+
+def test_health_and_runs_latest(client):
+    assert client.get("/health").json()["database"] == "ok"
+    run = client.get("/runs/latest").json()
+    assert run["data_version"] == "syn-abc12345+real-none"
+    assert run["git_commit"] == "abc1234"
+
+
+def test_retrieve_never_crosses_families(client, seeded):
+    for fam in ("fam-a", "fam-b"):
+        body = client.post("/retrieve", json={"family_id": fam, "query": "beach", "k": 10}).json()
+        returned = {r["event_id"] for r in body["results"]}
+        assert returned == {ev for ev, _ in seeded[fam].values()}
+        other = "fam-b" if fam == "fam-a" else "fam-a"
+        assert not returned & {ev for ev, _ in seeded[other].values()}
+        assert body["results"][0]["title"] == f"{fam} beach day"
+        assert body["results"][0]["chunk_text"].startswith("Title:")
+    assert client.post("/retrieve", json={"family_id": "nope", "query": "x"}).status_code == 404
+    assert client.post("/retrieve", json={"family_id": "fam-a", "query": ""}).status_code == 422
+
+
+def test_memories_group_facts(client, seeded):
+    memories = client.get("/families/fam-a/memories").json()
+    assert len(memories) == 2
+    beach = next(m for m in memories if m["id"] == seeded["fam-a"]["beach"][0])
+    assert {f["value"] for f in beach["facts"]["unverified"]} == {"SECRET GUESS"}
+    assert len(beach["facts"]["verified"]) == 5
+    party = client.get(f"/families/fam-a/memories/{seeded['fam-a']['party'][0]}").json()
+    assert party["facts"]["conflicts"][0]["field"] == "date"
+    assert {f["value"] for f in party["facts"]["conflicts"][0]["facts"]} == {"1990", "1991"}
+
+
+def test_family_scoping_returns_404(client, seeded):
+    a_event, a_media = seeded["fam-a"]["beach"]
+    assert client.get(f"/families/fam-b/memories/{a_event}").status_code == 404
+    assert client.get(f"/families/fam-b/media/{a_media}").status_code == 404
+    assert client.get(f"/families/fam-a/media/{a_media}").status_code == 200
+    assert client.get("/families/fam-a/memories/not-a-uuid").status_code == 404
+    assert client.get("/families/missing/people").status_code == 404
+    people = client.get("/families/fam-a/people").json()
+    assert people[0]["is_focal"] and {p["canonical_name"] for p in people} == {"Ann Focal", "Bob A"}
+    assert {f["id"] for f in client.get("/families").json()} == {"fam-a", "fam-b"}
+
+
+def test_upload_registers_and_notifies_processor(client, monkeypatch):
+    calls = []
+    monkeypatch.setattr(uploads, "notify_processor", lambda mid: calls.append(mid) or True)
+    files = {
+        "photo": ("lake.jpg", b"\xff\xd8 new photo bytes", "image/jpeg"),
+        "audio": ("note.webm", b"voice bytes", "audio/webm"),
+    }
+    form = {
+        "notes": "Mom at the lake.",
+        "uploader_name": "Bob A",
+        "approx_date": "1985-06",
+        "people": "Ann Focal, Bob A",
+        "place": "Lake Tahoe",
+    }
+    response = client.post("/families/fam-a/uploads", data=form, files=files)
+    assert response.status_code == 202, response.text
+    body = response.json()
+    assert body["status"] == "processing" and calls == [body["media_item_id"]]
+    status = client.get(f"/families/fam-a/media/{body['media_item_id']}/status").json()
+    assert status["status"] == "pending"  # processor is mocked, so nothing changed it
+    again = client.post("/families/fam-a/uploads", data=form, files=files).json()
+    assert again["duplicate"] is False and again["media_item_id"] == body["media_item_id"]
+    assert client.get(f"/families/fam-b/media/{body['media_item_id']}/status").status_code == 404
+
+
+def test_upload_validation(client):
+    bad_type = {"photo": ("x.txt", b"hello", "text/plain")}
+    form = {"notes": "n", "uploader_name": "u"}
+    assert client.post("/families/fam-a/uploads", data=form, files=bad_type).status_code == 422
+    photo = {"photo": ("x.jpg", b"\xff\xd8", "image/jpeg")}
+    bad_date = {**form, "approx_date": "last summer"}
+    assert client.post("/families/fam-a/uploads", data=bad_date, files=photo).status_code == 422
+    assert (
+        client.post("/families/fam-a/uploads", data={"notes": "n"}, files=photo).status_code == 422
+    )
+
+
+def test_processor_unreachable_leaves_item_pending(client, monkeypatch, settings):
+    monkeypatch.setattr(settings, "processor_url", "http://127.0.0.1:9")
+    files = {"photo": ("y.jpg", b"\xff\xd8 another", "image/jpeg")}
+    body = client.post(
+        "/families/fam-a/uploads", data={"notes": "n", "uploader_name": "u"}, files=files
+    ).json()
+    assert body["status"] == "pending"
+
+
+def test_baseline_session_flow(client, seeded):
+    cue = client.get("/families/fam-a/baseline/next-cue").json()
+    assert cue["mode"] == "baseline" and len(cue["hints"]) == 4
+    text = " ".join(h["text"] for h in cue["hints"])
+    assert "SECRET GUESS" not in text and "1991" not in text
+    session = client.post("/families/fam-a/sessions", json={"kind": "baseline"}).json()
+    attempt = client.post(
+        f"/families/fam-a/sessions/{session['id']}/attempts",
+        json={
+            "event_id": cue["event_id"],
+            "hint_level": 2,
+            "outcome": "hinted",
+            "resonance": "high",
+        },
+    )
+    assert attempt.status_code == 201 and attempt.json()["resonance"] == "high"
+    second = client.get("/families/fam-a/baseline/next-cue").json()
+    assert second["event_id"] != cue["event_id"]  # round-robin moved on
+    again = client.post(
+        f"/families/fam-a/sessions/{session['id']}/attempts",
+        json={"event_id": cue["event_id"], "hint_level": 0},
+    )
+    assert again.json()["days_since_last_attempt"] is not None
+    wrong_family = client.post(
+        f"/families/fam-b/sessions/{session['id']}/attempts",
+        json={"event_id": cue["event_id"], "hint_level": 0},
+    )
+    assert wrong_family.status_code == 404
+    other_event = seeded["fam-b"]["beach"][0]
+    assert (
+        client.post(
+            f"/families/fam-a/sessions/{session['id']}/attempts",
+            json={"event_id": other_event, "hint_level": 0},
+        ).status_code
+        == 404
+    )
+    ended = client.post(f"/families/fam-a/sessions/{session['id']}/end", json={}).json()
+    assert ended["stop_reason"] == "completed"
+    assert (
+        client.post(
+            f"/families/fam-a/sessions/{session['id']}/attempts",
+            json={"event_id": cue["event_id"], "hint_level": 0},
+        ).status_code
+        == 409
+    )
+    assert client.post("/families/fam-a/sessions/x/end", json={}).status_code == 404

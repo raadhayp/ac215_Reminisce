@@ -1,0 +1,194 @@
+"""Uploads from the app, and serving media files back to it.
+
+POST /families/{id}/uploads saves the files (storage.save -> local disk or GCS), registers
+them as pending media items (source='upload'), and asks the data-processor to process them.
+If the processor is unreachable the item simply stays `pending`; the processor picks it up
+in its next startup batch, so no upload is lost.
+"""
+
+import json
+import re
+
+import httpx
+import psycopg
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse, Response
+
+import queries
+from deps import get_conn, parse_uuid, require_family
+from reminisce_common import db, storage
+from reminisce_common.config import get_settings
+from reminisce_common.schemas import FamilyNotes
+
+router = APIRouter(tags=["uploads"])
+
+MAX_PHOTO_BYTES = 15 * 1024 * 1024
+MAX_AUDIO_BYTES = 25 * 1024 * 1024
+DATE_RE = re.compile(r"\d{4}(s|-\d{2}|-\d{2}-\d{2})?")
+MEDIA_TYPES = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".mp3": "audio/mpeg",
+    ".m4a": "audio/mp4",
+    ".wav": "audio/wav",
+    ".webm": "audio/webm",
+    ".ogg": "audio/ogg",
+}
+
+
+async def _read(upload: UploadFile, prefix: str, limit: int) -> bytes:
+    """Read an uploaded file, checking its type and size."""
+    if not (upload.content_type or "").startswith(prefix):
+        raise HTTPException(status_code=422, detail=f"{upload.filename}: expected {prefix}* file")
+    data = await upload.read()
+    if not data:
+        raise HTTPException(status_code=422, detail=f"{upload.filename}: empty file")
+    if len(data) > limit:
+        raise HTTPException(status_code=413, detail=f"{upload.filename}: file too large")
+    return data
+
+
+def _register(conn, family_id, kind, uri, sha, notes_json, parent_id=None) -> tuple[str, str]:
+    """Insert a pending media item, or return the existing one (same family + same file)."""
+    run = queries.latest_run(conn)
+    row = db.execute(
+        conn,
+        """INSERT INTO media_items (family_id, kind, uri, sha256, parent_media_id, family_notes,
+                                    source, status, pipeline_run_id)
+           VALUES (%(family_id)s, %(kind)s, %(uri)s, %(sha)s, %(parent)s, %(notes)s,
+                   'upload', 'pending', %(run)s)
+           ON CONFLICT (family_id, sha256) DO NOTHING
+           RETURNING id, status""",
+        family_id=family_id,
+        kind=kind,
+        uri=uri,
+        sha=sha,
+        parent=parent_id,
+        notes=notes_json,
+        run=run["id"] if run else None,
+    )
+    if row is None:
+        row = db.fetch_one(
+            conn,
+            """SELECT id, status FROM media_items
+               WHERE family_id = %(family_id)s AND sha256 = %(sha)s""",
+            family_id=family_id,
+            sha=sha,
+        )
+    return str(row["id"]), row["status"]
+
+
+def notify_processor(media_id: str) -> bool:
+    """Ask the processor to process an item now. False if it could not be reached."""
+    try:
+        response = httpx.post(f"{get_settings().processor_url}/process/{media_id}", timeout=5)
+        return response.status_code == 202
+    except httpx.HTTPError:
+        return False
+
+
+@router.post("/families/{family_id}/uploads", status_code=202)
+async def upload(
+    family_id: str = Depends(require_family),
+    photo: UploadFile = File(..., description="The photo (required)"),
+    notes: str = Form(..., min_length=1, max_length=5000),
+    uploader_name: str = Form(..., min_length=1, max_length=100),
+    uploader_relationship: str = Form("", max_length=100),
+    caption: str = Form("", max_length=200),
+    approx_date: str = Form("", max_length=10),
+    place: str = Form("", max_length=200),
+    people: str = Form("", description="Comma-separated names", max_length=500),
+    emotional_weight: int | None = Form(None, ge=1, le=5),
+    audio: UploadFile | None = File(None, description="Optional voice note"),
+    conn: psycopg.Connection = Depends(get_conn),
+):
+    """Save a photo (+ optional voice note) with the uploader's notes and start processing."""
+    if approx_date and not DATE_RE.fullmatch(approx_date.strip()):
+        raise HTTPException(
+            status_code=422, detail="approx_date must be YYYY, YYYY-MM, YYYY-MM-DD or YYYYs"
+        )
+    family_notes = FamilyNotes(
+        uploader_name=uploader_name.strip(),
+        uploader_relationship=uploader_relationship.strip() or None,
+        notes=notes.strip(),
+        caption=caption.strip() or None,
+        approx_date=approx_date.strip() or None,
+        place=place.strip() or None,
+        people_mentioned=[p.strip() for p in people.split(",") if p.strip()],
+        emotional_weight=emotional_weight,
+    )
+    notes_json = json.dumps(family_notes.model_dump(mode="json"))
+    photo_bytes = await _read(photo, "image/", MAX_PHOTO_BYTES)
+    audio_bytes = (
+        await _read(audio, "audio/", MAX_AUDIO_BYTES) if audio and audio.filename else None
+    )
+
+    uri = storage.save(photo_bytes, family_id=family_id, filename=photo.filename or "photo.jpg")
+    photo_id, status = _register(
+        conn, family_id, "photo", uri, storage.sha256_bytes(photo_bytes), notes_json
+    )
+    audio_id = None
+    if audio_bytes is not None:
+        audio_uri = storage.save(
+            audio_bytes, family_id=family_id, filename=audio.filename or "voice.webm"
+        )
+        audio_id, _ = _register(
+            conn,
+            family_id,
+            "audio",
+            audio_uri,
+            storage.sha256_bytes(audio_bytes),
+            notes_json,
+            parent_id=photo_id,
+        )
+    conn.commit()  # the processor must see the rows before we notify it
+
+    queued = status == "pending" and notify_processor(photo_id)
+    return {
+        "media_item_id": photo_id,
+        "audio_item_id": audio_id,
+        "status": "processing" if queued else status,
+        "duplicate": status != "pending",
+    }
+
+
+@router.get("/families/{family_id}/media/{media_id}")
+def get_media(
+    media_id: str,
+    family_id: str = Depends(require_family),
+    conn: psycopg.Connection = Depends(get_conn),
+):
+    """Serve a photo or voice note — only to a request for the family that owns it."""
+    item = queries.media_item(conn, family_id, parse_uuid(media_id, "media"))
+    if item is None:
+        raise HTTPException(status_code=404, detail="media not found")
+    suffix = "." + item["uri"].rsplit(".", 1)[-1].lower()
+    media_type = MEDIA_TYPES.get(suffix, "application/octet-stream")
+    if item["uri"].startswith("file://"):
+        with storage.local_path(item["uri"]) as path:
+            if not path.is_file():
+                raise HTTPException(status_code=404, detail="file missing")
+            return FileResponse(
+                path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"}
+            )
+    return Response(storage.read_bytes(item["uri"]), media_type=media_type)
+
+
+@router.get("/families/{family_id}/media/{media_id}/status")
+def media_status(
+    media_id: str,
+    family_id: str = Depends(require_family),
+    conn: psycopg.Connection = Depends(get_conn),
+):
+    """Processing status of an upload; includes the event id once it is done."""
+    item = queries.media_item(conn, family_id, parse_uuid(media_id, "media"))
+    if item is None:
+        raise HTTPException(status_code=404, detail="media not found")
+    return {
+        "media_item_id": str(item["id"]),
+        "status": item["status"],
+        "error": item["error"],
+        "event_id": str(item["event_id"]) if item["event_id"] else None,
+    }

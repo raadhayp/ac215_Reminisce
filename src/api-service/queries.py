@@ -1,0 +1,188 @@
+"""Read queries for the memory graph. Every one is scoped by family_id.
+
+Facts are grouped for the UI into three buckets:
+- verified:   family-supplied and not disputed
+- unverified: from a transcript, the vision model, or LLM inference
+- conflicts:  verified facts that disagree with each other, grouped by conflict_group
+"""
+
+from collections import defaultdict
+
+import psycopg
+
+from reminisce_common import db
+
+
+def family_exists(conn: psycopg.Connection, family_id: str) -> bool:
+    row = db.fetch_one(
+        conn, "SELECT 1 AS ok FROM families WHERE id = %(family_id)s", family_id=family_id
+    )
+    return row is not None
+
+
+def list_families(conn: psycopg.Connection) -> list[dict]:
+    """All families with small counts (the family selector)."""
+    return db.fetch_all_global(
+        conn,
+        """SELECT f.id, f.name,
+                  (SELECT count(*) FROM memory_events e WHERE e.family_id = f.id) AS memories,
+                  (SELECT count(*) FROM people p WHERE p.family_id = f.id) AS people,
+                  (SELECT p.canonical_name FROM people p
+                   WHERE p.family_id = f.id AND p.is_focal LIMIT 1) AS focal_person
+           FROM families f ORDER BY f.name""",
+    )
+
+
+def list_people(conn: psycopg.Connection, family_id: str) -> list[dict]:
+    """Everyone in one family, focal person first, unconfirmed people last."""
+    rows = db.fetch_all(
+        conn,
+        """SELECT p.id, p.canonical_name, p.aliases, p.relationship_to_focal, p.birth_year,
+                  p.is_focal, p.needs_confirmation,
+                  (SELECT count(*) FROM event_people ep WHERE ep.person_id = p.id) AS memories
+           FROM people p WHERE p.family_id = %(family_id)s
+           ORDER BY p.is_focal DESC, p.needs_confirmation, p.canonical_name""",
+        family_id=family_id,
+    )
+    return [{**r, "id": str(r["id"])} for r in rows]
+
+
+def focal_name(conn: psycopg.Connection, family_id: str) -> str | None:
+    row = db.fetch_one(
+        conn,
+        "SELECT canonical_name FROM people WHERE family_id = %(family_id)s AND is_focal",
+        family_id=family_id,
+    )
+    return row["canonical_name"] if row else None
+
+
+def _group_facts(facts: list[dict]) -> dict:
+    verified, unverified, groups = [], [], defaultdict(list)
+    for f in facts:
+        fact = {
+            "id": str(f["id"]),
+            "field": f["field"],
+            "value": f["value"],
+            "source": f["source"],
+            "verified": f["verified"],
+            "source_person": f["source_person"],
+        }
+        if f["conflict_group"]:
+            groups[str(f["conflict_group"])].append(fact)
+        elif f["verified"]:
+            verified.append(fact)
+        else:
+            unverified.append(fact)
+    conflicts = [
+        {"conflict_group": g, "field": items[0]["field"], "facts": items}
+        for g, items in sorted(groups.items())
+    ]
+    return {"verified": verified, "unverified": unverified, "conflicts": conflicts}
+
+
+def memories(conn: psycopg.Connection, family_id: str, event_id: str | None = None) -> list[dict]:
+    """Events with people, media (incl. transcripts and scenes) and grouped facts."""
+    event_filter = "AND e.id = %(event_id)s::uuid" if event_id else ""
+    events = db.fetch_all(
+        conn,
+        f"""SELECT e.* FROM memory_events e WHERE e.family_id = %(family_id)s {event_filter}
+            ORDER BY e.approx_date NULLS LAST, e.created_at""",  # noqa: S608 — fixed fragment
+        family_id=family_id,
+        event_id=event_id,
+    )
+    if not events:
+        return []
+    ids = [e["id"] for e in events]
+    people = db.fetch_all(
+        conn,
+        """SELECT ep.event_id, p.id, p.canonical_name, p.needs_confirmation, p.is_focal
+           FROM event_people ep JOIN people p ON p.id = ep.person_id
+           WHERE p.family_id = %(family_id)s AND ep.event_id = ANY(%(ids)s)
+           ORDER BY p.is_focal DESC, p.canonical_name""",
+        family_id=family_id,
+        ids=ids,
+    )
+    media = db.fetch_all(
+        conn,
+        """SELECT em.event_id, m.id, m.kind, m.status, m.source, m.created_at,
+                  m.family_notes->>'uploader_name' AS uploader,
+                  m.family_notes->>'notes' AS notes, m.family_notes->>'caption' AS caption,
+                  t.text AS transcript, t.speech_rate_wpm, t.pause_count, t.mean_pause_ms,
+                  t.max_pause_ms, t.low_confidence, t.model AS transcript_model,
+                  s.setting, s.activities, s.objects, s.num_people, s.approx_era, s.mood,
+                  s.model AS scene_model
+           FROM event_media em JOIN media_items m ON m.id = em.media_item_id
+           LEFT JOIN transcripts t ON t.media_item_id = m.id
+           LEFT JOIN scene_descriptions s ON s.media_item_id = m.id
+           WHERE m.family_id = %(family_id)s AND em.event_id = ANY(%(ids)s)
+           ORDER BY m.created_at, m.kind DESC""",
+        family_id=family_id,
+        ids=ids,
+    )
+    facts = db.fetch_all(
+        conn,
+        """SELECT f.*, p.canonical_name AS source_person FROM facts f
+           LEFT JOIN people p ON p.id = f.source_person_id
+           WHERE f.family_id = %(family_id)s AND f.event_id = ANY(%(ids)s)
+           ORDER BY f.field, f.value""",
+        family_id=family_id,
+        ids=ids,
+    )
+    by_event: dict = defaultdict(lambda: {"people": [], "media": [], "facts": []})
+    for p in people:
+        by_event[p["event_id"]]["people"].append(
+            {
+                "id": str(p["id"]),
+                "name": p["canonical_name"],
+                "needs_confirmation": p["needs_confirmation"],
+                "is_focal": p["is_focal"],
+            }
+        )
+    for m in media:
+        item = {
+            k: v
+            for k, v in m.items()
+            if k not in ("event_id", "id", "created_at") and v is not None
+        }
+        item["id"] = str(m["id"])
+        item["url"] = f"/families/{family_id}/media/{m['id']}"
+        by_event[m["event_id"]]["media"].append(item)
+    for f in facts:
+        by_event[f["event_id"]]["facts"].append(f)
+
+    result = []
+    for e in events:
+        extra = by_event[e["id"]]
+        result.append(
+            {
+                "id": str(e["id"]),
+                "title": e["title"],
+                "summary": e["summary"],
+                "approx_date": e["approx_date"],
+                "date_precision": e["date_precision"],
+                "place": e["place"],
+                "life_period": e["life_period"],
+                "emotional_weight": e["emotional_weight"],
+                "people": extra["people"],
+                "media": extra["media"],
+                "facts": _group_facts(extra["facts"]),
+                "updated_at": e["updated_at"].isoformat(),
+            }
+        )
+    return result
+
+
+def media_item(conn: psycopg.Connection, family_id: str, media_id: str) -> dict | None:
+    """One media item, only if it belongs to the family."""
+    return db.fetch_one(
+        conn,
+        """SELECT m.*, (SELECT em.event_id FROM event_media em
+                        WHERE em.media_item_id = m.id LIMIT 1) AS event_id
+           FROM media_items m WHERE m.family_id = %(family_id)s AND m.id = %(id)s::uuid""",
+        family_id=family_id,
+        id=media_id,
+    )
+
+
+def latest_run(conn: psycopg.Connection) -> dict | None:
+    return db.fetch_one_global(conn, "SELECT * FROM pipeline_runs ORDER BY started_at DESC LIMIT 1")

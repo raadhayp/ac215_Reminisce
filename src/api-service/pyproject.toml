@@ -1,0 +1,28 @@
+[project]
+name = "api-service"
+version = "0.2.0"
+description = "FastAPI gateway for the Reminisce frontend: memory graph, uploads, retrieval, baseline sessions"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "reminisce-common[embeddings,gcs]",
+    "fastapi>=0.156,<0.157",
+    "uvicorn>=0.54,<0.55",
+    "python-multipart>=0.0.32,<0.1",
+    "httpx>=0.28,<0.29",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+reminisce-common = { path = "../common" }
+
+[dependency-groups]
+dev = ["pytest>=9.1", "pytest-cov>=7.1", "httpx2>=2.15"]
+
+[tool.pytest.ini_options]
+addopts = "--cov=. --cov-report=term-missing --cov-report=xml"
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["integration: needs a running Postgres (skipped if unreachable)"]
