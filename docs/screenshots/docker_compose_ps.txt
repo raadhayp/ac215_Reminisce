@@ -1,6 +1,6 @@
 SERVICE          IMAGE                                   STATE     STATUS                      PORTS
-api-service      ac215_reminisce-api-service             running   Up 20 seconds (healthy)     0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
-data-collector   ac215_reminisce-data-collector          exited    Exited (0) 27 seconds ago   
-data-processor   ac215_reminisce-data-processor          running   Up 27 seconds (healthy)     0.0.0.0:8100->8100/tcp, [::]:8100->8100/tcp
-frontend         ac215_reminisce-frontend                running   Up 18 seconds               0.0.0.0:3000->80/tcp, [::]:3000->80/tcp
-postgres         pgvector/pgvector:0.8.7-pg17-bookworm   running   Up 31 seconds (healthy)     0.0.0.0:5433->5432/tcp, [::]:5433->5432/tcp
+api-service      ac215_reminisce-api-service             running   Up 31 seconds (healthy)     0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+data-collector   ac215_reminisce-data-collector          exited    Exited (0) 40 seconds ago   
+data-processor   ac215_reminisce-data-processor          running   Up 40 seconds (healthy)     127.0.0.1:8100->8100/tcp
+frontend         ac215_reminisce-frontend                running   Up 28 seconds               0.0.0.0:3000->8080/tcp, [::]:3000->8080/tcp
+postgres         pgvector/pgvector:0.8.7-pg17-bookworm   running   Up 44 seconds (healthy)     127.0.0.1:5433->5432/tcp
