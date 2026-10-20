@@ -38,6 +38,12 @@ def real_hash(dvc_file: Path) -> str:
     return md5[:8] if md5 else "none"
 
 
-def data_version_id(synthetic_dir: Path, dvc_file: Path) -> str:
-    """Combine both parts into the data version ID."""
-    return f"syn-{synthetic_hash(synthetic_dir)}+real-{real_hash(dvc_file)}"
+def data_version_id(synthetic_dir: Path, dvc_file: Path, real_loaded: bool = True) -> str:
+    """Combine both parts into the data version ID.
+
+    `real_loaded=False` (no real manifests were found, e.g. the grader's run without GCS
+    access) gives "real-none" even if git has a .dvc file: the version must describe the data
+    the containers actually consumed, not data they could not see.
+    """
+    real = real_hash(dvc_file) if real_loaded else "none"
+    return f"syn-{synthetic_hash(synthetic_dir)}+real-{real}"

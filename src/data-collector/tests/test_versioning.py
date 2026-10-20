@@ -18,3 +18,10 @@ def test_real_hash_reads_dvc_file(tmp_path):
     dvc = tmp_path / "real.dvc"
     dvc.write_text("outs:\n- md5: 0123456789abcdef.dir\n  path: real\n")
     assert real_hash(dvc) == "01234567"
+
+
+def test_real_part_is_none_when_no_real_data_was_loaded(tmp_path):
+    dvc = tmp_path / "real.dvc"
+    dvc.write_text("outs:\n- md5: 0123456789abcdef.dir\n  path: real\n")
+    assert data_version_id(tmp_path, dvc, real_loaded=False).endswith("+real-none")
+    assert data_version_id(tmp_path, dvc, real_loaded=True).endswith("+real-01234567")

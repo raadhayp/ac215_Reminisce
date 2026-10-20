@@ -40,7 +40,8 @@ def run() -> int:
         print(f"\nData validation failed:\n{exc}\n", file=sys.stderr)
         return 1
 
-    version = data_version_id(settings.synthetic_dir, settings.real_dvc_file)
+    real_loaded = any(f.source == "real" for f in families)
+    version = data_version_id(settings.synthetic_dir, settings.real_dvc_file, real_loaded)
     with db.connect(settings) as conn:
         run_row = db.execute_global(
             conn,
