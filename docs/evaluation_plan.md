@@ -69,7 +69,7 @@ retrained model is only promoted if it meets them.
 |---|---|---|
 | Synthetic families | 3 families, 14 family-supplied people, 24 memories (25 uploads, 12 voice notes) | done (M2) |
 | Real memories from the team (pilot) | 2 families (team-raadhay, team-zani), 11 memories, 11 photos, 20 people, with consent, collected with `docs/real_data_protocol.md` | done (M2); more friends in M3 |
-| Simulated patients | ≈ 12 simulated patients × 20 sessions (≈ 240 sessions, several thousand recall attempts) | M3 |
+| Simulated patients | ≈ 12 simulated patients × 20 sessions (≈ 240 sessions, ≈ 1,200–2,400 recall attempts (5–10 memories per session)) | M3 |
 | Recall-model method check | Duolingo half-life regression dataset (public) | M3 |
 
 ## Ingestion-quality checks (M2, already measurable)
