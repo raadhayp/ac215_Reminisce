@@ -25,7 +25,7 @@ TEST_DEFAULTS = {
     "VLM_MODEL": "gpt-5-mini-2025-08-07",
     "EXTRACTION_MODEL": "gpt-5-mini-2025-08-07",
     "EMBEDDING_MODEL": "BAAI/bge-small-en-v1.5",
-    "EVENT_MATCH_THRESHOLD": "0.85",
+    "EVENT_MATCH_THRESHOLD": "0.94",
     "CHUNK_STRATEGY_VERSION": "event-v1",
     "BASELINE_SEED": "42",
     "STORAGE_BACKEND": "local",

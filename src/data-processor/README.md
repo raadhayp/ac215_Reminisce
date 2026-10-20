@@ -16,7 +16,7 @@ Turns pending uploads into the family-verified memory graph. On startup it proce
 | `steps/describe.py` | gpt-5-mini scene description (scene fields only, no names or dates) | `scene_descriptions` (unverified) |
 | `steps/extract.py` | gpt-5-mini event extraction, then **provenance in code** | `facts` |
 | `steps/resolve.py` | Rule-based entity resolution (aliases, honorifics, nickname map) | `people`, `event_people` |
-| `steps/link.py` | Link to an existing event (people overlap + cosine ≥ 0.85 + dates) and flag conflicts | `event_media`, `facts.conflict_group` |
+| `steps/link.py` | Link to an existing event (people overlap + cosine ≥ 0.94 + dates) and flag conflicts | `event_media`, `facts.conflict_group` |
 | `steps/chunk.py` | One event = one chunk, deterministic template, then embed | `memory_chunks` |
 
 `models.py` holds every model call (`transcribe`, `describe_photo`, `extract_event`) with

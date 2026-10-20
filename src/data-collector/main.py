@@ -70,7 +70,7 @@ def run() -> int:
         db.execute_global(
             conn,
             """UPDATE pipeline_runs SET counts = %(counts)s::jsonb, status = 'succeeded',
-                      finished_at = now()
+                      finished_at = clock_timestamp()
                WHERE id = %(id)s""",
             counts=json.dumps(totals),
             id=run_id,

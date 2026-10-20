@@ -5,7 +5,7 @@ all four hold:
 
     same family                         (the candidate query is family-scoped)
     AND overlapping people              (at least one resolved person in common)
-    AND cosine(draft chunk, event chunk) >= EVENT_MATCH_THRESHOLD   (default 0.85)
+    AND cosine(draft chunk, event chunk) >= EVENT_MATCH_THRESHOLD   (default 0.94, calibrated — see docs/architecture.md)
     AND compatible dates                (years within 2 of each other, or one unknown)
 
 If so, the media is linked to that event instead of creating a duplicate. Then each new

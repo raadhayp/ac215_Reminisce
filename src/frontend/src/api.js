@@ -1,0 +1,49 @@
+// Every backend call goes through here. The base is a relative path: in Docker, nginx
+// proxies /api to the api-service, so the browser never needs to know a backend host.
+export const API_BASE = '/api'
+
+async function request(path, options = {}) {
+  let response
+  try {
+    response = await fetch(`${API_BASE}${path}`, options)
+  } catch {
+    throw new Error('Could not reach the server. Is the app running?')
+  }
+  const body = await response.json().catch(() => null)
+  if (!response.ok) {
+    const detail = body?.detail
+    const message = Array.isArray(detail)
+      ? detail.map((d) => `${d.loc?.at(-1)}: ${d.msg}`).join('; ')
+      : detail || `Request failed (${response.status})`
+    const error = new Error(message)
+    error.status = response.status
+    throw error
+  }
+  return body
+}
+
+const json = (body) => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
+
+export const api = {
+  families: () => request('/families'),
+  people: (familyId) => request(`/families/${familyId}/people`),
+  memories: (familyId) => request(`/families/${familyId}/memories`),
+  latestRun: () => request('/runs/latest'),
+  retrieve: (familyId, query, k) => request('/retrieve', json({ family_id: familyId, query, k })),
+  upload: (familyId, formData) =>
+    request(`/families/${familyId}/uploads`, { method: 'POST', body: formData }),
+  mediaStatus: (familyId, mediaId) => request(`/families/${familyId}/media/${mediaId}/status`),
+  nextCue: (familyId) => request(`/families/${familyId}/baseline/next-cue`),
+  startSession: (familyId) => request(`/families/${familyId}/sessions`, json({ kind: 'baseline' })),
+  recordAttempt: (familyId, sessionId, attempt) =>
+    request(`/families/${familyId}/sessions/${sessionId}/attempts`, json(attempt)),
+  endSession: (familyId, sessionId) =>
+    request(`/families/${familyId}/sessions/${sessionId}/end`, json({ stop_reason: 'completed' })),
+}
+
+// Media URLs come from the API without the /api prefix.
+export const mediaUrl = (path) => (path ? `${API_BASE}${path}` : null)

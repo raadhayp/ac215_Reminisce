@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     embedding_model: str
 
     # Pipeline behaviour
-    event_match_threshold: float = 0.85
+    event_match_threshold: float = 0.94
     chunk_strategy_version: str
     baseline_seed: int = 42
 
