@@ -1,0 +1,47 @@
+{
+  "_model": "gpt-5-mini-2025-08-07",
+  "_response_id": "resp_0fdcad08ceaf46b1006ad7d7c3d4b887d28997314c2c365af6",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "1974-03"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Brought home from the hospital in March 1974"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Dad drove the whole way at twenty miles an hour because he was nervous"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom had knitted the yellow blanket Maria is wrapped in"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "The yellow blanket is still in her cedar chest"
+    }
+  ],
+  "emotional_weight": 4,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Rosa"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Joseph"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Maria"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Providence, RI"
+  },
+  "summary": "Maria was brought home from the hospital by her parents in March 1974. Her father drove slowly because he was nervous and her mother wrapped her in a yellow blanket she had knitted.",
+  "title": "Bringing Maria Home"
+}

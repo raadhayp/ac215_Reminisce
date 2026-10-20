@@ -1,0 +1,17 @@
+{
+  "_model": "gpt-5-mini-2025-08-07",
+  "_response_id": "resp_02f9c555cd0f626c006ad7d7cf1c3087d2b59fd1d176a50b8a",
+  "activities": [
+    "Two children holding trays of baked goods standing in front of the shop",
+    "Two adults standing in the doorway behind the children, observing/smiling"
+  ],
+  "approx_era": "1950s\u20131970s (suggested by clothing style, colors and photo toning)",
+  "mood": "Warm, proud, and cheerful",
+  "num_people": 4,
+  "objects": [
+    "Bakery window with loaves displayed on shelves",
+    "Two metal baking trays with small pastries",
+    "Doorway and storefront details (wooden panels, signage)"
+  ],
+  "setting": "Outside the entrance of a bakery with a glass window signed \"PANIFICIO\""
+}

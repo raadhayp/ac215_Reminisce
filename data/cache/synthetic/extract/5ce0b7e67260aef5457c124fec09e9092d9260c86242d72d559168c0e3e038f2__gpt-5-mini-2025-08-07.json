@@ -1,0 +1,47 @@
+{
+  "_model": "gpt-5-mini-2025-08-07",
+  "_response_id": "resp_0587e567cc0c1f89006ad7d730a99887d2a5fc208fbc67d8db",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "2018-06"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Retired in June 2018 after thirty-five years teaching history at Duluth East High School"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Former students filled the gym"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "One former student, now a teacher, gave a speech"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "They gave her a quilt made from old class T-shirts"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "She cried and then gave a twenty-minute speech of her own"
+    }
+  ],
+  "emotional_weight": 5,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Helen"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "David"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Duluth East High School, Duluth, MN"
+  },
+  "summary": "Helen retired after a long teaching career and was honored at a packed school event. Former students and colleagues presented a quilt made from class T-shirts, and Helen responded with an emotional speech of her own.",
+  "title": "Helen's retirement"
+}

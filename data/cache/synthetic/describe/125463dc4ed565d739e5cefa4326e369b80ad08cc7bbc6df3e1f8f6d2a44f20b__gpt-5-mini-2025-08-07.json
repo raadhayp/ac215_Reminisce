@@ -1,0 +1,17 @@
+{
+  "_model": "gpt-5-mini-2025-08-07",
+  "_response_id": "resp_0e4f9391fbbff68e006ad7d72242ac87d287a407f0c32fe07d",
+  "activities": [
+    "Posing for a photo",
+    "Holding and looking at a paper map"
+  ],
+  "approx_era": "2000s to 2010s",
+  "mood": "Smiling, cheerful, relaxed",
+  "num_people": 4,
+  "objects": [
+    "Paper map",
+    "Silver minivan",
+    "Road or pullout area"
+  ],
+  "setting": "Mountain overlook with fjord or valley and snow-capped peaks, clear sky"
+}

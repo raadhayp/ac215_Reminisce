@@ -1,0 +1,43 @@
+{
+  "_model": "gpt-5-mini-2025-08-07",
+  "_response_id": "resp_0f2ae37dfd60faf7006ad7d7a3e4c087d2868352afe112056e",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "1956-07"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "She was eight years old at the time"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Nonno Vito bought her a paper cone of zeppole"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "She was allowed to stay up for the fireworks"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "The street was strung with colored lights and a brass band was playing"
+    }
+  ],
+  "emotional_weight": 4,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Rosa"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Nonno Vito"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Federal Hill, Providence, RI"
+  },
+  "summary": "When she was eight, her father Nonno Vito took her to the Feast of Our Lady of Mount Carmel on Federal Hill. She was given a paper cone of zeppole, stayed up for fireworks, and remembers the lights and brass band \u2014 calling it the first time she felt grown up.",
+  "title": "Feast on Federal Hill"
+}

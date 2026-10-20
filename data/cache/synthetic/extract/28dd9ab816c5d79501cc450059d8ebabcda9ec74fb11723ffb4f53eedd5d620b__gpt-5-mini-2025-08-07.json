@@ -1,0 +1,47 @@
+{
+  "_model": "gpt-5-mini-2025-08-07",
+  "_response_id": "resp_0ddd949127f86efd006ad7d6e6f44087d29ff3512102fe0790",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "1968-01"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Helen was seven years old"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "They sat in a little wooden fish house with a kerosene heater"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "They had a thermos of cocoa"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Helen caught a lake trout almost as long as her arm"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Grandpa Walt told the story at every family dinner after that"
+    }
+  ],
+  "emotional_weight": 4,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Helen"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Grandpa Walt"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Lake Superior, Duluth, MN"
+  },
+  "summary": "When Helen was seven, her father Grandpa Walt took her ice fishing on Lake Superior. They sat in a small wooden fish house with a kerosene heater and a thermos of cocoa, and Helen caught a lake trout nearly as long as her arm; Grandpa Walt retold the story at every family dinner thereafter.",
+  "title": "Ice fishing with Grandpa Walt"
+}

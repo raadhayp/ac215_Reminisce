@@ -1,0 +1,51 @@
+{
+  "_model": "gpt-5-mini-2025-08-07",
+  "_response_id": "resp_0767781104d72115006ad7d73b630087d29757c61059382e33",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "2023-02"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Helen drove down to Minneapolis in a snowstorm the day after Nora was born"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "She brought a hand-knit hat that was much too big"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Helen sat with Nora on the couch for hours, telling her about ice fishing with Grandpa Walt"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Nora finally fits the hat now"
+    }
+  ],
+  "emotional_weight": 5,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Helen"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Kate"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Nora"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Grandpa Walt"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Kate's apartment, Minneapolis, MN"
+  },
+  "summary": "Helen drove to Minneapolis in a snowstorm the day after Nora was born and spent hours holding and talking to the baby. She brought a hand-knit hat that was much too big, and told Nora stories about ice fishing with Grandpa Walt; Nora finally fits the hat now.",
+  "title": "Mom Meets Nora"
+}

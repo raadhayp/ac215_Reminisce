@@ -1,0 +1,17 @@
+{
+  "_model": "gpt-5-mini-2025-08-07",
+  "_response_id": "resp_0db20160c50451cc006ad7d6e49f4887d294f4ad2317e0f262",
+  "activities": [
+    "Displaying a large fish caught while ice fishing",
+    "Standing on the ice"
+  ],
+  "approx_era": "1970s-1990s",
+  "mood": "Happy, proud",
+  "num_people": 2,
+  "objects": [
+    "Large fish",
+    "Small wooden ice fishing shack",
+    "Winter clothing (snowsuit, hat, jacket)"
+  ],
+  "setting": "Snow-covered frozen lake with an ice fishing shelter in the background"
+}

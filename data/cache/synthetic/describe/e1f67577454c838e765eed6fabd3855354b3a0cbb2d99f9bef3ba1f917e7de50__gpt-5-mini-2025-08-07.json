@@ -1,0 +1,21 @@
+{
+  "_model": "gpt-5-mini-2025-08-07",
+  "_response_id": "resp_060dae3b3f5db577006ad7d789cdfc87d2bf25862d0176ed64",
+  "activities": [
+    "An older person holding a swaddled newborn",
+    "A person resting in a hospital bed in the background"
+  ],
+  "approx_era": "2000s to 2010s",
+  "mood": "Warm, calm, tender",
+  "num_people": 3,
+  "objects": [
+    "Hospital bed",
+    "Blankets and sheets",
+    "Striped newborn receiving blanket and hat",
+    "Eyeglasses",
+    "Hospital wristband",
+    "Curtains",
+    "Window"
+  ],
+  "setting": "Hospital room with a bed and window"
+}

@@ -1,0 +1,17 @@
+{
+  "_model": "gpt-5-mini-2025-08-07",
+  "_response_id": "resp_0c4e27e0880cd3c4006ad7d7add75487d2b8aa903dd01936b0",
+  "activities": [
+    "Standing and talking",
+    "Laughing/smiling",
+    "Holding a striped beach umbrella"
+  ],
+  "approx_era": "1950s-1960s (retro swimwear and color tones)",
+  "mood": "Happy, relaxed, playful",
+  "num_people": 2,
+  "objects": [
+    "Striped beach umbrella",
+    "Swimsuits"
+  ],
+  "setting": "Sandy beach with ocean and clear sky"
+}

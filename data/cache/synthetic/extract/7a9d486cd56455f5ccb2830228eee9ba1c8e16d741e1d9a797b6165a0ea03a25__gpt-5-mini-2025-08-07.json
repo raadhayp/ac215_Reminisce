@@ -1,0 +1,43 @@
+{
+  "_model": "gpt-5-mini-2025-08-07",
+  "_response_id": "resp_065c6ec3aa846fd6006ad7d746fbf087d2a87a852a95e1ec3a",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "1962-12"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Spent Christmas at her grandmother's compound"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "The whole compound cooked jollof rice in a pot big enough to sit in"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Children danced to highlife music on a battery radio"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "She still hums the highlife songs when she cooks"
+    }
+  ],
+  "emotional_weight": 4,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Grace"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Nne Obiageli"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Enugu, Nigeria"
+  },
+  "summary": "When she was eleven, the family spent Christmas at her grandmother's compound in Enugu. The children danced to highlife music while the whole compound cooked jollof in an enormous pot.",
+  "title": "Christmas in Enugu"
+}

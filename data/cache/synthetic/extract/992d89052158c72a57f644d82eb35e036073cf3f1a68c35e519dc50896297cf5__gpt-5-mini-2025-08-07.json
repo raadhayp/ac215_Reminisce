@@ -1,0 +1,55 @@
+{
+  "_model": "gpt-5-mini-2025-08-07",
+  "_response_id": "resp_00dafb7f2b3811a6006ad7d7776ad087d292fb4374ab1c40dc",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "1993"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Became an American citizen at the federal courthouse in Houston"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Wore her green and gold wrapper and waved a small American flag at the ceremony"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Dad, Emeka and Ada sat in the front row"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "The family celebrated afterwards with a big pot of jollof rice at home"
+    },
+    {
+      "claimed_source": "scene",
+      "value": "Photographed holding a paper document or certificate on the courthouse steps"
+    }
+  ],
+  "emotional_weight": 5,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Grace"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Chidi"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Emeka"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Ada"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Federal courthouse, Houston, TX"
+  },
+  "summary": "The mother became an American citizen at the federal courthouse in Houston in 1993. She wore a green and gold wrapper, waved a small American flag at the ceremony, and the family celebrated afterwards with jollof rice at home.",
+  "title": "Mom's Citizenship Day"
+}

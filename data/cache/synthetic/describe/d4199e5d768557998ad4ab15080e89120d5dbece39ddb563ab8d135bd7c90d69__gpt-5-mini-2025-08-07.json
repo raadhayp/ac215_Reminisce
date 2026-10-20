@@ -1,0 +1,20 @@
+{
+  "_model": "gpt-5-mini-2025-08-07",
+  "_response_id": "resp_0c0782a4528bdbc6006ad7d7dab91887d2afed856fc35f7ec2",
+  "activities": [
+    "Cooking at stove",
+    "Adult guiding child"
+  ],
+  "approx_era": "2000s to 2010s",
+  "mood": "Warm, focused, family-oriented",
+  "num_people": 3,
+  "objects": [
+    "Cast-iron skillet with fish fillets",
+    "Spatula",
+    "Plates with sliced salmon and shelled shrimp",
+    "Whole cooked lobster",
+    "Refrigerator with magnets",
+    "Countertop"
+  ],
+  "setting": "Kitchen with wooden cabinets and holiday string lights"
+}

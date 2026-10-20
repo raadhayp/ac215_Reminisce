@@ -1,0 +1,18 @@
+{
+  "_model": "gpt-5-mini-2025-08-07",
+  "_response_id": "resp_05942c8cd8a90905006ad7d72e9d3c87d299048eaf32ee6a3a",
+  "activities": [
+    "Person holding up a colorful quilt for display",
+    "Audience seated and watching/clapping in background"
+  ],
+  "approx_era": "2010s-2020s",
+  "mood": "Cheerful, celebratory",
+  "num_people": 1,
+  "objects": [
+    "Patchwork quilt with various colorful squares and symbols including number 13 and sports motifs",
+    "Red and blue balloons",
+    "Chairs",
+    "Wooden gym floor"
+  ],
+  "setting": "Indoor gymnasium or school auditorium with wooden floor and bleachers"
+}

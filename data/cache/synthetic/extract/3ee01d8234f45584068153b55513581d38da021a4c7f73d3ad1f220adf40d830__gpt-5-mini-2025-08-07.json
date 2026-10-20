@@ -1,0 +1,47 @@
+{
+  "_model": "gpt-5-mini-2025-08-07",
+  "_response_id": "resp_0b077215f33cd016006ad7d71af35c87d287bd6fe9b44fe927",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "1996-10"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom sewed Kate a ladybug costume"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom stayed up three nights in a row at the sewing machine"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "It snowed on Halloween so they wore snowsuits under the costumes"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Ben's cardboard robot head still sits in the basement"
+    }
+  ],
+  "emotional_weight": 3,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Helen"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Kate"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Ben"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Marsh family home, Duluth, MN"
+  },
+  "summary": "For Halloween in October 1996 Helen's mother sewed homemade costumes for the children: a ladybug for Kate and a cardboard robot for Ben. It snowed on Halloween, so they wore snowsuits under their costumes, and the robot head remained in the basement afterward.",
+  "title": "Homemade Halloween 1996"
+}

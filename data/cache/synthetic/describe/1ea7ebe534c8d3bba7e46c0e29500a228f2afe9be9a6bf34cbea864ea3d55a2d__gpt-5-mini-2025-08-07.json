@@ -1,0 +1,18 @@
+{
+  "_model": "gpt-5-mini-2025-08-07",
+  "_response_id": "resp_0fc5750a2d589592006ad7d760597887d2b29828004ae99b2d",
+  "activities": [
+    "Three people sitting and talking or working at a counter",
+    "One person smiling toward the camera"
+  ],
+  "approx_era": "1980s\u20131990s",
+  "mood": "Warm, friendly, professional",
+  "num_people": 3,
+  "objects": [
+    "Counter or desk",
+    "Thermos flask",
+    "Papers and folders",
+    "Shelving and office supplies in background"
+  ],
+  "setting": "Indoor institutional setting, looks like a hospital or nurses' station"
+}

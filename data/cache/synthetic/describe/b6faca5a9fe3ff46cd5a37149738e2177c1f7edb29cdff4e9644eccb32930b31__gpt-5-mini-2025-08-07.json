@@ -1,0 +1,18 @@
+{
+  "_model": "gpt-5-mini-2025-08-07",
+  "_response_id": "resp_0253a33e35e995ab006ad7d757b35087d28243af7d3624d810",
+  "activities": [
+    "Two people sitting at a table playing a card game"
+  ],
+  "approx_era": "1970s\u20131990s",
+  "mood": "Calm and focused",
+  "num_people": 2,
+  "objects": [
+    "Folding table",
+    "Folding chairs",
+    "Playing cards on the table",
+    "Framed picture on the wall",
+    "Window blinds"
+  ],
+  "setting": "Small, sparsely furnished room with beige walls, a window with blinds, and a framed landscape print"
+}

@@ -1,0 +1,39 @@
+{
+  "_model": "gpt-5-mini-2025-08-07",
+  "_response_id": "resp_00731f0dc3288523006ad7d6f5dea887d2aa6cc5a293594ad9",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "1972-07"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "She was twelve during the trip"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Week-long canoe trip with her Girl Scout troop"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Carried a canoe on a portage for the first time and was very proud"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "A thunderstorm flattened their tents on the third night"
+    }
+  ],
+  "emotional_weight": 3,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Helen"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Boundary Waters, Ely, MN"
+  },
+  "summary": "When she was twelve, she went on a week-long canoe trip in the Boundary Waters with her Girl Scout troop. A thunderstorm flattened their tents on the third night, and she carried a canoe on a portage for the first time; the trip is why she says she loves camping.",
+  "title": "Boundary Waters canoe trip"
+}

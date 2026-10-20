@@ -1,0 +1,18 @@
+{
+  "_model": "gpt-5-mini-2025-08-07",
+  "_response_id": "resp_0fb87c9e41c1b177006ad7d7a2119887d2932810f193c5e648",
+  "activities": [
+    "Child eating a fried snack",
+    "People milling in the background",
+    "Musicians performing (brass instrument visible)"
+  ],
+  "approx_era": "1950s-1970s",
+  "mood": "Warm, nostalgic, festive",
+  "num_people": 12,
+  "objects": [
+    "Paper cone holding fried snacks",
+    "String lights",
+    "Brass instrument (tuba or sousaphone)"
+  ],
+  "setting": "Outdoor street festival or evening market with string lights overhead"
+}

@@ -1,0 +1,47 @@
+{
+  "_model": "gpt-5-mini-2025-08-07",
+  "_response_id": "resp_0e16e4b58cf129fc006ad7d7510bec87d28aa81a3de3862197",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "1974-11"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Graduated from the nursing school at University College Hospital in Ibadan"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Was top of her class"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Gave a short speech"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Wore a starched white cap"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Chidi borrowed his cousin's camera to take the picture; they got engaged two months later"
+    }
+  ],
+  "emotional_weight": 5,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Grace"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Chidi"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "University College Hospital, Ibadan, Nigeria"
+  },
+  "summary": "Grace graduated from the nursing school at University College Hospital in Ibadan and was recognized as top of her class. She gave a short speech wearing her starched white cap; Chidi took the photograph using his cousin's camera and they became engaged two months later.",
+  "title": "Grace's nursing graduation"
+}
