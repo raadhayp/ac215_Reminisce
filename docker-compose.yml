@@ -1,4 +1,4 @@
-# Reminisce — full local pipeline + app. Start with `make run`.
+# Reminisce: full local pipeline + app. Start with `make run`.
 #
 # Order: postgres (healthy) -> data-collector (one-shot, exits 0)
 #        -> data-processor (batch, then serves; healthy once the batch is done)
@@ -6,31 +6,34 @@
 #
 # Settings: .env.example supplies defaults, .env (gitignored) overrides them.
 # MOCK_MODELS / OPENAI_API_KEY / GIT_COMMIT can also come from your shell.
-# data/ground_truth is deliberately NOT mounted into any container.
+# data/ground_truth is deliberately not mounted into any container.
 
-x-env: &env
+x-env-files: &env-files
   env_file:
     - path: .env.example
     - path: .env
       required: false
 
-x-python-env: &python-env
-  MOCK_MODELS: ${MOCK_MODELS:-true}
-  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-  GIT_COMMIT: ${GIT_COMMIT:-unknown}
-  # The host key path in .env is for DVC on your laptop only; containers get no key
-  # by default (docker-compose.gcp.yml mounts one read-only when needed).
-  GOOGLE_APPLICATION_CREDENTIALS: ""
+# Shared by the three Python services (build context ./src so they can install src/common).
+x-python-service: &python-service
+  <<: *env-files
+  environment:
+    MOCK_MODELS: ${MOCK_MODELS:-true}
+    OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    GIT_COMMIT: ${GIT_COMMIT:-unknown}
+    # The key path in .env is for DVC on the host only. Containers get no key by default;
+    # docker-compose.gcp.yml mounts one read-only when needed.
+    GOOGLE_APPLICATION_CREDENTIALS: ""
 
 services:
   postgres:
     image: pgvector/pgvector:0.8.7-pg17-bookworm
-    <<: *env
+    <<: *env-files
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     ports:
-      - "${POSTGRES_HOST_PORT:-5433}:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 3s
@@ -38,12 +41,10 @@ services:
       retries: 30
 
   data-collector:
+    <<: *python-service
     build:
       context: ./src
       dockerfile: data-collector/Dockerfile
-    <<: *env
-    environment:
-      <<: *python-env
     volumes:
       - ./data/synthetic:/data/synthetic:ro
       - ./data/raw:/data/raw:ro
@@ -54,14 +55,12 @@ services:
     restart: "no"
 
   data-processor:
+    <<: *python-service
     build:
       context: ./src
       dockerfile: data-processor/Dockerfile
       args:
         EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-small-en-v1.5}
-    <<: *env
-    environment:
-      <<: *python-env
     volumes:
       - ./data/synthetic:/data/synthetic:ro
       - ./data/raw:/data/raw:ro
@@ -69,12 +68,12 @@ services:
       - ./data/cache:/data/cache
       - ./logs:/logs
     ports:
-      - "${PROCESSOR_PORT:-8100}:${PROCESSOR_PORT:-8100}"
+      - "127.0.0.1:${PROCESSOR_PORT:-8100}:${PROCESSOR_PORT:-8100}"
     depends_on:
       data-collector:
         condition: service_completed_successfully
     healthcheck:
-      # Healthy only after the startup batch finishes (the server starts listening then).
+      # The server only starts listening after the startup batch, so healthy = batch done.
       test: ["CMD", "python", "-c", "import os,urllib.request; urllib.request.urlopen(f\"http://localhost:{os.environ['PROCESSOR_PORT']}/health\", timeout=3)"]
       interval: 5s
       timeout: 5s
@@ -83,14 +82,12 @@ services:
       start_interval: 3s
 
   api-service:
+    <<: *python-service
     build:
       context: ./src
       dockerfile: api-service/Dockerfile
       args:
         EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-small-en-v1.5}
-    <<: *env
-    environment:
-      <<: *python-env
     volumes:
       - ./data/synthetic:/data/synthetic:ro
       - ./data/raw:/data/raw:ro
@@ -110,11 +107,11 @@ services:
       start_interval: 2s
 
   frontend:
+    <<: *env-files
     build:
       context: ./src/frontend
-    <<: *env
     ports:
-      - "${FRONTEND_PORT:-3000}:80"
+      - "${FRONTEND_PORT:-3000}:8080"
     depends_on:
       api-service:
         condition: service_healthy

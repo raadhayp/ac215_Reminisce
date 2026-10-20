@@ -2,7 +2,7 @@
 # ${API_UPSTREAM} is filled in from the environment when the container starts
 # (the official nginx image runs envsubst on /etc/nginx/templates/*.template).
 server {
-    listen 80;
+    listen 8080;
     server_name _;
     root /usr/share/nginx/html;
 
