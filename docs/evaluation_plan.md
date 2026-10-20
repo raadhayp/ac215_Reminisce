@@ -1,7 +1,7 @@
 # Evaluation plan
 
 This answers the main Milestone 1 feedback: define evaluation explicitly, with concrete
-targets and dataset sizes. Targets below are **proposed — team to confirm**.
+targets and dataset sizes.
 
 Reminisce makes no clinical claims. The metrics describe how well the system helps someone
 reach their own memories in a session, not anyone's health.
@@ -24,6 +24,11 @@ reach their own memories in a session, not anyone's health.
   overall and per system.
 - **Session completion** — share of sessions that end normally rather than on a stop signal.
 
+### Coverage constraint
+A system could raise its unaided recall rate by only cueing memories that are easy to
+recall. To rule that out, every memory must be cued at least once every 5 sessions, and all
+systems are compared on the same memory set. A run that breaks this does not count.
+
 ### Memory level
 - Per-memory trajectories across sessions: outcome and hint level over time, by life period
   and emotional weight (`recall_attempts` joined to `memory_events`).
@@ -40,15 +45,20 @@ reach their own memories in a session, not anyone's health.
   recent memories fade first, and exponential forgetting with heavy day-to-day noise). The
   system must not win only by learning its own simulator.
 
-## Proposed targets (team to confirm)
+## Targets
 
 | Metric | Target |
 |---|---|
 | Unaided recall rate, adaptive vs fixed-hint baseline | **≥ 10 percentage points higher** |
+| Unaided recall rate, adaptive vs LLM-from-history baseline | **≥ 5 percentage points higher** |
 | Mean hints per memory, adaptive vs fixed-hint baseline | **≥ 20 % fewer** |
 | Recall model AUC on held-out sessions | **≥ 0.75** |
 | Recall model log-loss | **lower than both simple predictors** |
 | Targets hold on the mismatched-forgetting simulated patients | at least 2 of the 3 profiles |
+| Coverage constraint (every memory cued at least once every 5 sessions, same memory set for all systems) | **met in every compared run** |
+
+These targets are the smallest gaps we would consider meaningful, and we will revisit them
+after the first M3 results.
 
 The AUC and log-loss targets become the **Milestone 5 deploy gate**: an automatically
 retrained model is only promoted if it meets them.
