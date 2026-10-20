@@ -1,0 +1,15 @@
+# Shared lint config for every Python service.
+target-version = "py312"
+line-length = 100
+extend-exclude = ["src/frontend"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+ignore = ["S101"]  # assert is fine in tests
+
+[lint.per-file-ignores]
+"**/tests/**" = ["S"]
+"scripts/**" = ["S311"]
+
+[lint.isort]
+known-first-party = ["reminisce_common"]

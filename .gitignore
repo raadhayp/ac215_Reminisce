@@ -1,0 +1,31 @@
+# Secrets — never commit
+.env
+*.pem
+*-key.json
+*credentials*.json
+gcp-key.json
+
+# Real personal data (tracked by DVC, stored in GCS)
+/data/raw/real/*
+!/data/raw/real/.gitkeep
+/data/cache/real/*
+!/data/cache/real/.gitkeep
+
+# Runtime output
+/data/uploads/*
+!/data/uploads/.gitkeep
+/logs/*
+!/logs/.gitkeep
+coverage.xml
+.coverage
+htmlcov/
+
+# Tooling
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+node_modules/
+dist/
+.DS_Store
