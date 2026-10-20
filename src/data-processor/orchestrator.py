@@ -1,0 +1,582 @@
+"""The processor's database layer: load an upload, run the steps, write the results.
+
+One "upload" is a photo plus any voice note attached to it (child media items), or a
+standalone voice note. Each upload is processed in one transaction while holding a
+per-family advisory lock, so a failure leaves no half-written event and two uploads of the
+same family never link events at the same time. A failure marks the item `failed` with the
+error and the batch moves on.
+"""
+
+import json
+import logging
+import uuid
+
+import psycopg
+from pgvector import Vector
+
+from reminisce_common import db
+from reminisce_common.config import get_settings
+from reminisce_common.embeddings import embed
+from reminisce_common.logging import log, log_step
+from reminisce_common.schemas import FamilyNotes, SceneDescription, Transcript
+from reminisce_common.storage import local_path
+from steps import chunk, describe, extract, link, resolve, transcribe
+
+# ---- small queries -------------------------------------------------------------------
+
+
+def _family_people(conn: psycopg.Connection, family_id: str) -> list[resolve.Candidate]:
+    rows = db.fetch_all(
+        conn,
+        """SELECT id, canonical_name, aliases, relationship_to_focal FROM people
+           WHERE family_id = %(family_id)s ORDER BY created_at, canonical_name""",
+        family_id=family_id,
+    )
+    return [
+        resolve.Candidate(
+            str(r["id"]), r["canonical_name"], tuple(r["aliases"]), r["relationship_to_focal"]
+        )
+        for r in rows
+    ]
+
+
+def _focal_birth_year(conn: psycopg.Connection, family_id: str) -> int | None:
+    row = db.fetch_one(
+        conn,
+        "SELECT birth_year FROM people WHERE family_id = %(family_id)s AND is_focal",
+        family_id=family_id,
+    )
+    return row["birth_year"] if row else None
+
+
+def _set_status(
+    conn: psycopg.Connection, family_id: str, ids: list[str], status: str, error: str | None = None
+) -> None:
+    db.execute(
+        conn,
+        """UPDATE media_items SET status = %(status)s, error = %(error)s, updated_at = now()
+           WHERE family_id = %(family_id)s AND id = ANY(%(ids)s::uuid[])""",
+        family_id=family_id,
+        ids=ids,
+        status=status,
+        error=error,
+    )
+
+
+def _scope(source: str) -> str:
+    """Committed synthetic data uses the git cache; everything else the private real cache."""
+    return "synthetic" if source == "synthetic" else "real"
+
+
+# ---- people ------------------------------------------------------------------------
+
+
+def resolve_mentions(
+    conn: psycopg.Connection,
+    family_id: str,
+    mentions: list[str],
+    logger: logging.Logger,
+    item_id: str,
+) -> dict[str, str]:
+    """Map each name mention to a person id, creating unconfirmed people when needed."""
+    people = _family_people(conn, family_id)
+    resolved: dict[str, str] = {}
+    for mention in mentions:
+        if not mention.strip() or mention in resolved:
+            continue
+        result = resolve.resolve(mention, people)
+        if result.person_id:
+            resolved[mention] = result.person_id
+            person = next(p for p in people if p.id == result.person_id)
+            # Record real name variants ("Grandpa Joe"), not the plain first name ("Grace").
+            trivial = (
+                resolve.normalize(mention) == resolve.normalize(person.canonical_name).split()[0]
+            )
+            if result.rule != "exact" and not trivial:
+                db.execute(
+                    conn,
+                    """UPDATE people SET aliases = array_append(aliases, %(alias)s)
+                       WHERE family_id = %(family_id)s AND id = %(id)s
+                         AND NOT (%(alias)s = ANY(aliases))""",
+                    family_id=family_id,
+                    id=result.person_id,
+                    alias=mention.strip(),
+                )
+                log(
+                    logger,
+                    f"merged mention {mention!r} into {person.canonical_name!r} ({result.rule})",
+                    item_id=item_id,
+                    step="resolve",
+                )
+        elif result.rule == "kinship_only":
+            log(
+                logger, f"skipped kinship-only mention {mention!r}", item_id=item_id, step="resolve"
+            )
+        else:
+            row = db.execute(
+                conn,
+                """INSERT INTO people (family_id, canonical_name, needs_confirmation)
+                   VALUES (%(family_id)s, %(name)s, true)
+                   ON CONFLICT (family_id, canonical_name) DO UPDATE SET
+                       canonical_name = EXCLUDED.canonical_name
+                   RETURNING id""",
+                family_id=family_id,
+                name=resolve.display_name(mention),
+            )
+            resolved[mention] = str(row["id"])
+            people = _family_people(conn, family_id)
+            log(
+                logger,
+                f"created unconfirmed person {mention!r} ({result.rule})",
+                item_id=item_id,
+                step="resolve",
+            )
+    return resolved
+
+
+# ---- chunks ------------------------------------------------------------------------
+
+
+def rebuild_chunk(
+    conn: psycopg.Connection,
+    family_id: str,
+    event_id: str,
+    run_id: str | None,
+    logger: logging.Logger,
+    item_id: str,
+) -> str:
+    """Rebuild and re-embed the chunk of one event from what is stored now."""
+    settings = get_settings()
+    event = db.fetch_one(
+        conn,
+        "SELECT * FROM memory_events WHERE family_id = %(family_id)s AND id = %(id)s",
+        family_id=family_id,
+        id=event_id,
+    )
+    facts = db.fetch_all(
+        conn,
+        """SELECT field, value, verified, conflict_group FROM facts
+           WHERE family_id = %(family_id)s AND event_id = %(id)s""",
+        family_id=family_id,
+        id=event_id,
+    )
+    people = db.fetch_all(
+        conn,
+        """SELECT p.canonical_name FROM event_people ep JOIN people p ON p.id = ep.person_id
+           WHERE p.family_id = %(family_id)s AND ep.event_id = %(id)s""",
+        family_id=family_id,
+        id=event_id,
+    )
+    scenes = db.fetch_all(
+        conn,
+        """SELECT s.* FROM scene_descriptions s
+           JOIN event_media em ON em.media_item_id = s.media_item_id
+           JOIN media_items m ON m.id = s.media_item_id
+           WHERE m.family_id = %(family_id)s AND em.event_id = %(id)s""",
+        family_id=family_id,
+        id=event_id,
+    )
+    text = chunk.build_chunk_text(
+        chunk.ChunkInput(
+            title=event["title"],
+            summary=event["summary"],
+            place=event["place"],
+            life_period=event["life_period"],
+            people=[p["canonical_name"] for p in people],
+            facts=[
+                chunk.ChunkFact(
+                    f["field"], f["value"], f["verified"], f["conflict_group"] is not None
+                )
+                for f in facts
+            ],
+            scenes=[describe.scene_text(SceneDescription.model_validate(s)) for s in scenes],
+        )
+    )
+    with log_step(logger, "embed", item_id=item_id, model=settings.embedding_model):
+        [vector] = embed([text])
+    db.execute(
+        conn,
+        """INSERT INTO memory_chunks (event_id, family_id, chunk_text, embedding, embedding_model,
+                                      chunk_strategy_version, pipeline_run_id, updated_at)
+           VALUES (%(id)s, %(family_id)s, %(text)s, %(vec)s, %(model)s, %(version)s, %(run)s, now())
+           ON CONFLICT (event_id) DO UPDATE SET
+               chunk_text = EXCLUDED.chunk_text, embedding = EXCLUDED.embedding,
+               embedding_model = EXCLUDED.embedding_model,
+               chunk_strategy_version = EXCLUDED.chunk_strategy_version,
+               pipeline_run_id = EXCLUDED.pipeline_run_id, updated_at = now()""",
+        id=event_id,
+        family_id=family_id,
+        text=text,
+        vec=Vector(vector),
+        model=settings.embedding_model,
+        version=settings.chunk_strategy_version,
+        run=run_id,
+    )
+    return text
+
+
+# ---- the upload ---------------------------------------------------------------------
+
+
+def _candidates(
+    conn: psycopg.Connection, family_id: str, vector: list[float]
+) -> list[link.EventCandidate]:
+    rows = db.fetch_all(
+        conn,
+        """SELECT mc.event_id, 1 - (mc.embedding <=> %(vec)s) AS similarity, e.approx_date,
+                  COALESCE(array_agg(ep.person_id) FILTER (WHERE ep.person_id IS NOT NULL),
+                           '{}') AS person_ids
+           FROM memory_chunks mc
+           JOIN memory_events e ON e.id = mc.event_id
+           LEFT JOIN event_people ep ON ep.event_id = mc.event_id
+           WHERE mc.family_id = %(family_id)s
+           GROUP BY mc.event_id, mc.embedding, e.approx_date
+           ORDER BY mc.embedding <=> %(vec)s
+           LIMIT 5""",
+        family_id=family_id,
+        vec=Vector(vector),
+    )
+    return [
+        link.EventCandidate(
+            str(r["event_id"]),
+            float(r["similarity"]),
+            r["approx_date"],
+            frozenset(str(p) for p in r["person_ids"]),
+        )
+        for r in rows
+    ]
+
+
+def _insert_facts(conn, family_id, event_id, media_id, uploader_id, facts, run_id):
+    ids = []
+    for fact in facts:
+        row = db.execute(
+            conn,
+            """INSERT INTO facts (family_id, event_id, media_item_id, field, value, source,
+                                  source_person_id, verified, pipeline_run_id)
+               VALUES (%(family_id)s, %(event)s, %(media)s, %(field)s, %(value)s, %(source)s,
+                       %(person)s, %(verified)s, %(run)s)
+               RETURNING id""",
+            family_id=family_id,
+            event=event_id,
+            media=media_id,
+            field=fact.field,
+            value=fact.value,
+            source=fact.source,
+            person=uploader_id,
+            verified=fact.verified,
+            run=run_id,
+        )
+        ids.append(str(row["id"]))
+    return ids
+
+
+def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger) -> str:
+    """Run every step for one upload and write the results. Returns the event id."""
+    settings = get_settings()
+    family_id, item_id, run_id = item["family_id"], str(item["id"]), item["pipeline_run_id"]
+    run_id = str(run_id) if run_id else None
+    scope = _scope(item["source"])
+    notes = FamilyNotes.model_validate(item["family_notes"])
+    children = db.fetch_all(
+        conn,
+        """SELECT * FROM media_items WHERE family_id = %(family_id)s
+           AND parent_media_id = %(id)s ORDER BY created_at""",
+        family_id=family_id,
+        id=item_id,
+    )
+    audio_items = (
+        [item] if item["kind"] == "audio" else [c for c in children if c["kind"] == "audio"]
+    )
+    ctx = {"run_id": run_id, "item_id": item_id}
+
+    # 1. audio -> transcript + voice features
+    transcript: Transcript | None = None
+    for audio in audio_items:
+        with (
+            log_step(logger, "transcribe", model=settings.transcribe_model, **ctx),
+            local_path(audio["uri"]) as path,
+        ):
+            transcript, features = transcribe.run(path, scope)
+        db.execute(
+            conn,
+            """INSERT INTO transcripts (media_item_id, model, text, raw_json, duration_s,
+                   speech_rate_wpm, pause_count, mean_pause_ms, max_pause_ms, avg_logprob,
+                   low_confidence)
+               SELECT %(media)s, %(model)s, %(text)s, %(raw)s, %(duration_s)s,
+                   %(speech_rate_wpm)s, %(pause_count)s, %(mean_pause_ms)s, %(max_pause_ms)s,
+                   %(avg_logprob)s, %(low_confidence)s
+               FROM media_items WHERE id = %(media)s AND family_id = %(family_id)s
+               ON CONFLICT (media_item_id) DO NOTHING""",
+            family_id=family_id,
+            media=audio["id"],
+            model=settings.transcribe_model,
+            text=transcript.text,
+            raw=json.dumps(transcript.raw),
+            **features,
+        )
+
+    # 2. photo -> scene description (unverified)
+    scene: SceneDescription | None = None
+    if item["kind"] == "photo":
+        with (
+            log_step(logger, "describe", model=settings.vlm_model, **ctx),
+            local_path(item["uri"]) as path,
+        ):
+            scene = describe.run(path, scope)
+        db.execute(
+            conn,
+            """INSERT INTO scene_descriptions (media_item_id, model, setting, activities, objects,
+                   num_people, approx_era, mood, raw_json)
+               SELECT %(media)s, %(model)s, %(setting)s, %(activities)s, %(objects)s,
+                   %(num_people)s, %(approx_era)s, %(mood)s, %(raw)s
+               FROM media_items WHERE id = %(media)s AND family_id = %(family_id)s
+               ON CONFLICT (media_item_id) DO NOTHING""",
+            family_id=family_id,
+            media=item["id"],
+            model=settings.vlm_model,
+            raw=json.dumps(scene.model_dump()),
+            **scene.model_dump(),
+        )
+
+    # 3. extraction + provenance
+    with log_step(logger, "extract", model=settings.extraction_model, **ctx):
+        extracted = extract.run(notes, transcript, scene, scope)
+        facts = extract.assign_provenance(extracted, notes, transcript, scene)
+
+    # 4. entity resolution (uploader + every person fact)
+    db.lock_family(conn, family_id)
+    with log_step(logger, "resolve", **ctx):
+        mentions = [notes.uploader_name] + [f.value for f in facts if f.field == "person"]
+        resolved = resolve_mentions(conn, family_id, mentions, logger, item_id)
+        uploader_id = resolved.get(notes.uploader_name) or (
+            str(item["uploader_person_id"]) if item["uploader_person_id"] else None
+        )
+        person_ids, deduped = [], []
+        for fact in facts:
+            if fact.field != "person":
+                deduped.append(fact)
+                continue
+            pid = resolved.get(fact.value)
+            if pid is None or pid in person_ids:
+                continue  # skipped kinship word, or the same person mentioned twice
+            person_ids.append(pid)
+            name = next(p.canonical_name for p in _family_people(conn, family_id) if p.id == pid)
+            deduped.append(fact.model_copy(update={"value": name}))
+        facts = deduped
+        if uploader_id:
+            db.execute(
+                conn,
+                """UPDATE media_items SET uploader_person_id = %(person)s
+                                WHERE family_id = %(family_id)s AND (id = %(id)s
+                                      OR parent_media_id = %(id)s)""",
+                family_id=family_id,
+                person=uploader_id,
+                id=item_id,
+            )
+
+    # 5. linking + conflicts
+    focal_birth = _focal_birth_year(conn, family_id)
+    verified_date = next((f.value for f in facts if f.field == "date" and f.verified), None)
+    approx_date = verified_date or (extracted.approx_date.value if extracted.approx_date else None)
+    place = next((f.value for f in facts if f.field == "place" and f.verified), None) or (
+        extracted.place.value if extracted.place else None
+    )
+    period = chunk.life_period(approx_date, focal_birth)
+    names = [f.value for f in facts if f.field == "person"]
+    draft = chunk.build_chunk_text(
+        chunk.ChunkInput(
+            title=extracted.title,
+            summary=extracted.summary,
+            place=place,
+            life_period=period,
+            people=names,
+            facts=[chunk.ChunkFact(f.field, f.value, f.verified) for f in facts],
+            scenes=[describe.scene_text(scene)] if scene else [],
+        )
+    )
+    with log_step(logger, "link", model=settings.embedding_model, **ctx) as step_info:
+        [draft_vec] = embed([draft])
+        candidates = _candidates(conn, family_id, draft_vec)
+        match = link.choose_event(
+            candidates, set(person_ids), approx_date, settings.event_match_threshold
+        )
+        step_info["best_similarity"] = round(candidates[0].similarity, 4) if candidates else None
+        step_info["linked"] = bool(match)
+
+    if match:
+        event_id = match.event_id
+        existing = [
+            link.ExistingFact(
+                str(r["id"]),
+                r["field"],
+                r["value"],
+                str(r["conflict_group"]) if r["conflict_group"] else None,
+            )
+            for r in db.fetch_all(
+                conn,
+                """SELECT id, field, value, conflict_group FROM facts
+                           WHERE family_id = %(family_id)s AND event_id = %(id)s AND verified""",
+                family_id=family_id,
+                id=event_id,
+            )
+        ]
+        conflicts = link.find_conflicts(facts, existing)
+        conflict_idx = {i for i, _ in conflicts}
+        # Drop new verified facts that only repeat an existing verified fact.
+        keep_idx = [
+            i
+            for i, f in enumerate(facts)
+            if i in conflict_idx
+            or not (f.verified and any(extract.same_fact(f, e.field, e.value) for e in existing))
+        ]
+        new_ids = _insert_facts(
+            conn, family_id, event_id, item_id, uploader_id, [facts[i] for i in keep_idx], run_id
+        )
+        id_of = dict(zip(keep_idx, new_ids, strict=True))
+        for i, old in conflicts:
+            group = old.conflict_group or str(uuid.uuid4())
+            db.execute(
+                conn,
+                """UPDATE facts SET conflict_group = %(group)s
+                   WHERE family_id = %(family_id)s AND id = ANY(%(ids)s::uuid[])""",
+                family_id=family_id,
+                group=group,
+                ids=[old.id, id_of[i]],
+            )
+            log(
+                logger,
+                f"conflict on {old.field}: {old.value!r} vs {facts[i].value!r}",
+                logging.WARNING,
+                step="conflict",
+                **ctx,
+            )
+        db.execute(
+            conn,
+            """UPDATE memory_events SET updated_at = now()
+                            WHERE family_id = %(family_id)s AND id = %(id)s""",
+            family_id=family_id,
+            id=event_id,
+        )
+        log(
+            logger,
+            f"linked to existing event {event_id} (similarity {match.similarity:.3f})",
+            step="link",
+            **ctx,
+        )
+    else:
+        row = db.execute(
+            conn,
+            """INSERT INTO memory_events (family_id, title, summary, approx_date, date_precision,
+                   place, life_period, emotional_weight, pipeline_run_id)
+               VALUES (%(family_id)s, %(title)s, %(summary)s, %(date)s, %(precision)s, %(place)s,
+                   %(period)s, %(weight)s, %(run)s)
+               RETURNING id""",
+            family_id=family_id,
+            title=extracted.title,
+            summary=extracted.summary,
+            date=approx_date,
+            precision=chunk.date_precision(approx_date),
+            place=place,
+            period=period,
+            weight=notes.emotional_weight or extracted.emotional_weight,
+            run=run_id,
+        )
+        event_id = str(row["id"])
+        _insert_facts(conn, family_id, event_id, item_id, uploader_id, facts, run_id)
+
+    for pid in person_ids:
+        db.execute(
+            conn,
+            """INSERT INTO event_people (event_id, person_id)
+                            SELECT %(event)s, id FROM people
+                            WHERE family_id = %(family_id)s AND id = %(person)s
+                            ON CONFLICT DO NOTHING""",
+            family_id=family_id,
+            event=event_id,
+            person=pid,
+        )
+    media_ids = [item_id] + [str(c["id"]) for c in children]
+    for mid in media_ids:
+        db.execute(
+            conn,
+            """INSERT INTO event_media (event_id, media_item_id)
+                            SELECT %(event)s, id FROM media_items
+                            WHERE family_id = %(family_id)s AND id = %(media)s
+                            ON CONFLICT DO NOTHING""",
+            family_id=family_id,
+            event=event_id,
+            media=mid,
+        )
+
+    # 6. chunk + embed
+    with log_step(logger, "chunk", **ctx):
+        rebuild_chunk(conn, family_id, event_id, run_id, logger, item_id)
+    _set_status(conn, family_id, media_ids, "done")
+    return event_id
+
+
+def process_item(pool, item_id: str, logger: logging.Logger) -> str:
+    """Process one media item by id (a child voice note is processed via its photo).
+
+    Returns the final status: 'done' or 'failed'.
+    """
+    with pool.connection() as conn:
+        item = db.fetch_one_global(conn, "SELECT * FROM media_items WHERE id = %(id)s", id=item_id)
+        if item is None:
+            raise KeyError(item_id)
+        if item["parent_media_id"]:
+            item = db.fetch_one_global(
+                conn, "SELECT * FROM media_items WHERE id = %(id)s", id=item["parent_media_id"]
+            )
+        family_id, root_id = item["family_id"], str(item["id"])
+        ids = [root_id] + [
+            str(r["id"])
+            for r in db.fetch_all(
+                conn,
+                """SELECT id FROM media_items WHERE family_id = %(family_id)s
+                     AND parent_media_id = %(id)s""",
+                family_id=family_id,
+                id=root_id,
+            )
+        ]
+        _set_status(conn, family_id, ids, "processing")
+        conn.commit()
+        try:
+            with (
+                conn.transaction(),
+                log_step(
+                    logger, "process_upload", item_id=root_id, run_id=str(item["pipeline_run_id"])
+                ),
+            ):
+                process_upload(conn, item, logger)
+            return "done"
+        except Exception as exc:  # one bad item must never stop the batch
+            _set_status(conn, family_id, ids, "failed", f"{type(exc).__name__}: {exc}")
+            conn.commit()
+            return "failed"
+
+
+def pending_uploads(pool) -> list[str]:
+    """Ids of every pending upload root, oldest first (the startup batch's work queue)."""
+    with pool.connection() as conn:
+        db.execute_global(
+            conn, "UPDATE media_items SET status = 'pending' WHERE status = 'processing'"
+        )  # recover from a crash
+        rows = db.fetch_all_global(
+            conn,
+            """SELECT id FROM media_items WHERE status = 'pending' AND parent_media_id IS NULL
+               ORDER BY created_at, id""",
+        )
+    return [str(r["id"]) for r in rows]
+
+
+def record_batch(pool, counts: dict) -> None:
+    """Add the processor's counts to the latest pipeline run (shown in the UI footer)."""
+    with pool.connection() as conn:
+        db.execute_global(
+            conn,
+            """UPDATE pipeline_runs SET counts = counts || %(counts)s::jsonb
+               WHERE id = (SELECT id FROM pipeline_runs ORDER BY started_at DESC LIMIT 1)""",
+            counts=json.dumps(counts),
+        )

@@ -12,3 +12,7 @@ ignore = ["S101"]  # assert is fine in tests
 [lint.per-file-ignores]
 "**/tests/**" = ["S"]
 "scripts/**" = ["S311"]
+
+[lint.flake8-bugbear]
+# FastAPI's dependency injection uses calls in argument defaults by design.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.Form", "fastapi.Query"]

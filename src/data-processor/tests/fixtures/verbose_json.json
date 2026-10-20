@@ -1,0 +1,20 @@
+{
+  "task": "transcribe",
+  "language": "english",
+  "duration": 6.0,
+  "text": "Um, so this is Mom at the beach.",
+  "words": [
+    {"word": "Um", "start": 0.0, "end": 0.3},
+    {"word": "so", "start": 1.1, "end": 1.3},
+    {"word": "this", "start": 1.35, "end": 1.5},
+    {"word": "is", "start": 1.55, "end": 1.65},
+    {"word": "Mom", "start": 2.2, "end": 2.5},
+    {"word": "at", "start": 2.55, "end": 2.65},
+    {"word": "the", "start": 2.7, "end": 2.8},
+    {"word": "beach", "start": 2.85, "end": 3.0}
+  ],
+  "segments": [
+    {"id": 0, "start": 0.0, "end": 3.0, "text": "Um, so this is Mom at the beach.",
+     "avg_logprob": -0.31, "no_speech_prob": 0.02}
+  ]
+}

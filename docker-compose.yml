@@ -57,6 +57,8 @@ services:
     build:
       context: ./src
       dockerfile: data-processor/Dockerfile
+      args:
+        EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-small-en-v1.5}
     <<: *env
     environment:
       <<: *python-env
@@ -84,6 +86,8 @@ services:
     build:
       context: ./src
       dockerfile: api-service/Dockerfile
+      args:
+        EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-small-en-v1.5}
     <<: *env
     environment:
       <<: *python-env

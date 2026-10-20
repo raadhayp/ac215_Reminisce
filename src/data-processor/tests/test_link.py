@@ -1,0 +1,57 @@
+"""Event linking rules and conflict detection."""
+
+from reminisce_common.schemas import Fact
+from steps.link import (
+    EventCandidate,
+    ExistingFact,
+    choose_event,
+    dates_compatible,
+    disagrees,
+    find_conflicts,
+)
+
+
+def cand(sim, date="1992", people=("grace",)):
+    return EventCandidate("e1", sim, date, frozenset(people))
+
+
+def test_dates_compatible():
+    assert dates_compatible("1992", "1993")
+    assert not dates_compatible("1992", "1999-06")
+    assert dates_compatible(None, "1992")
+
+
+def test_choose_event_requires_every_rule():
+    assert choose_event([cand(0.9)], {"grace"}, "1993", 0.85).event_id == "e1"
+    assert choose_event([cand(0.80)], {"grace"}, "1993", 0.85) is None  # not similar
+    assert choose_event([cand(0.9)], {"chidi"}, "1993", 0.85) is None  # no shared people
+    assert choose_event([cand(0.9, "1970")], {"grace"}, "1993", 0.85) is None  # dates too far
+    assert choose_event([], {"grace"}, None, 0.85) is None
+
+
+def test_conflicting_year_is_detected():
+    new = [
+        Fact(field="date", value="1993", source="family_upload", verified=True),
+        Fact(
+            field="place",
+            value="Federal courthouse, Houston, TX",
+            source="family_upload",
+            verified=True,
+        ),
+        Fact(field="detail", value="Different detail", source="family_upload", verified=True),
+        Fact(field="date", value="1990", source="llm_inferred", verified=False),
+    ]
+    existing = [
+        ExistingFact("f1", "date", "1992", None),
+        ExistingFact("f2", "place", "Federal courthouse, Houston, TX", None),
+    ]
+    conflicts = find_conflicts(new, existing)
+    assert [(i, old.id) for i, old in conflicts] == [(0, "f1")]
+
+
+def test_disagrees():
+    assert disagrees("date", "1992-05", "1993")
+    assert not disagrees("date", "1992-05", "1992")
+    assert not disagrees("place", "Houston", "Federal courthouse, Houston, TX")
+    assert disagrees("place", "Dallas", "Houston")
+    assert not disagrees("detail", "a", "b")

@@ -62,7 +62,9 @@ CREATE TABLE media_items (
                         CHECK (status IN ('pending', 'processing', 'done', 'failed')),
     error               text,
     pipeline_run_id     uuid REFERENCES pipeline_runs(id),
-    created_at          timestamptz NOT NULL DEFAULT now(),
+    -- clock_timestamp (not now) so items registered in one transaction keep their order,
+    -- which makes the processor's batch order deterministic.
+    created_at          timestamptz NOT NULL DEFAULT clock_timestamp(),
     updated_at          timestamptz NOT NULL DEFAULT now(),
     UNIQUE (family_id, sha256)
 );
