@@ -5,11 +5,9 @@
 *credentials*.json
 gcp-key.json
 
-# Real personal data (tracked by DVC, stored in GCS)
-/data/raw/real/*
-!/data/raw/real/.gitkeep
-/data/cache/real/*
-!/data/cache/real/.gitkeep
+# Real personal data: tracked by DVC (data/raw/real.dvc, data/cache/real.dvc), stored in GCS
+/data/raw/real/
+/data/cache/real/
 
 # Runtime output
 /data/uploads/*

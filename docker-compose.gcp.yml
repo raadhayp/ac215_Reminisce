@@ -1,0 +1,29 @@
+# Override for running the local stack against Google Cloud Storage.
+#
+#   GCP_KEY_FILE=~/.config/reminisce/gcp-key.json \
+#   docker compose -f docker-compose.yml -f docker-compose.gcp.yml up --build
+#
+# How credentials reach the containers (and never the repo or the image):
+# - The service-account key stays OUTSIDE the repo. It is bind-mounted read-only at
+#   /secrets/gcp-key.json, and GOOGLE_APPLICATION_CREDENTIALS points at it. The Google
+#   client libraries pick it up automatically (Application Default Credentials).
+# - On Cloud Run (Milestone 3) there is no key file at all: the service account attached to
+#   the Cloud Run service provides credentials through the metadata server, and the same
+#   code works unchanged.
+
+x-gcp-credentials: &gcp-credentials
+  volumes:
+    - ${GCP_KEY_FILE:?set GCP_KEY_FILE to the path of your service-account key}:/secrets/gcp-key.json:ro
+
+services:
+  api-service:
+    <<: *gcp-credentials
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: /secrets/gcp-key.json
+      STORAGE_BACKEND: gcs
+      GCS_BUCKET: ${GCS_BUCKET:?set GCS_BUCKET}
+
+  data-processor:
+    <<: *gcp-credentials
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: /secrets/gcp-key.json
