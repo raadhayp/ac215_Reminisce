@@ -12,25 +12,10 @@ from models import CollectedFamily, CollectedPerson
 
 MIN_YEAR = 1900
 CHILD_RELATIONSHIPS = {"son", "daughter", "grandson", "granddaughter", "grandchild"}
-HONORIFICS = {
-    "grandma",
-    "grandpa",
-    "grandmother",
-    "grandfather",
-    "nonna",
-    "nonno",
-    "nne",
-    "aunt",
-    "auntie",
-    "uncle",
-    "mom",
-    "mum",
-    "dad",
-    "mr",
-    "mrs",
-    "ms",
-    "dr",
-}
+HONORIFICS = set(
+    "grandma grandpa grandmother grandfather nonna nonno nne aunt auntie uncle mom "
+    "mum dad mr mrs ms dr".split()
+)
 
 
 class DataValidationError(Exception):

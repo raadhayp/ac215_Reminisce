@@ -82,11 +82,12 @@ def _group_facts(facts: list[dict]) -> dict:
 
 def memories(conn: psycopg.Connection, family_id: str, event_id: str | None = None) -> list[dict]:
     """Events with people, media (incl. transcripts and scenes) and grouped facts."""
-    event_filter = "AND e.id = %(event_id)s::uuid" if event_id else ""
     events = db.fetch_all(
         conn,
-        f"""SELECT e.* FROM memory_events e WHERE e.family_id = %(family_id)s {event_filter}
-            ORDER BY e.approx_date NULLS LAST, e.created_at""",  # noqa: S608 — fixed fragment
+        """SELECT e.* FROM memory_events e
+           WHERE e.family_id = %(family_id)s
+             AND (%(event_id)s::uuid IS NULL OR e.id = %(event_id)s::uuid)
+           ORDER BY e.approx_date NULLS LAST, e.created_at""",
         family_id=family_id,
         event_id=event_id,
     )

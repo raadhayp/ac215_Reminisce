@@ -26,44 +26,10 @@ from reminisce_common.schemas import (
     Transcript,
 )
 
-STOPWORDS = {
-    "a",
-    "an",
-    "the",
-    "and",
-    "or",
-    "of",
-    "to",
-    "in",
-    "on",
-    "at",
-    "for",
-    "with",
-    "was",
-    "were",
-    "is",
-    "her",
-    "his",
-    "their",
-    "she",
-    "he",
-    "they",
-    "it",
-    "that",
-    "this",
-    "as",
-    "by",
-    "from",
-    "had",
-    "has",
-    "be",
-    "been",
-    "so",
-    "then",
-    "up",
-    "out",
-    "all",
-}
+STOPWORDS = set(
+    "a an the and or of to in on at for with was were is her his their she he they "
+    "it that this as by from had has be been so then up out all".split()
+)
 
 
 def run(

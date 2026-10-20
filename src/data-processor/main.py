@@ -12,6 +12,7 @@ Endpoints (internal; the browser never calls these directly):
 from collections import Counter
 from contextlib import asynccontextmanager
 
+import psycopg
 from fastapi import BackgroundTasks, FastAPI, HTTPException
 
 import orchestrator
@@ -77,7 +78,7 @@ def process(media_item_id: str, background: BackgroundTasks) -> dict:
             item = db.fetch_one_global(
                 conn, "SELECT id, status FROM media_items WHERE id = %(id)s::uuid", id=media_item_id
             )
-        except Exception as exc:  # malformed uuid
+        except psycopg.DataError as exc:  # not a valid uuid
             raise HTTPException(status_code=404, detail="media item not found") from exc
     if item is None:
         raise HTTPException(status_code=404, detail="media item not found")

@@ -19,36 +19,11 @@ speaking and their genders they are ambiguous, so we skip them rather than guess
 import re
 from dataclasses import dataclass
 
-HONORIFICS = {
-    "grandma",
-    "grandpa",
-    "grandmother",
-    "grandfather",
-    "granny",
-    "gran",
-    "nana",
-    "papa",
-    "nonna",
-    "nonno",
-    "nne",
-    "abuela",
-    "abuelo",
-    "aunt",
-    "auntie",
-    "uncle",
-    "cousin",
-    "mom",
-    "mum",
-    "mother",
-    "dad",
-    "father",
-    "mr",
-    "mrs",
-    "ms",
-    "miss",
-    "dr",
-    "great",
-}
+HONORIFICS = set(
+    "grandma grandpa grandmother grandfather granny gran nana papa nonna nonno nne "
+    "abuela abuelo aunt auntie uncle cousin mom mum mother dad father mr mrs ms miss "
+    "dr great".split()
+)
 
 NICKNAMES = {
     "joe": "joseph",
