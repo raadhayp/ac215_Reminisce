@@ -91,7 +91,7 @@ textarea {
   padding: 0 clamp(16px, 4vw, 48px);
 }
 
-/* ---- masthead ------------------------------------------------------------ */
+/* Masthead */
 
 .masthead {
   display: flex;
@@ -168,7 +168,7 @@ textarea {
   cursor: pointer;
 }
 
-/* ---- tabs: album index tabs --------------------------------------------------- */
+/* Tabs: album index tabs */
 
 .tabs {
   display: flex;
@@ -274,7 +274,7 @@ textarea {
   margin-top: 14px;
 }
 
-/* ---- shared bits ------------------------------------------------------------ */
+/* Shared bits */
 
 .btn {
   display: inline-flex;
@@ -481,7 +481,7 @@ textarea {
   }
 }
 
-/* ---- photo prints --------------------------------------------------------- */
+/* Photo prints */
 
 .print {
   margin: 0;
@@ -530,7 +530,7 @@ textarea {
   background: var(--paper-deep);
 }
 
-/* ---- memory graph ---------------------------------------------------------- */
+/* Memory graph */
 
 .graph {
   display: grid;
@@ -795,7 +795,7 @@ textarea {
   border-bottom-style: dashed;
 }
 
-/* ---- upload -------------------------------------------------------------------- */
+/* Upload */
 
 .upload__form {
   display: grid;
@@ -1045,7 +1045,7 @@ textarea {
   }
 }
 
-/* ---- search -------------------------------------------------------------------- */
+/* Search */
 
 .search__form {
   display: flex;
@@ -1154,7 +1154,7 @@ textarea {
   line-height: 1.5;
 }
 
-/* ---- session -------------------------------------------------------------------- */
+/* Session */
 
 .baseline-banner {
   margin-bottom: 26px;
@@ -1291,7 +1291,7 @@ textarea {
   outline-offset: 2px;
 }
 
-/* ---- footer ------------------------------------------------------------------- */
+/* Footer */
 
 .footer {
   padding: 26px 4px 44px;
@@ -1327,7 +1327,7 @@ textarea {
   font-style: italic;
 }
 
-/* ---- responsive & motion ------------------------------------------------------- */
+/* Responsive & motion */
 
 @media (max-width: 900px) {
   .graph,

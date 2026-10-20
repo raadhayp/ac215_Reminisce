@@ -1,4 +1,4 @@
-"""Step 3: event extraction, then provenance assignment in code.
+"""Event extraction, then provenance assignment in code.
 
 The LLM merges notes + transcript + scene into an ExtractedEvent where every value carries
 a *claimed* source. We do not trust that claim. `assign_provenance` decides each fact's

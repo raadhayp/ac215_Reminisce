@@ -56,9 +56,6 @@ Rules:
 - emotional_weight: 1-5 for how significant the memory seems, or null."""
 
 
-# ---- when to call an API ----------------------------------------------------------
-
-
 def offline(allow_external: bool) -> bool:
     """True if this call must not reach an external API.
 
@@ -67,9 +64,6 @@ def offline(allow_external: bool) -> bool:
     recorded response if one exists, else return a deterministic stub.
     """
     return get_settings().mock_models or not allow_external
-
-
-# ---- cache -----------------------------------------------------------------------
 
 
 def _slug(model: str) -> str:
@@ -106,9 +100,6 @@ def _client():
     if not settings.openai_api_key:
         raise RuntimeError("MOCK_MODELS=false requires OPENAI_API_KEY")
     return OpenAI(api_key=settings.openai_api_key)
-
-
-# ---- transcription --------------------------------------------------------------
 
 
 def transcript_from_raw(raw: dict) -> Transcript:
@@ -198,9 +189,6 @@ def transcribe(audio_path: Path, scope: Scope, allow_external: bool = False) -> 
     return transcript_from_raw(raw)
 
 
-# ---- photo description ------------------------------------------------------------
-
-
 def _stub_scene() -> dict:
     return {
         "setting": "a family photo",
@@ -254,9 +242,6 @@ def describe_photo(
     }
     _write_cache(path, raw)
     return SceneDescription.model_validate(raw)
-
-
-# ---- event extraction --------------------------------------------------------------
 
 
 def _first_sentence(text: str, limit: int = 60) -> str:

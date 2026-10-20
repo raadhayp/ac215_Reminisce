@@ -1,4 +1,4 @@
-"""Step 4: entity resolution — which family member does a name mention refer to?
+"""Entity resolution: which family member does a name mention refer to?
 
 Rule-based and deterministic so every decision can be explained. Only people from the same
 family are candidates. For a mention like "Grandpa Joe" we try, in order:

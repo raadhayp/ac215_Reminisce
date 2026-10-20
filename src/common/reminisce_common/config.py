@@ -18,14 +18,12 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(extra="ignore")
 
-    # Postgres
     postgres_user: str
     postgres_password: str
     postgres_db: str
     postgres_host: str
     postgres_port: int
 
-    # Models
     mock_models: bool = True
     openai_api_key: str = ""
     transcribe_model: str
@@ -33,7 +31,6 @@ class Settings(BaseSettings):
     extraction_model: str
     embedding_model: str
 
-    # Pipeline behaviour
     event_match_threshold: float = 0.94
     chunk_strategy_version: str
     baseline_seed: int = 42
@@ -47,14 +44,11 @@ class Settings(BaseSettings):
     log_dir: Path
     log_level: str = "INFO"
 
-    # Storage
     storage_backend: Literal["local", "gcs"] = "local"
     gcs_bucket: str = ""
 
-    # Service-to-service
     processor_url: str = ""
 
-    # Provenance
     git_commit: str = "unknown"
 
     def conninfo(self) -> str:

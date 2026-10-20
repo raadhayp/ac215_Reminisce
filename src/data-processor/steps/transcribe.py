@@ -1,4 +1,4 @@
-"""Step 1 (audio): transcribe a voice note and compute voice features from word timestamps.
+"""Transcribe a voice note and compute voice features from word timestamps.
 
 Voice carries signal that text does not: how fast someone speaks and how often and how long
 they pause. We compute those features from whisper's word-level timestamps:

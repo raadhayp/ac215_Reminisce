@@ -14,8 +14,6 @@ from pydantic import BaseModel, Field
 
 from reminisce_common.schemas import FamilyNotes
 
-# ---- synthetic family.json ------------------------------------------------------
-
 
 class SyntheticPerson(BaseModel):
     name: str
@@ -63,9 +61,6 @@ class SyntheticFamily(BaseModel):
     memories: list[SyntheticMemory]
 
 
-# ---- real manifest.yaml ----------------------------------------------------------
-
-
 class RealFocal(BaseModel):
     name: str
     birth_year: int
@@ -99,9 +94,6 @@ class RealManifest(BaseModel):
     focal_person: RealFocal
     people: list[RealPerson] = Field(default_factory=list)
     items: list[RealItem]
-
-
-# ---- normalized form used by validation + registration ------------------------------
 
 
 class CollectedPerson(BaseModel):

@@ -1,4 +1,4 @@
-"""Step 6: build the retrieval chunk for a memory event.
+"""Build the retrieval chunk for a memory event.
 
 One memory event = one chunk. A memory is already the natural unit someone asks about
 ("the wedding", "the bakery opening"); splitting by token windows would cut one memory

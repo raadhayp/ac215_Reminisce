@@ -632,9 +632,10 @@ def process_item(pool, item_id: str, logger: logging.Logger) -> str:
 def pending_uploads(pool) -> list[str]:
     """Ids of every pending upload root, oldest first (the startup batch's work queue)."""
     with pool.connection() as conn:
+        # Items left `processing` by a crash or restart are retried.
         db.execute_global(
             conn, "UPDATE media_items SET status = 'pending' WHERE status = 'processing'"
-        )  # recover from a crash
+        )
         rows = db.fetch_all_global(
             conn,
             """SELECT id FROM media_items WHERE status = 'pending' AND parent_media_id IS NULL

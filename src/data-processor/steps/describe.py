@@ -1,4 +1,4 @@
-"""Step 2 (photo): scene-only description from a vision model.
+"""Scene-only photo description from a vision model.
 
 The schema (SceneDescription) has no field for names, relationships or dates, and the
 prompt forbids them too: a model must never decide who is in a family photo. Everything

@@ -67,7 +67,7 @@ def read_bytes(uri: str) -> bytes:
     raise ValueError(f"Unsupported storage URI: {uri}")
 
 
-def open(uri: str) -> BinaryIO:  # noqa: A001 — mirrors the spec's storage.open(uri)
+def open(uri: str) -> BinaryIO:
     """Open a stored file for reading (binary)."""
     return io.BytesIO(read_bytes(uri))
 

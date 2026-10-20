@@ -1,4 +1,4 @@
-"""Step 5: event linking and conflict detection.
+"""Event linking and conflict detection.
 
 Two relatives often upload the same event. A new upload describes an *existing* event when
 all four hold:

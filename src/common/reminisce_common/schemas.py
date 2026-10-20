@@ -14,9 +14,6 @@ FactSource = Literal["family_upload", "transcript", "vlm", "llm_inferred"]
 ClaimedSource = Literal["family_notes", "transcript", "scene", "inferred"]
 
 
-# ---- Family input ---------------------------------------------------------------
-
-
 class FamilyNotes(BaseModel):
     """Everything an uploader typed about one upload, exactly as supplied."""
 
@@ -29,9 +26,6 @@ class FamilyNotes(BaseModel):
     people_mentioned: list[str] = Field(default_factory=list)
     emotional_weight: int | None = Field(default=None, ge=1, le=5)
     external_ref: str | None = None  # synthetic memory key / real manifest item id
-
-
-# ---- Model outputs (all unverified) ---------------------------------------------
 
 
 class Word(BaseModel):
@@ -86,9 +80,6 @@ class ExtractedEvent(BaseModel):
     emotional_weight: int | None
 
 
-# ---- Stored records --------------------------------------------------------------
-
-
 class Fact(BaseModel):
     """One provenance-tagged detail about an event (a row in `facts`)."""
 
@@ -97,9 +88,6 @@ class Fact(BaseModel):
     source: FactSource
     verified: bool
     source_person_id: str | None = None
-
-
-# ---- API contracts ---------------------------------------------------------------
 
 
 class RetrieveRequest(BaseModel):
