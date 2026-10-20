@@ -5,8 +5,11 @@ all four hold:
 
     same family                         (the candidate query is family-scoped)
     AND overlapping people              (at least one resolved person in common)
-    AND cosine(draft chunk, event chunk) >= EVENT_MATCH_THRESHOLD   (default 0.94, calibrated — see docs/architecture.md)
+    AND cosine(draft chunk, event chunk) >= EVENT_MATCH_THRESHOLD   (default 0.94)
     AND compatible dates                (years within 2 of each other, or one unknown)
+
+The 0.94 default was calibrated on the synthetic data (see docs/architecture.md): our
+templated chunks make unrelated events of one family score up to ~0.92.
 
 If so, the media is linked to that event instead of creating a duplicate. Then each new
 verified fact is compared with the event's existing verified facts of the same field; if

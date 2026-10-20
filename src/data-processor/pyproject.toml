@@ -25,3 +25,6 @@ addopts = "--cov=. --cov-report=term-missing --cov-report=xml"
 testpaths = ["tests"]
 pythonpath = ["."]
 markers = ["integration: needs a running Postgres (skipped if unreachable)"]
+
+[tool.coverage.run]
+omit = ["tests/*"]

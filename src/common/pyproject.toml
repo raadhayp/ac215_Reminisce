@@ -30,3 +30,6 @@ packages = ["reminisce_common"]
 addopts = "--cov=reminisce_common --cov-report=term-missing --cov-report=xml"
 testpaths = ["tests"]
 markers = ["integration: needs a running Postgres (skipped if unreachable)"]
+
+[tool.coverage.run]
+omit = ["tests/*"]
