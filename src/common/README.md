@@ -11,7 +11,7 @@ Shared Python package used by `data-collector`, `data-processor` and `api-servic
 | `embeddings.py` | `embed(texts)` with fastembed `BAAI/bge-small-en-v1.5` (384-dim, ONNX). |
 | `schemas.py` | Pydantic models: family input, model outputs, API contracts. |
 | `storage.py` | `save()` / `open()` for `local` and `gcs` backends (`STORAGE_BACKEND`). |
-| `testing.py` | Test env defaults and a reset helper for the `*_test` database. |
+| `testing.py` | Test settings (defaults from `.env.example`) and a reset helper for the `*_test` database. |
 
 Extras: `[embeddings]` (fastembed) and `[gcs]` (google-cloud-storage), so the collector
 image stays small.

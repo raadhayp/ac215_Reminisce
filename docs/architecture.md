@@ -22,9 +22,10 @@ A relative adds a photo of the citizenship ceremony with notes and a voice note.
 
 1. **Browser → nginx → api-service.** The form posts multipart data to
    `/api/families/fam-okafor/uploads`. nginx strips `/api` and forwards to the API.
-2. **api-service (`uploads.py`).** Checks the family exists, the files are an image / audio
-   under the size limits and the date format is valid. Saves both files with
-   `storage.save()` (content-addressed: `<family>/<sha256>.<ext>`, local disk or GCS). Inserts
+2. **api-service (`uploads.py`).** Checks the family exists, each file has an allowed
+   extension and a matching content type and is under the size limit, and the date format is
+   valid. Saves both files with `storage.save()` (content-addressed: `<family>/<sha256>.<ext>`,
+   local disk or GCS; the client's file name is never used). Inserts
    two `media_items` rows (`status = pending`, `source = upload`, the voice note's
    `parent_media_id` = the photo) with the notes stored **verbatim** in `family_notes`. Commits,
    then calls `POST data-processor:8100/process/{photo_id}` and returns `202` with the item id.
@@ -95,6 +96,11 @@ LIMIT $k;
 
 One event = one chunk, built from a fixed template: title, verified facts, summary, place,
 life period, people, then each scene description labelled `Scene (unverified):`.
+
+The life period comes from the focal person's age at the event (`steps/chunk.py`): under 18
+is childhood, under 35 young adult, otherwise midlife, except that midlife events from the
+last 10 years are "recent". Age is checked first: for a 20-year-old focal person every memory
+is within the last 10 years, so checking recency first would label them all "recent".
 Example output: `docs/examples/retrieval_example.json`.
 
 ## Calibrating the event-match threshold
@@ -121,7 +127,7 @@ friends and college move-in **one day later**, score 0.863: at 0.85 they would h
 wrongly merged into one memory. At 0.94 the nearest real pair (0.878) is well below. (In
 mock mode the real chunks share a placeholder scene line, which inflates these numbers
 slightly.) This is a small sample (one true duplicate), so the threshold
-is configurable and should be re-checked once real team data arrives (M3).
+is configurable and should be re-checked as more real data arrives (M3).
 
 ## What happens when something fails
 

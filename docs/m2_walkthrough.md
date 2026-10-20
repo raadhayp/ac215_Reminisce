@@ -33,7 +33,8 @@ a **React app**. Postgres (with pgvector) holds everything.
 ### data-processor (`src/data-processor/`)
 - **What:** turns pending items into events, facts, people and chunks.
 - **Why:** this is the RAG ingestion pipeline: unstructured → structured → embedded.
-- **Open first:** `orchestrator.py::process_upload` (reads top to bottom as the six steps),
+- **Open first:** `orchestrator.py::process_upload` (reads top to bottom: transcribe,
+  describe, extract, resolve, link, chunk),
   then `steps/extract.py` (provenance) and `models.py` (every model call + mock mode).
 - **Run alone:** `docker compose up data-processor` (runs the batch, then serves :8100).
 
@@ -41,7 +42,8 @@ a **React app**. Postgres (with pgvector) holds everything.
 - **What:** REST API for the app: families, people, memories, uploads, media, retrieval,
   baseline sessions, latest pipeline run.
 - **Why:** the browser must never touch the database or the processor directly.
-- **Open first:** `main.py` (routes), `retrieval.py` (the RAG query), `hints.py` (baseline).
+- **Open first:** `main.py` (routes), `retrieval.py` (the RAG query), `hints.py` (baseline),
+  `uploads.py` (file checks).
 - **Run alone:** `docker compose up api-service`, then http://localhost:8000/docs.
 
 ### frontend (`src/frontend/`)
@@ -121,7 +123,7 @@ about their own life.
 **How does the processor decide two uploads are the same event?**
 Same family, at least one shared person, compatible dates (years within 2) and cosine
 similarity ≥ 0.94 between the new upload's draft chunk and the event's chunk. We measured the
-threshold: true duplicates scored 0.966–0.974, different events at most 0.923.
+threshold: true duplicates scored 0.967–0.974, different events at most 0.923.
 
 **How are "Grandpa Joe" and "Joseph" the same person?**
 `steps/resolve.py`: drop honorifics ("Grandpa"), then try the full name, the first name, then a
@@ -135,8 +137,9 @@ saves uploads through `storage.py`, and calls the processor's `/process/{id}` fo
 Only the processor calls OpenAI.
 
 **Where are the tests and what do they cover?**
-`make test`: 69 tests, 91–96% line coverage per service. Unit tests: schemas, validation,
+`make test`: 73 tests, 90–96% line coverage per service. Unit tests: schemas, validation,
 consent, data version, voice features, provenance downgrade, entity resolution, conflicts,
 chunk determinism, hint ladder. Integration tests (real Postgres): family isolation,
-upload → process → event, conflict and alias cases end to end, failures don't stop the batch.
+upload → process → event, upload type and size checks, conflict and alias cases end to end,
+failures don't stop the batch.
 CI runs the same on every push.

@@ -32,6 +32,8 @@ graph, then serves the app. Mock mode replays **real** recorded model outputs fr
 | `make demo` | one retrieval per family → `docs/examples/retrieval_example.json` |
 | `make export-sample` | one processed photo + voice note → `docs/examples/sample_ingestion/` |
 | `make logs` / `make down` / `make clean` | follow logs / stop / stop and delete the database |
+| `make lock` | re-resolve every `uv.lock` after editing a `pyproject.toml` |
+| `make help` | list every target |
 
 ### With a real OpenAI key
 
@@ -54,8 +56,8 @@ flowchart LR
         CACHE["data/cache<br/>recorded model outputs"]
     end
     subgraph pipeline["Ingestion pipeline"]
-        COL["data-collector<br/>one-shot job<br/><i>validate · consent · register</i><br/>👤 Raadhay"]
-        PROC["data-processor :8100<br/>👤 Raadhay"]
+        COL["data-collector<br/>one-shot job<br/><i>validate · consent · register</i><br/>owner: Raadhay"]
+        PROC["data-processor :8100<br/>owner: Raadhay"]
     end
     subgraph models["Models (behind models.py)"]
         W["OpenAI whisper-1<br/>transcript + word timestamps"]
@@ -63,9 +65,9 @@ flowchart LR
         X["OpenAI gpt-5-mini-2025-08-07<br/>event extraction"]
         E["BAAI/bge-small-en-v1.5<br/>fastembed, local, 384-d"]
     end
-    PG[("PostgreSQL 17 + pgvector 0.8.7<br/>memory graph + embeddings<br/>👥 shared")]
-    API["api-service :8000<br/>FastAPI · retrieval · uploads<br/>👤 Zani"]
-    FE["frontend :3000<br/>React + nginx (/api proxy)<br/>👤 Zani"]
+    PG[("PostgreSQL 17 + pgvector 0.8.7<br/>memory graph + embeddings<br/>owner: shared")]
+    API["api-service :8000<br/>FastAPI · retrieval · uploads<br/>owner: Zani"]
+    FE["frontend :3000<br/>React + nginx (/api proxy)<br/>owner: Zani"]
 
     SYN --> COL
     REAL --> COL
@@ -90,9 +92,9 @@ Full walkthrough of one upload, and pre- vs post-processing: [`docs/architecture
 
 | Service | Port | Type | Responsibility |
 |---|---|---|---|
-| `postgres` | 5433 (host) | infra | PostgreSQL 17 + pgvector; schema from `db/init.sql` |
+| `postgres` | 5433 (127.0.0.1 only) | infra | PostgreSQL 17 + pgvector; schema from `db/init.sql` |
 | `data-collector` | — | one-shot job | load + validate synthetic/real data, enforce consent, register `pending` media, record data version |
-| `data-processor` | 8100 | service | batch on startup; then `POST /process/{id}` for new uploads |
+| `data-processor` | 8100 (127.0.0.1 only) | service | batch on startup; then `POST /process/{id}` for new uploads |
 | `api-service` | 8000 | service | REST API for the app; OpenAPI docs at http://localhost:8000/docs |
 | `frontend` | 3000 | service | React app served by nginx; `/api/*` proxied to api-service |
 
@@ -163,8 +165,11 @@ Joseph Russo, "Ben" → Benjamin Marsh), plus unknown people who get flagged for
 `db/init.sql` — plain relational tables form the graph; every table with family data has
 `family_id` and an index on it.
 
-- **Graph:** `families`, `people` (aliases, `needs_confirmation`), `memory_events`,
-  `event_people`, `event_media`, `media_items` (`family_notes` stored verbatim).
+- **Graph:** `families` (`allow_external_models`), `people` (aliases, `needs_confirmation`),
+  `memory_events`, `event_people`, `event_media`, `media_items` (`family_notes` stored verbatim).
+- **Life period** of an event, from the focal person's age at the time: under 18 childhood,
+  under 35 young adult, otherwise midlife, except that midlife events from the last 10 years
+  are "recent". Age is checked first, so a young focal person's memories are never all "recent".
 - **Provenance:** `facts(field, value, source, verified, conflict_group)` — only
   `family_upload` facts may be verified (a CHECK constraint enforces it).
 - **Model outputs:** `transcripts` (raw whisper JSON + voice features), `scene_descriptions`.
@@ -189,11 +194,11 @@ Joseph Russo, "Ben" → Benjamin Marsh), plus unknown people who get flagged for
 | **Env-var configuration** | No hosts, ports, buckets or model names in code, so the same images run anywhere. |
 | **Per-family consent for model APIs** | `families.allow_external_models` (from each manifest; default **false**, true for synthetic data). The processor calls OpenAI only for consenting families; others are processed offline from their notes, even with `MOCK_MODELS=false`. In the pilot, only Zani's photos were approved for (and sent to) OpenAI. |
 | **Family isolation in code** | DB helpers reject any family-scoped SQL that lacks `%(family_id)s`; API routes 404 on resources from another family; tests check retrieval never crosses families. |
-| **Calibrated event-match threshold** | Our templated chunks make unrelated events of one family score up to 0.92, so the planned 0.85 would not discriminate. Measured duplicates score ≥ 0.966; default set to **0.94** (configurable). See `docs/architecture.md`. |
+| **Calibrated event-match threshold** | Our templated chunks make unrelated events of one family score up to 0.92, so the planned 0.85 would not discriminate. The measured duplicate scores 0.967; default set to **0.94** (configurable). See `docs/architecture.md`. |
 
 ---
 
-## Credentials and secrets
+## Credentials and security
 
 - **Nothing secret is committed.** `.env` is gitignored; `.env.example` holds only defaults.
 - **OpenAI key:** only needed with `MOCK_MODELS=false`. It reaches containers as an
@@ -205,6 +210,13 @@ Joseph Russo, "Ben" → Benjamin Marsh), plus unknown people who get flagged for
   `STORAGE_BACKEND=gcs` sends uploads to the bucket.
 - **Cloud Run (M3):** no key file at all. The service account attached to the service
   provides credentials through Application Default Credentials; the same code works unchanged.
+- **Local exposure:** Postgres and the data-processor are published on `127.0.0.1` only. The
+  Python services run as uid 1000 and nginx uses the unprivileged image; Postgres drops to its
+  own `postgres` user.
+- **Uploads:** photos must be JPG, PNG or WebP (≤ 15 MB) and voice notes MP3, M4A, WAV, WebM or
+  OGG (≤ 25 MB), checked by extension and content type. Files are stored as
+  `<family>/<sha256>.<ext>`; the client's file name is never used as a path.
+- **SQL:** every query is parameterized; family-scoped helpers reject SQL without `%(family_id)s`.
 
 ---
 
@@ -221,7 +233,7 @@ Joseph Russo, "Ben" → Benjamin Marsh), plus unknown people who get flagged for
 | Logs | `docs/examples/logs/` (JSON lines from a full run) |
 | App mock-up + working skeleton | `docs/mockups/`, `src/frontend` ↔ `src/api-service` |
 | Running instances | `docs/screenshots/` |
-| Tests + CI | `make test` (69 tests, 91–96% coverage per service), `.github/workflows/ci.yml` |
+| Tests + CI | `make test` (73 tests, 90–96% line coverage per service), `.github/workflows/ci.yml` |
 
 ## Milestone 1 feedback addressed
 
