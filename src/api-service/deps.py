@@ -22,7 +22,7 @@ def require_family(family_id: str, conn: psycopg.Connection = Depends(get_conn))
     return family_id
 
 
-def parse_uuid(value: str, what: str = "resource") -> str:
+def parse_uuid(value: str, what: str) -> str:
     """404 (not 500) for ids that are not UUIDs."""
     try:
         return str(uuid.UUID(value))

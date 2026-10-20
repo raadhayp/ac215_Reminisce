@@ -3,7 +3,6 @@ import { api, mediaUrl } from '../api.js'
 import { useApi } from '../useApi.js'
 import { Async } from '../components/States.jsx'
 import { FactBadge } from '../components/FactBadge.jsx'
-import { SOURCE_LABELS } from '../labels.js'
 
 const PERIOD_LABELS = {
   childhood: 'Childhood',
@@ -14,6 +13,13 @@ const PERIOD_LABELS = {
 }
 
 const FIELD_LABELS = { date: 'When', place: 'Where', person: 'Who', detail: 'Detail' }
+
+const SOURCE_LABELS = {
+  family_upload: 'from family',
+  transcript: 'from voice note',
+  vlm: 'from photo model',
+  llm_inferred: 'AI inferred',
+}
 
 function formatDate(value) {
   if (!value) return 'Date unknown'

@@ -12,8 +12,6 @@ from functools import lru_cache
 
 from reminisce_common.config import get_settings
 
-EMBEDDING_DIM = 384
-
 
 @lru_cache(maxsize=2)
 def _load(model_name: str):
@@ -35,10 +33,3 @@ def embed(texts: list[str], model_name: str | None = None) -> list[list[float]]:
         return []
     model = _load(model_name or get_settings().embedding_model)
     return [_normalize([float(x) for x in vec]) for vec in model.embed(texts)]
-
-
-def cosine(a: list[float], b: list[float]) -> float:
-    """Cosine similarity of two vectors."""
-    dot = sum(x * y for x, y in zip(a, b, strict=True))
-    norm = math.sqrt(sum(x * x for x in a)) * math.sqrt(sum(y * y for y in b))
-    return dot / norm if norm else 0.0

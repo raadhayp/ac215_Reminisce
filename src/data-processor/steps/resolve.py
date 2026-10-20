@@ -49,20 +49,6 @@ HONORIFICS = {
     "dr",
     "great",
 }
-KINSHIP_ONLY = HONORIFICS | {
-    "me",
-    "i",
-    "my",
-    "brother",
-    "sister",
-    "son",
-    "daughter",
-    "husband",
-    "wife",
-    "baby",
-    "family",
-    "everyone",
-}
 
 NICKNAMES = {
     "joe": "joseph",
@@ -118,7 +104,6 @@ class Candidate:
 class Resolution:
     """The outcome for one mention: a person id (or None) and the rule that decided it."""
 
-    mention: str
     person_id: str | None
     rule: str
 
@@ -131,12 +116,6 @@ def normalize(name: str) -> str:
 def strip_honorifics(name: str) -> list[str]:
     """Name tokens without honorifics: 'Grandpa Joe' -> ['joe']."""
     return [t for t in normalize(name).split() if t not in HONORIFICS]
-
-
-def is_kinship_only(mention: str) -> bool:
-    """True for mentions like 'Mom' or 'my brother' that contain no actual name."""
-    tokens = normalize(mention).split()
-    return bool(tokens) and all(t in KINSHIP_ONLY for t in tokens)
 
 
 def _first(name: str) -> str:
@@ -155,34 +134,34 @@ def resolve(mention: str, people: list[Candidate]) -> Resolution:
         if target == normalize(person.canonical_name) or target in {
             normalize(a) for a in person.aliases
         }:
-            return Resolution(mention, person.id, "exact")
+            return Resolution(person.id, "exact")
 
     tokens = strip_honorifics(mention)
     if not tokens:
-        return Resolution(mention, None, "kinship_only")
+        return Resolution(None, "kinship_only")
     bare = " ".join(tokens)
     for person in people:
         names = [person.canonical_name, *person.aliases]
         if bare in {" ".join(strip_honorifics(n)) for n in names}:
-            return Resolution(mention, person.id, "name_without_honorific")
+            return Resolution(person.id, "name_without_honorific")
 
     first = tokens[0]
     by_first = [p for p in people if first in {_first(n) for n in [p.canonical_name, *p.aliases]}]
     if match := _unique(by_first):
-        return Resolution(mention, match.id, "first_name")
+        return Resolution(match.id, "first_name")
 
     formal = NICKNAMES.get(first)
     by_nick = [p for p in people if formal and formal == _first(p.canonical_name)] if formal else []
     if match := _unique(by_nick):
-        return Resolution(mention, match.id, f"nickname:{first}->{formal}")
+        return Resolution(match.id, f"nickname:{first}->{formal}")
 
     pool = by_first or by_nick
     kin = {t for t in normalize(mention).split() if t in HONORIFICS}
     if pool and kin:
         tie = [p for p in pool if p.relationship and kin & set(normalize(p.relationship).split())]
         if match := _unique(tie):
-            return Resolution(mention, match.id, "relationship_tiebreak")
-    return Resolution(mention, None, "ambiguous" if pool else "no_match")
+            return Resolution(match.id, "relationship_tiebreak")
+    return Resolution(None, "ambiguous" if pool else "no_match")
 
 
 def display_name(mention: str) -> str:

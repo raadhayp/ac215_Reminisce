@@ -1,6 +1,6 @@
 """Entity resolution: aliases, nicknames, honorifics, and unknown people."""
 
-from steps.resolve import Candidate, display_name, is_kinship_only, resolve
+from steps.resolve import Candidate, display_name, resolve
 
 FAMILY = [
     Candidate("p1", "Rosa Russo", (), "self"),
@@ -25,7 +25,6 @@ def test_honorific_first_name_and_alias():
 def test_unknown_person_and_kinship_words():
     assert resolve("Nonno Vito", FAMILY).person_id is None
     assert resolve("Mom", FAMILY).rule == "kinship_only"
-    assert is_kinship_only("my brother") and not is_kinship_only("Uncle Sal")
     assert display_name("nonno  vito") == "Nonno Vito"
 
 

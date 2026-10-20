@@ -2,7 +2,11 @@
 
 import math
 
-from reminisce_common.embeddings import EMBEDDING_DIM, cosine, embed
+from reminisce_common.embeddings import embed
+
+
+def dot(a: list[float], b: list[float]) -> float:
+    return sum(x * y for x, y in zip(a, b, strict=True))
 
 
 def test_embed_shape_and_similarity():
@@ -13,7 +17,7 @@ def test_embed_shape_and_similarity():
             "Ice fishing on a frozen lake",
         ]
     )
-    assert len(a) == EMBEDDING_DIM
-    assert math.isclose(sum(x * x for x in a), 1.0, rel_tol=1e-4)
-    assert cosine(a, b) > cosine(a, c)
+    assert len(a) == 384  # memory_chunks.embedding is vector(384)
+    assert math.isclose(dot(a, a), 1.0, rel_tol=1e-4)
+    assert dot(a, b) > dot(a, c)  # unit vectors: the dot product is the cosine
     assert embed([]) == []

@@ -12,8 +12,6 @@ from pydantic import BaseModel, Field
 
 FactSource = Literal["family_upload", "transcript", "vlm", "llm_inferred"]
 ClaimedSource = Literal["family_notes", "transcript", "scene", "inferred"]
-DatePrecision = Literal["day", "month", "year", "decade", "unknown"]
-LifePeriod = Literal["childhood", "young_adult", "midlife", "recent", "unknown"]
 
 
 # ---- Family input ---------------------------------------------------------------

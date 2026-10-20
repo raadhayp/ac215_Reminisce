@@ -1,6 +1,6 @@
 // Every backend call goes through here. The base is a relative path: in Docker, nginx
 // proxies /api to the api-service, so the browser never needs to know a backend host.
-export const API_BASE = '/api'
+const API_BASE = '/api'
 
 async function request(path, options = {}) {
   let response
