@@ -280,3 +280,26 @@ def test_service_runs_batch_then_processes_new_uploads(test_db):
         run = db.fetch_one_global(conn, "SELECT counts FROM pipeline_runs")
     assert {s["status"] for s in statuses} == {"done"}
     assert run["counts"]["processed"] == 1
+
+
+def test_real_mode_respects_family_consent(test_db, pool, logger, monkeypatch):
+    """MOCK_MODELS=false, but the family has not consented: no API call, item still done."""
+    import models
+    import orchestrator
+
+    monkeypatch.setattr(test_db, "mock_models", False)
+
+    def no_client():
+        raise AssertionError("external API must not be called without consent")
+
+    monkeypatch.setattr(models, "_client", no_client)
+    family, base = load_family(test_db, "fam-marsh")
+    with pool.connection() as conn:
+        seed_family(conn, family, base)  # families.allow_external_models defaults to false
+        item = register(conn, family, base, memory(family, "h05")["uploads"][0], source="real")
+    assert orchestrator.process_item(pool, item, logger) == "done"
+
+    with pool.connection() as conn:
+        db.execute_global(conn, "UPDATE families SET allow_external_models = true")
+        other = register(conn, family, base, memory(family, "h06")["uploads"][0], source="real")
+    assert orchestrator.process_item(pool, other, logger) == "failed"  # consent -> API attempted

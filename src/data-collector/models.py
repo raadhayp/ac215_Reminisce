@@ -94,6 +94,8 @@ class RealItem(BaseModel):
 class RealManifest(BaseModel):
     family_id: str
     family_name: str | None = None
+    # Separate consent to send this family's photos/notes to external model APIs.
+    allow_external_models: bool = False
     focal_person: RealFocal
     people: list[RealPerson] = Field(default_factory=list)
     items: list[RealItem]
@@ -120,6 +122,7 @@ class CollectedFamily(BaseModel):
     family_id: str
     name: str
     source: Literal["synthetic", "real"]
+    allow_external_models: bool
     people: list[CollectedPerson]
     uploads: list[CollectedUpload]
     rejected_no_consent: int = 0

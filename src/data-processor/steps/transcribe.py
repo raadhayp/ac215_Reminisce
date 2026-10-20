@@ -45,7 +45,9 @@ def voice_features(transcript: Transcript) -> dict:
     }
 
 
-def run(audio_path: Path, scope: models.Scope) -> tuple[Transcript, dict]:
+def run(
+    audio_path: Path, scope: models.Scope, allow_external: bool = False
+) -> tuple[Transcript, dict]:
     """Transcribe one audio file and return (transcript, voice features)."""
-    transcript = models.transcribe(audio_path, scope)
+    transcript = models.transcribe(audio_path, scope, allow_external)
     return transcript, voice_features(transcript)

@@ -187,6 +187,7 @@ Joseph Russo, "Ben" → Benjamin Marsh), plus unknown people who get flagged for
 | **Mock mode** | `MOCK_MODELS=true` replays recorded real outputs, else deterministic stubs. Graders without a key see the full system; tests never call an API. |
 | **nginx `/api` proxy** | The browser only talks to its own origin; no backend host is baked into JavaScript, and the same build works locally, on Cloud Run and on Kubernetes. |
 | **Env-var configuration** | No hosts, ports, buckets or model names in code, so the same images run anywhere. |
+| **Per-family consent for model APIs** | `families.allow_external_models` (from each manifest; default **false**, true for synthetic data). The processor calls OpenAI only for consenting families; others are processed offline from their notes, even with `MOCK_MODELS=false`. In the pilot, only Zani's photos were approved for (and sent to) OpenAI. |
 | **Family isolation in code** | DB helpers reject any family-scoped SQL that lacks `%(family_id)s`; API routes 404 on resources from another family; tests check retrieval never crosses families. |
 | **Calibrated event-match threshold** | Our templated chunks make unrelated events of one family score up to 0.92, so the planned 0.85 would not discriminate. Measured duplicates score ≥ 0.966; default set to **0.94** (configurable). See `docs/architecture.md`. |
 

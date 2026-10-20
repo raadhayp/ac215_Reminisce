@@ -17,13 +17,20 @@ from reminisce_common.storage import path_to_uri, sha256_bytes
 
 
 def upsert_family(conn: psycopg.Connection, family: CollectedFamily) -> None:
-    """Insert or rename the family row."""
+    """Insert or update the family row, including its external-model consent.
+
+    The consent always follows the latest data: withdrawing it in a manifest takes effect on
+    the next run.
+    """
     db.execute_global(
         conn,
-        """INSERT INTO families (id, name) VALUES (%(id)s, %(name)s)
-           ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name""",
+        """INSERT INTO families (id, name, allow_external_models)
+           VALUES (%(id)s, %(name)s, %(allow)s)
+           ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name,
+               allow_external_models = EXCLUDED.allow_external_models""",
         id=family.family_id,
         name=family.name,
+        allow=family.allow_external_models,
     )
 
 

@@ -56,6 +56,19 @@ Rules:
 - emotional_weight: 1-5 for how significant the memory seems, or null."""
 
 
+# ---- when to call an API ----------------------------------------------------------
+
+
+def offline(allow_external: bool) -> bool:
+    """True if this call must not reach an external API.
+
+    Either the whole system is in mock mode, or the family has not consented to its data
+    being sent to external models (families.allow_external_models). Offline calls replay a
+    recorded response if one exists, else return a deterministic stub.
+    """
+    return get_settings().mock_models or not allow_external
+
+
 # ---- cache -----------------------------------------------------------------------
 
 
@@ -164,12 +177,12 @@ def _stub_transcribe(audio_path: Path) -> dict:
     }
 
 
-def transcribe(audio_path: Path, scope: Scope) -> Transcript:
+def transcribe(audio_path: Path, scope: Scope, allow_external: bool = False) -> Transcript:
     """Speech to text with word timestamps (kept fillers), via whisper-1 or the cache."""
     settings = get_settings()
     model = settings.transcribe_model
     path = cache_path(scope, "transcribe", file_hash(audio_path), model)
-    if settings.mock_models:
+    if offline(allow_external):
         raw = _read_cache(path) or _stub_transcribe(audio_path)
         return transcript_from_raw(raw)
     with audio_path.open("rb") as audio:
@@ -205,12 +218,14 @@ def _image_data_url(image_path: Path) -> str:
     return f"data:{mime};base64,{base64.b64encode(image_path.read_bytes()).decode()}"
 
 
-def describe_photo(image_path: Path, scope: Scope) -> SceneDescription:
+def describe_photo(
+    image_path: Path, scope: Scope, allow_external: bool = False
+) -> SceneDescription:
     """Scene-only description of a photo (no names, no relationships, no dates)."""
     settings = get_settings()
     model = settings.vlm_model
     path = cache_path(scope, "describe", file_hash(image_path), model)
-    if settings.mock_models:
+    if offline(allow_external):
         raw = _read_cache(path) or _stub_scene()
         return SceneDescription.model_validate(raw)
     response = _client().responses.parse(
@@ -278,14 +293,18 @@ def extraction_input(
 
 
 def extract_event(
-    notes: FamilyNotes, transcript: Transcript | None, scene: SceneDescription | None, scope: Scope
+    notes: FamilyNotes,
+    transcript: Transcript | None,
+    scene: SceneDescription | None,
+    scope: Scope,
+    allow_external: bool = False,
 ) -> ExtractedEvent:
     """Merge notes + transcript + scene into one ExtractedEvent with claimed sources."""
     settings = get_settings()
     model = settings.extraction_model
     payload = extraction_input(notes, transcript, scene)
     path = cache_path(scope, "extract", json_hash(payload), model)
-    if settings.mock_models:
+    if offline(allow_external):
         raw = _read_cache(path) or _stub_extract(notes)
         return ExtractedEvent.model_validate(raw)
     response = _client().responses.parse(

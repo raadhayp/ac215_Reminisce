@@ -11,7 +11,7 @@ Google Cloud Storage, never to git.**
 | `data/ground_truth/` — hidden evaluation truth | git | git | Small JSON; versioned with the code that will evaluate against it (M3). Never mounted into containers. |
 | `data/cache/synthetic/` — recorded real model responses for the synthetic data | git | git | Lets mock mode replay real whisper / gpt-5-mini outputs without an API key. ≈300 KB. |
 | `data/raw/real/` — team and friends' real photos, voice notes, manifests | GCS | DVC (`data/raw/real.dvc`) | Real personal media must stay private. Git only stores a pointer (an md5 hash). |
-| `data/cache/real/` — recorded model responses for real data | GCS | DVC (`data/cache/real.dvc`) | Model outputs about real people are as private as the media. |
+| `data/cache/real/` — recorded model responses for real data (only families that consented to external models) | GCS | DVC (`data/cache/real.dvc`) | Model outputs about real people are as private as the media. |
 | `data/uploads/` — files uploaded through the app | local disk or GCS (`STORAGE_BACKEND`) | neither | Runtime data; lives with the database, not with the code. |
 
 DVC remote: `gs://$GCS_BUCKET/dvc`. The bucket name is not committed. `make setup` reads

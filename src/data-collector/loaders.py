@@ -57,6 +57,7 @@ def load_synthetic(synthetic_dir: Path) -> list[CollectedFamily]:
                 family_id=raw.family_id,
                 name=raw.family_name,
                 source="synthetic",
+                allow_external_models=True,  # fake data: safe to send to model APIs
                 people=people,
                 uploads=uploads,
             )
@@ -132,6 +133,7 @@ def load_real(real_dir: Path, logger: logging.Logger) -> list[CollectedFamily]:
                 family_id=raw.family_id,
                 name=raw.family_name or raw.family_id,
                 source="real",
+                allow_external_models=raw.allow_external_models,
                 people=people,
                 uploads=uploads,
                 rejected_no_consent=rejected,

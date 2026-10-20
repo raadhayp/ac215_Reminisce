@@ -24,8 +24,14 @@ This mirrors the real product flow: a relative uploads, the focal person later r
    fields (approximate date, place, people), exactly as they would in the app.
 5. **Optional voice note.** Person A records a short voice note (30–90 seconds) describing
    the photo naturally. Hesitations are fine; do not re-record for fluency.
-6. **Resonance (optional).** Person A rates how much the memory resonates: high / medium / low.
-7. **Add it to the manifest** (see below) and push with DVC.
+6. **External model consent (separate).** Ask whether the photos and notes may be sent to
+   OpenAI for transcription, photo description and extraction. Set
+   `allow_external_models: true` in the manifest only after a clear yes. Without it (the
+   default) the family is processed offline: events are built from the notes, with no API
+   calls, even when the system runs with `MOCK_MODELS=false`. In our pilot, only Zani's
+   photos were approved for OpenAI processing.
+7. **Resonance (optional).** Person A rates how much the memory resonates: high / medium / low.
+8. **Add it to the manifest** (see below) and push with DVC.
 
 ## Files
 

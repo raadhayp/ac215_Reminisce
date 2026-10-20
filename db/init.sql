@@ -24,9 +24,13 @@ CREATE TABLE pipeline_runs (
 );
 
 CREATE TABLE families (
-    id          text PRIMARY KEY,  -- readable slug, e.g. 'fam-okafor'
-    name        text NOT NULL,
-    created_at  timestamptz NOT NULL DEFAULT now()
+    id                     text PRIMARY KEY,  -- readable slug, e.g. 'fam-okafor'
+    name                   text NOT NULL,
+    -- Consent to send this family's media and notes to external model APIs (OpenAI).
+    -- Off by default: without it the processor never calls an external model for this
+    -- family, even with MOCK_MODELS=false (it replays recorded outputs or uses stubs).
+    allow_external_models  boolean NOT NULL DEFAULT false,
+    created_at             timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE people (

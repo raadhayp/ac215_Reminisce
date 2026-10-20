@@ -35,6 +35,16 @@ def test_items_without_consent_are_rejected(tmp_path):
     assert family.rejected_no_consent == 2
     assert family.uploads[0].notes.notes == "Sam's first concert."
     assert {p.name for p in family.people} == {"Sam", "Lee"}
+    assert family.allow_external_models is False  # must be granted explicitly
+
+
+def test_external_model_consent_is_read_from_manifest(tmp_path):
+    (tmp_path / "team-y").mkdir()
+    (tmp_path / "team-y" / "manifest.yaml").write_text(
+        "family_id: team-y\nallow_external_models: true\n" + MANIFEST.split("\n", 2)[2]
+    )
+    [family] = load_real(tmp_path, logging.getLogger("t"))
+    assert family.allow_external_models is True
 
 
 def test_missing_real_folder_is_skipped(tmp_path):

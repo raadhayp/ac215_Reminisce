@@ -71,9 +71,10 @@ def run(
     transcript: Transcript | None,
     scene: SceneDescription | None,
     scope: models.Scope,
+    allow_external: bool = False,
 ) -> ExtractedEvent:
     """Call the extraction model (or its mock)."""
-    return models.extract_event(notes, transcript, scene, scope)
+    return models.extract_event(notes, transcript, scene, scope, allow_external)
 
 
 def normalize(text: str) -> str:

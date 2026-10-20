@@ -11,9 +11,9 @@ import models
 from reminisce_common.schemas import SceneDescription
 
 
-def run(image_path: Path, scope: models.Scope) -> SceneDescription:
+def run(image_path: Path, scope: models.Scope, allow_external: bool = False) -> SceneDescription:
     """Describe one photo."""
-    return models.describe_photo(image_path, scope)
+    return models.describe_photo(image_path, scope, allow_external)
 
 
 def scene_text(scene: SceneDescription) -> str:

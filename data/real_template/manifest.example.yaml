@@ -3,6 +3,9 @@
 # then run `dvc add data/raw/real && make data-push`. See docs/real_data_protocol.md.
 family_id: team-raadhay
 family_name: Raadhay (team pilot)
+# Separate, explicit consent to send this family's photos, voice notes and notes to
+# OpenAI for transcription/description/extraction. Default false: processed offline.
+allow_external_models: false
 focal_person: {name: Raadhay, birth_year: 2004}
 people:
   - {name: Zani, relationship: friend}

@@ -39,6 +39,7 @@ def make_family(tmp_path):
             family_id="fam-t",
             name="T",
             source="synthetic",
+            allow_external_models=True,
             people=[
                 CollectedPerson(
                     name="May Lee", relationship="self", birth_year=1950, is_focal=True

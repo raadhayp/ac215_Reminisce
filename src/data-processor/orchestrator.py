@@ -63,6 +63,16 @@ def _set_status(
     )
 
 
+def _allows_external_models(conn: psycopg.Connection, family_id: str) -> bool:
+    """Has this family consented to external model APIs? (No row or no consent -> False.)"""
+    row = db.fetch_one(
+        conn,
+        "SELECT allow_external_models FROM families WHERE id = %(family_id)s",
+        family_id=family_id,
+    )
+    return bool(row and row["allow_external_models"])
+
+
 def _scope(source: str) -> str:
     """Committed synthetic data uses the git cache; everything else the private real cache."""
     return "synthetic" if source == "synthetic" else "real"
@@ -277,6 +287,7 @@ def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger)
     family_id, item_id, run_id = item["family_id"], str(item["id"]), item["pipeline_run_id"]
     run_id = str(run_id) if run_id else None
     scope = _scope(item["source"])
+    allow_external = _allows_external_models(conn, family_id)
     notes = FamilyNotes.model_validate(item["family_notes"])
     children = db.fetch_all(
         conn,
@@ -289,6 +300,14 @@ def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger)
         [item] if item["kind"] == "audio" else [c for c in children if c["kind"] == "audio"]
     )
     ctx = {"run_id": run_id, "item_id": item_id}
+    if not settings.mock_models and not allow_external:
+        log(
+            logger,
+            "family has not consented to external models: using recorded or stub "
+            "outputs instead of API calls",
+            step="consent",
+            **ctx,
+        )
 
     # 1. audio -> transcript + voice features
     transcript: Transcript | None = None
@@ -297,7 +316,7 @@ def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger)
             log_step(logger, "transcribe", model=settings.transcribe_model, **ctx),
             local_path(audio["uri"]) as path,
         ):
-            transcript, features = transcribe.run(path, scope)
+            transcript, features = transcribe.run(path, scope, allow_external)
         db.execute(
             conn,
             """INSERT INTO transcripts (media_item_id, model, text, raw_json, duration_s,
@@ -323,7 +342,7 @@ def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger)
             log_step(logger, "describe", model=settings.vlm_model, **ctx),
             local_path(item["uri"]) as path,
         ):
-            scene = describe.run(path, scope)
+            scene = describe.run(path, scope, allow_external)
         db.execute(
             conn,
             """INSERT INTO scene_descriptions (media_item_id, model, setting, activities, objects,
@@ -341,7 +360,7 @@ def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger)
 
     # 3. extraction + provenance
     with log_step(logger, "extract", model=settings.extraction_model, **ctx):
-        extracted = extract.run(notes, transcript, scene, scope)
+        extracted = extract.run(notes, transcript, scene, scope, allow_external)
         facts = extract.assign_provenance(extracted, notes, transcript, scene)
 
     # 4. entity resolution (uploader + every person fact)

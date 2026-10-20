@@ -71,6 +71,15 @@ every item the collector registered.
   `conflict_group`. Both are shown; nothing is resolved automatically.
 - The baseline hint ladder uses only verified facts that are not in a conflict.
 
+## Consent for external model APIs
+
+`families.allow_external_models` records whether a family agreed to have its photos, voice
+notes and notes sent to OpenAI. It comes from the real-data manifest (default `false`) and is
+`true` for synthetic families. `models.offline()` treats a non-consenting family exactly like
+mock mode (recorded output if any, else a stub), so `MOCK_MODELS=false` alone can never send
+their data out. The functions default to `allow_external=False`, so a new caller that forgets
+the flag stays offline. Tests check that no API client is created without consent.
+
 ## Retrieval
 
 `POST /retrieve {family_id, query, k}` embeds the query with the same model as the chunks and

@@ -2,6 +2,7 @@
 
 import json
 
+import pytest
 from conftest import FIXTURES
 
 import models
@@ -40,3 +41,23 @@ def test_mock_transcript_replays_script_with_pauses(settings, tmp_path):
     other = tmp_path / "other.mp3"
     other.write_bytes(b"x")
     assert "voice note" in models.transcribe(other, "real").text
+
+
+def test_no_api_call_without_family_consent(settings, monkeypatch, tmp_path):
+    """Even with MOCK_MODELS=false, a family without consent never reaches the API."""
+    monkeypatch.setattr(settings, "mock_models", False)
+
+    def no_client():
+        raise AssertionError("external API must not be called")
+
+    monkeypatch.setattr(models, "_client", no_client)
+    audio = tmp_path / "note.mp3"
+    audio.write_bytes(b"x")
+    photo = tmp_path / "p.jpg"
+    photo.write_bytes(b"y")
+    assert models.offline(allow_external=False) is True
+    assert models.offline(allow_external=True) is False
+    assert "voice note" in models.transcribe(audio, "real", allow_external=False).text
+    assert models.describe_photo(photo, "real", allow_external=False).setting == "a family photo"
+    with pytest.raises(AssertionError, match="must not be called"):
+        models.describe_photo(photo, "real", allow_external=True)
