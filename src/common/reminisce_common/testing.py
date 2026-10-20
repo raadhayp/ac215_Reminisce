@@ -1,7 +1,7 @@
 """Test helpers shared by every service's test suite.
 
-- `apply_test_env()` fills in safe defaults for any setting the shell has not set
-  (mock models, local storage, a `reminisce_test` database on the compose Postgres port).
+- `apply_test_env()` fills in any setting the shell has not set: defaults from .env.example,
+  with mock models, local storage and a `reminisce_test` database on the compose host port.
 - `reset_test_database()` recreates the schema from db/init.sql in the test database.
   It refuses to touch any database whose name does not end in `_test`.
 """
@@ -11,27 +11,9 @@ from pathlib import Path
 
 import psycopg
 import pytest
+from psycopg import sql
 
 from reminisce_common.config import Settings
-
-TEST_DEFAULTS = {
-    "POSTGRES_USER": "reminisce",
-    "POSTGRES_PASSWORD": "reminisce_local_dev",
-    "POSTGRES_DB": "reminisce_test",
-    "POSTGRES_HOST": "localhost",
-    "POSTGRES_PORT": "5433",
-    "MOCK_MODELS": "true",
-    "OPENAI_API_KEY": "",
-    "TRANSCRIBE_MODEL": "whisper-1",
-    "VLM_MODEL": "gpt-5-mini-2025-08-07",
-    "EXTRACTION_MODEL": "gpt-5-mini-2025-08-07",
-    "EMBEDDING_MODEL": "BAAI/bge-small-en-v1.5",
-    "EVENT_MATCH_THRESHOLD": "0.94",
-    "CHUNK_STRATEGY_VERSION": "event-v1",
-    "BASELINE_SEED": "42",
-    "STORAGE_BACKEND": "local",
-    "GIT_COMMIT": "test",
-}
 
 
 def repo_root() -> Path:
@@ -43,18 +25,36 @@ def repo_root() -> Path:
     raise FileNotFoundError("Could not locate db/init.sql above the current directory")
 
 
+def env_example() -> dict[str, str]:
+    """KEY=VALUE pairs from .env.example, the one place default settings are written down."""
+    values = {}
+    for line in (repo_root() / ".env.example").read_text().splitlines():
+        key, sep, value = line.partition("=")
+        if sep and not line.lstrip().startswith("#"):
+            values[key.strip()] = value.strip()
+    return values
+
+
 def apply_test_env(tmp_dir: Path) -> None:
-    """Set test defaults for unset variables; data paths point at the real repo data."""
-    root = repo_root()
-    paths = {
-        "SYNTHETIC_DIR": str(root / "data" / "synthetic"),
+    """Set test values for unset variables; data paths point at the real repo data."""
+    defaults = env_example()
+    overrides = {
+        "POSTGRES_DB": "reminisce_test",
+        "POSTGRES_HOST": "localhost",
+        "POSTGRES_PORT": defaults["POSTGRES_HOST_PORT"],
+        "MOCK_MODELS": "true",
+        "OPENAI_API_KEY": "",
+        "STORAGE_BACKEND": "local",
+        "PROCESSOR_URL": "",
+        "GIT_COMMIT": "test",
+        "SYNTHETIC_DIR": str(repo_root() / "data" / "synthetic"),
         "REAL_DIR": str(tmp_dir / "real"),
         "REAL_DVC_FILE": str(tmp_dir / "real.dvc"),
         "CACHE_DIR": str(tmp_dir / "cache"),
         "UPLOAD_DIR": str(tmp_dir / "uploads"),
         "LOG_DIR": str(tmp_dir / "logs"),
     }
-    for key, value in {**TEST_DEFAULTS, **paths}.items():
+    for key, value in {**defaults, **overrides}.items():
         if not os.environ.get(key):
             os.environ[key] = value
 
@@ -96,7 +96,7 @@ def reset_test_database(settings: Settings) -> None:
             "SELECT 1 FROM pg_database WHERE datname = %s", (settings.postgres_db,)
         ).fetchone()
         if not exists:
-            conn.execute(f'CREATE DATABASE "{settings.postgres_db}"')
+            conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(settings.postgres_db)))
     schema = (repo_root() / "db" / "init.sql").read_text()
     with psycopg.connect(settings.conninfo(), autocommit=True) as conn:
         conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
