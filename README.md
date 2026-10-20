@@ -120,7 +120,7 @@ src/frontend/                React + Vite + nginx
 src/{model-training,model-deploy,ml-workflow,deployment}/   placeholders for M3–M5
 data/                        synthetic, ground_truth, cache, real_template (real data via DVC)
 scripts/                     media generator, retrieval demo, sample export
-docs/                        architecture, data versioning, evaluation plan, walkthrough, evidence
+docs/                        architecture, data versioning, evaluation plan, evidence
 ```
 
 ---
