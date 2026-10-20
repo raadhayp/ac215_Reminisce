@@ -1,4 +1,5 @@
-# data-collector: one-shot job. Build context is ./src so the shared package is available.
+# data-collector: one-shot job that validates and registers family data.
+# Build context is ./src so the shared package (src/common) can be installed.
 FROM python:3.12-slim-bookworm
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.4 /uv /uvx /bin/
