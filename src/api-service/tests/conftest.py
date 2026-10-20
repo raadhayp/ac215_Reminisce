@@ -88,7 +88,7 @@ def _event(conn, family_id, title, place, date, people, facts, tmp_path):
         conn,
         """INSERT INTO memory_chunks (event_id, family_id, chunk_text, embedding, embedding_model,
                                       chunk_strategy_version)
-           VALUES (%(e)s, %(family_id)s, %(t)s, %(v)s, 'test-model', 'event-v1')""",
+           VALUES (%(e)s, %(family_id)s, %(t)s, %(v)s, 'test-model', 'event-v2')""",
         family_id=family_id,
         e=event["id"],
         t=text,

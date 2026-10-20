@@ -206,7 +206,7 @@ def rebuild_chunk(
         text=text,
         vec=Vector(vector),
         model=settings.embedding_model,
-        version=settings.chunk_strategy_version,
+        version=chunk.CHUNK_STRATEGY_VERSION,
         run=run_id,
     )
     return text

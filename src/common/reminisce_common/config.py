@@ -32,7 +32,6 @@ class Settings(BaseSettings):
     embedding_model: str
 
     event_match_threshold: float = 0.94
-    chunk_strategy_version: str
     baseline_seed: int = 42
 
     # Paths (inside the container, or on the host for tests)

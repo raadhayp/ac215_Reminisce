@@ -18,6 +18,8 @@ from datetime import date
 
 from steps.extract import year_of
 
+# Stored with every chunk; bump it whenever the template below changes.
+CHUNK_STRATEGY_VERSION = "event-v2"
 FIELD_ORDER = {"date": 0, "place": 1, "person": 2, "detail": 3}
 
 

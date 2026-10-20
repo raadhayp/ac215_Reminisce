@@ -94,7 +94,7 @@ ORDER BY mc.embedding <=> $query
 LIMIT $k;
 ```
 
-One event = one chunk, built from a fixed template (`CHUNK_STRATEGY_VERSION=event-v2`): title,
+One event = one chunk, built from a fixed template (version `event-v2`, `steps/chunk.py`): title,
 verified facts, the summary labelled `Summary (model-written, unverified):`, place, life
 period, people, then each scene description labelled `Scene (unverified):`.
 
