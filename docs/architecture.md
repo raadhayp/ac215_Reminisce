@@ -94,8 +94,9 @@ ORDER BY mc.embedding <=> $query
 LIMIT $k;
 ```
 
-One event = one chunk, built from a fixed template: title, verified facts, summary, place,
-life period, people, then each scene description labelled `Scene (unverified):`.
+One event = one chunk, built from a fixed template (`CHUNK_STRATEGY_VERSION=event-v2`): title,
+verified facts, the summary labelled `Summary (model-written, unverified):`, place, life
+period, people, then each scene description labelled `Scene (unverified):`.
 
 The life period comes from the focal person's age at the event (`steps/chunk.py`): under 18
 is childhood, under 35 young adult, otherwise midlife, except that midlife events from the

@@ -6,7 +6,7 @@ across chunks and mix the end of one memory with the start of another.
 
 The chunk text uses a fixed template so the same event always produces the same text:
 
-    Title, Verified facts, Summary, Place, Life period, People,
+    Title, Verified facts, Summary (model-written, unverified), Place, Life period, People,
     then every scene description labelled "Scene (unverified):"
 
 Re-chunking happens whenever an event changes (a new upload is linked to it).
@@ -96,7 +96,7 @@ def build_chunk_text(chunk: ChunkInput) -> str:
     else:
         lines.append("- none yet")
     lines += [
-        f"Summary: {chunk.summary}",
+        f"Summary (model-written, unverified): {chunk.summary}",
         f"Place: {chunk.place or 'unknown'}",
         f"Life period: {chunk.life_period.replace('_', ' ')}",
         f"People: {', '.join(sorted(set(chunk.people))) or 'unknown'}",
