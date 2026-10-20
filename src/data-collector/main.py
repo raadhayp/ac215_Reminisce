@@ -1,0 +1,89 @@
+"""data-collector: a one-shot job that runs before the processor.
+
+1. Load synthetic families (git) and real families (DVC), if any.
+2. Validate everything; real items without `consent: true` are rejected.
+3. Upsert families and family-supplied people.
+4. Register every photo / voice note as a `pending` media item (idempotent on sha256).
+5. Compute the data version ID and record a pipeline_runs row. Exit 0.
+
+Any validation problem stops the job with exit code 1 and the full list of problems,
+which also stops `docker compose` from starting the processor.
+"""
+
+import json
+import logging
+import sys
+
+from loaders import load_real, load_synthetic
+from register import register_family
+from reminisce_common import db
+from reminisce_common.config import get_settings
+from reminisce_common.logging import log, log_step, setup_logging
+from validate import DataValidationError, validate_all
+from versioning import data_version_id
+
+SERVICE = "data-collector"
+
+
+def run() -> int:
+    """Run the whole collection job; returns the process exit code."""
+    settings = get_settings()
+    logger = setup_logging(SERVICE, settings.log_dir, settings.log_level)
+
+    with log_step(logger, "load"):
+        families = load_synthetic(settings.synthetic_dir) + load_real(settings.real_dir, logger)
+    try:
+        with log_step(logger, "validate"):
+            validate_all(families)
+    except DataValidationError as exc:
+        log(logger, f"validation failed:\n{exc}", logging.ERROR, step="validate")
+        print(f"\nData validation failed:\n{exc}\n", file=sys.stderr)
+        return 1
+
+    version = data_version_id(settings.synthetic_dir, settings.real_dvc_file)
+    with db.connect(settings) as conn:
+        run_row = db.execute_global(
+            conn,
+            """INSERT INTO pipeline_runs (data_version, git_commit, models)
+               VALUES (%(version)s, %(commit)s, %(models)s::jsonb) RETURNING id""",
+            version=version,
+            commit=settings.git_commit,
+            models=json.dumps(settings.model_versions()),
+        )
+        run_id = str(run_row["id"])
+        totals = {
+            "families": 0,
+            "photos": 0,
+            "audio": 0,
+            "new_items": 0,
+            "rejected_no_consent": 0,
+            "real_families": 0,
+        }
+        for family in families:
+            with log_step(logger, "register_family", run_id=run_id, family_id=family.family_id):
+                counts = register_family(conn, family, run_id)
+            totals["families"] += 1
+            totals["real_families"] += int(family.source == "real")
+            totals["rejected_no_consent"] += family.rejected_no_consent
+            for key, value in counts.items():
+                totals[key] += value
+        db.execute_global(
+            conn,
+            """UPDATE pipeline_runs SET counts = %(counts)s::jsonb, status = 'succeeded',
+                      finished_at = now()
+               WHERE id = %(id)s""",
+            counts=json.dumps(totals),
+            id=run_id,
+        )
+    log(
+        logger,
+        f"collected {totals} with data version {version}",
+        run_id=run_id,
+        step="done",
+        data_version=version,
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(run())

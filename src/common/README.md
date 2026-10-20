@@ -1,0 +1,22 @@
+# reminisce-common
+
+Shared Python package used by `data-collector`, `data-processor` and `api-service`
+(as a uv path dependency, so every service builds against the same code).
+
+| Module | What it does |
+|---|---|
+| `config.py` | Every setting from environment variables (pydantic-settings). |
+| `db.py` | psycopg 3 helpers. Family-scoped helpers require `family_id` and reject SQL without `%(family_id)s`. |
+| `logging.py` | JSON logs to stdout and `logs/<service>.jsonl`; `log_step` times pipeline steps. |
+| `embeddings.py` | `embed(texts)` with fastembed `BAAI/bge-small-en-v1.5` (384-dim, ONNX). |
+| `schemas.py` | Pydantic models: family input, model outputs, API contracts. |
+| `storage.py` | `save()` / `open()` for `local` and `gcs` backends (`STORAGE_BACKEND`). |
+| `testing.py` | Test env defaults and a reset helper for the `*_test` database. |
+
+Extras: `[embeddings]` (fastembed) and `[gcs]` (google-cloud-storage), so the collector
+image stays small.
+
+```bash
+uv sync --all-extras
+uv run pytest          # integration tests need `docker compose up -d postgres`
+```

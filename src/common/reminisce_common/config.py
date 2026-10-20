@@ -1,0 +1,81 @@
+"""Settings for every service, read from environment variables.
+
+Nothing here has a default that points at a real host, port, bucket or model. In Docker
+the values come from .env.example/.env via docker-compose; on Cloud Run (Milestone 3)
+they come from the service's environment configuration. Fields without a default must
+be set, so a missing variable fails fast at startup with a clear pydantic error.
+"""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """All configuration, one field per environment variable (case-insensitive)."""
+
+    model_config = SettingsConfigDict(extra="ignore")
+
+    # Postgres
+    postgres_user: str
+    postgres_password: str
+    postgres_db: str
+    postgres_host: str
+    postgres_port: int
+
+    # Models
+    mock_models: bool = True
+    openai_api_key: str = ""
+    transcribe_model: str
+    vlm_model: str
+    extraction_model: str
+    embedding_model: str
+
+    # Pipeline behaviour
+    event_match_threshold: float = 0.85
+    chunk_strategy_version: str
+    baseline_seed: int = 42
+
+    # Paths (inside the container, or on the host for tests)
+    synthetic_dir: Path
+    real_dir: Path
+    real_dvc_file: Path
+    cache_dir: Path
+    upload_dir: Path
+    log_dir: Path
+    log_level: str = "INFO"
+
+    # Storage
+    storage_backend: Literal["local", "gcs"] = "local"
+    gcs_bucket: str = ""
+
+    # Service-to-service
+    processor_url: str = ""
+
+    # Provenance
+    git_commit: str = "unknown"
+
+    def conninfo(self) -> str:
+        """psycopg connection string built from the POSTGRES_* variables."""
+        return (
+            f"host={self.postgres_host} port={self.postgres_port} dbname={self.postgres_db} "
+            f"user={self.postgres_user} password={self.postgres_password}"
+        )
+
+    def model_versions(self) -> dict[str, str]:
+        """The model IDs this run uses, recorded in pipeline_runs.models."""
+        return {
+            "transcribe": self.transcribe_model,
+            "vlm": self.vlm_model,
+            "extraction": self.extraction_model,
+            "embedding": self.embedding_model,
+            "mock_models": str(self.mock_models).lower(),
+        }
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Read the environment once per process and reuse the result."""
+    return Settings()

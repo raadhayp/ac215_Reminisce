@@ -1,0 +1,22 @@
+# data-collector: one-shot job. Build context is ./src so the shared package is available.
+FROM python:3.12-slim-bookworm
+
+COPY --from=ghcr.io/astral-sh/uv:0.13.4 /uv /uvx /bin/
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
+    PATH="/opt/venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1
+
+COPY common /app/common
+WORKDIR /app/data-collector
+COPY data-collector/pyproject.toml data-collector/uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+
+COPY data-collector/*.py ./
+
+RUN useradd --create-home --uid 1000 app
+USER app
+
+CMD ["python", "main.py"]

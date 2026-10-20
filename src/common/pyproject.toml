@@ -1,0 +1,32 @@
+[project]
+name = "reminisce-common"
+version = "0.2.0"
+description = "Shared config, database, logging, embeddings, schemas and storage for Reminisce services"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pydantic>=2.14,<3",
+    "pydantic-settings>=2.16,<3",
+    "psycopg[binary]>=3.3,<4",
+    "psycopg-pool>=3.3,<4",
+    "pgvector>=0.5,<0.6",
+]
+
+[project.optional-dependencies]
+embeddings = ["fastembed>=0.9,<0.10"]
+gcs = ["google-cloud-storage>=3.17,<4"]
+
+[dependency-groups]
+dev = ["pytest>=9.1", "pytest-cov>=7.1"]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["reminisce_common"]
+
+[tool.pytest.ini_options]
+addopts = "--cov=reminisce_common --cov-report=term-missing --cov-report=xml"
+testpaths = ["tests"]
+markers = ["integration: needs a running Postgres (skipped if unreachable)"]

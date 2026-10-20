@@ -2,6 +2,8 @@
 target-version = "py312"
 line-length = 100
 extend-exclude = ["src/frontend"]
+# Each service's own modules count as first-party for import sorting.
+src = ["src/common", "src/data-collector", "src/data-processor", "src/api-service", "scripts"]
 
 [lint]
 select = ["E", "F", "W", "I", "B", "UP", "S"]
@@ -10,6 +12,3 @@ ignore = ["S101"]  # assert is fine in tests
 [lint.per-file-ignores]
 "**/tests/**" = ["S"]
 "scripts/**" = ["S311"]
-
-[lint.isort]
-known-first-party = ["reminisce_common"]
