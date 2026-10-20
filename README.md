@@ -257,7 +257,7 @@ Any memory can be traced back to the data version and model versions that produc
 
 | Requirement | Where |
 |---|---|
-| Python containers, each with uv `pyproject.toml` + `uv.lock` | `src/*/Dockerfile`, `src/*/pyproject.toml`, `src/*/uv.lock` |
+| Python containers, each with uv `pyproject.toml` + `uv.lock` | `src/{data-collector,data-processor,api-service}/` (`Dockerfile`, `pyproject.toml`, `uv.lock`) |
 | One-command pipeline | `make run` (`docker-compose.yml`) |
 | Data versioning | DVC (`data/raw/real.dvc`, `data/cache/real.dvc`), [`docs/data_versioning.md`](docs/data_versioning.md) |
 | RAG: collection → chunking → embedding → vector DB | collector → processor `steps/` → `memory_chunks` (pgvector) |
