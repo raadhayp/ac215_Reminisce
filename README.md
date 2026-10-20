@@ -155,9 +155,9 @@ Example from the app, Okafor family, query "the day she became an American citiz
 
 | Rank | Memory | Score |
 |---|---|---|
-| 1 | Mom becomes a citizen | 0.764 |
-| 2 | First Time Mom Held Zuri | 0.614 |
-| 3 | Grace's nursing graduation | 0.606 |
+| 1 | Mom becomes a citizen | 0.761 |
+| 2 | First Time Mom Held Zuri | 0.616 |
+| 3 | Grace's nursing graduation | 0.600 |
 
 Full input → output for every family: [`docs/examples/retrieval_example.json`](docs/examples/retrieval_example.json).
 
@@ -233,7 +233,7 @@ Any memory can be traced back to the data version and model versions that produc
 | Env-var configuration | No hosts, ports, buckets or model names in code, so the same images run anywhere. |
 | Per-family consent for model APIs | `allow_external_models` comes from each family's manifest and defaults to false. The processor calls OpenAI only for families that opted in; others are processed from their notes alone. In the pilot, only Zani's photos were sent to OpenAI. |
 | Family isolation in code | DB helpers reject family-scoped SQL without a `family_id` parameter, API routes 404 on another family's resources, and tests check that retrieval never crosses families. |
-| Event-match threshold 0.94, measured | Our templated chunks make unrelated memories in one family score up to 0.92, so the planned 0.85 would have merged separate events (on real data, two memories a day apart score 0.863). The true duplicate scores 0.967. Configurable; details in `docs/architecture.md`. |
+| Event-match threshold 0.94, measured | Our templated chunks make unrelated memories in one family score up to 0.92, so the planned 0.85 would have merged separate events (on real data, two memories a day apart score 0.858). The true duplicate scores 0.966. Configurable; details in `docs/architecture.md`. |
 
 ---
 

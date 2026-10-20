@@ -108,13 +108,13 @@ Example output: `docs/examples/retrieval_example.json`.
 
 Linking requires shared people, compatible dates (years within 2) **and** cosine similarity
 of the draft chunk to an existing event's chunk at or above `EVENT_MATCH_THRESHOLD`. We
-measured the best-match similarity of every upload during full runs:
+measured the best-match similarity of every upload during full runs (chunk template `event-v2`):
 
 | Run | True duplicate (citizenship, two relatives) | Highest similarity between *different* events |
 |---|---|---|
-| Mock (deterministic stubs) | 0.974 | 0.923 |
-| Real models (whisper-1, gpt-5-mini) | 0.967 | 0.909 |
-| Real team data (11 memories, mock mode) | — (no duplicate uploads) | 0.878 |
+| Mock (deterministic stubs) | 0.974 | 0.921 |
+| Real models (whisper-1, gpt-5-mini) | 0.966 | 0.914 |
+| Real team data (11 memories, mock mode) | — (no duplicate uploads) | 0.876 |
 
 The fixed chunk template ("Title: … Verified facts: …") makes every pair of chunks look
 alike, so the originally planned 0.85 would not separate anything on its own; only the
@@ -124,8 +124,8 @@ the two groups in both runs.
 The real team data confirmed why this matters. The focal person is listed in every real
 memory, so the shared-people rule always passes, and three of Raadhay's memories fall in
 the same few months, so the date rule passes too. Two of them, a last hangout with
-friends and college move-in **one day later**, score 0.863: at 0.85 they would have been
-wrongly merged into one memory. At 0.94 the nearest real pair (0.878) is well below. (In
+friends and college move-in **one day later**, score 0.858: at 0.85 they would have been
+wrongly merged into one memory. At 0.94 the nearest real pair (0.876) is well below. (In
 mock mode the real chunks share a placeholder scene line, which inflates these numbers
 slightly.) This is a small sample (one true duplicate), so the threshold
 is configurable and should be re-checked as more real data arrives (M3).

@@ -123,7 +123,7 @@ about their own life.
 **How does the processor decide two uploads are the same event?**
 Same family, at least one shared person, compatible dates (years within 2) and cosine
 similarity ≥ 0.94 between the new upload's draft chunk and the event's chunk. We measured the
-threshold: true duplicates scored 0.967–0.974, different events at most 0.923.
+threshold: true duplicates scored 0.966–0.974, different events at most 0.921.
 
 **How are "Grandpa Joe" and "Joseph" the same person?**
 `steps/resolve.py`: drop honorifics ("Grandpa"), then try the full name, the first name, then a
