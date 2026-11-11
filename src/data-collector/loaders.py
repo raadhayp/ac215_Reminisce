@@ -84,7 +84,7 @@ def load_real(real_dir: Path, logger: logging.Logger) -> list[CollectedFamily]:
                 rejected += 1
                 log(
                     logger,
-                    f"rejected item {i} ({item.media_file}): consent is not true",
+                    f"rejected item {i}: consent is not true",
                     logging.WARNING,
                     step="consent",
                     family_id=raw.family_id,

@@ -105,14 +105,12 @@ def resolve_mentions(
                 )
                 log(
                     logger,
-                    f"merged mention {mention!r} into {person.canonical_name!r} ({result.rule})",
+                    f"merged a name variant into person {result.person_id} ({result.rule})",
                     item_id=item_id,
                     step="resolve",
                 )
         elif result.rule == "kinship_only":
-            log(
-                logger, f"skipped kinship-only mention {mention!r}", item_id=item_id, step="resolve"
-            )
+            log(logger, "skipped a kinship-only mention", item_id=item_id, step="resolve")
         else:
             row = db.execute(
                 conn,
@@ -128,7 +126,7 @@ def resolve_mentions(
             people = _family_people(conn, family_id)
             log(
                 logger,
-                f"created unconfirmed person {mention!r} ({result.rule})",
+                f"created unconfirmed person {row['id']} ({result.rule})",
                 item_id=item_id,
                 step="resolve",
             )
@@ -436,7 +434,7 @@ def _merge_into_event(
         )
         log(
             logger,
-            f"conflict on {old.field}: {old.value!r} vs {facts[i].value!r}",
+            f"conflict on {old.field}: fact {old.id} vs new fact {id_of[i]} (group {group})",
             logging.WARNING,
             step="conflict",
             **ctx,

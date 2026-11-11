@@ -5,6 +5,7 @@ then the processor runs on them with mock models.
 """
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -218,6 +219,16 @@ def test_alias_merge_and_unconfirmed_person(test_db, pool, logger):
     assert "Grandpa Joe" in joseph["aliases"]
     assert vito is not None and vito["needs_confirmation"] is True
     assert people_count["n"] == len(family["people"]) + 1  # only Nonno Vito was added
+    # Logs carry ids, never the names families wrote. (The logger is set up once per process,
+    # so read its file and keep this test's items.)
+    log_file = next(h.baseFilename for h in logger.handlers if hasattr(h, "baseFilename"))
+    lines = [
+        line for line in Path(log_file).read_text().splitlines() if any(i in line for i in items)
+    ]
+    log_text = "\n".join(lines)
+    assert "merged a name variant" in log_text and "created unconfirmed person" in log_text
+    for name in ("Grandpa Joe", "Joseph", "Vito"):
+        assert name not in log_text
 
 
 def test_bad_item_fails_without_stopping_batch(test_db, pool, logger):

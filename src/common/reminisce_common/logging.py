@@ -3,6 +3,9 @@
 Every line has the same fields — ts, level, service, run_id, item_id, step, duration_ms,
 model, msg — so a log line can be traced back to a pipeline run and a media item.
 stdout matters for Cloud Run (Milestone 3): Cloud Logging ingests JSON lines automatically.
+
+Privacy rule: log ids (person, fact, media item), never names, notes or fact values. Logs are
+copied to places (Cloud Logging, CI artifacts) that the memory graph's access rules don't cover.
 """
 
 import json
