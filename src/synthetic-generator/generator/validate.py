@@ -14,6 +14,17 @@ from generator.specs import Labels, Plan, TruthPlan, WriteLog
 from reminisce_common.family_data import SyntheticFamily
 
 
+def run_models(write_log: WriteLog, media_log: dict, embedding_model: str) -> dict:
+    """The models that actually produced this dataset, read from its logs."""
+    media = media_log.get("models") or {}
+    return {
+        "writer": write_log.model if write_log.writer == "llm" else "template (mock)",
+        "image": media.get("image", "not recorded"),
+        "tts": media.get("tts", "not recorded"),
+        "embedding": embedding_model,
+    }
+
+
 def load_json(path: Path) -> dict:
     return json.loads(path.read_text())
 
@@ -24,9 +35,14 @@ def validate_dataset(
     config: GeneratorConfig,
     config_hash: str,
     embed: checks.Embedder,
-    models: dict,
+    embedding_model: str,
 ) -> dict:
-    """Run the checks, write report.json and report.md into `out`, and return the report."""
+    """Run the checks, write report.json and report.md into `out`, and return the report.
+
+    The models in the report come from the dataset's own logs (write_log.json, media_log.json),
+    not from the current settings: validating a real dataset later in mock mode must not
+    relabel it. Only the embedding model is the current one, because validation uses it.
+    """
     plan = Plan.model_validate(load_json(out / "specs.json"))
     labels_all = Labels.model_validate(load_json(out / "labels.json"))
     truth = TruthPlan.model_validate(load_json(truth_out / "truth_specs.json"))
@@ -92,7 +108,7 @@ def validate_dataset(
         "seed": config.seed,
         "config_hash": config_hash,
         "reference_year": config.reference_year,
-        "models": models,
+        "models": run_models(write_log, media_log, embedding_model),
         "writer": write_log.writer,
         "prompt_version": write_log.prompt_version,
         "counts": {

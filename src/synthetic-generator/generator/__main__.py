@@ -36,22 +36,6 @@ def _embedder(settings: GeneratorSettings):
     return lambda texts: embed(texts, model_name=settings.embedding_model)
 
 
-def _models(settings: GeneratorSettings) -> dict:
-    """Model IDs recorded in the report."""
-    if settings.mock_models:
-        return {
-            "writer": "template (mock)",
-            "media": "placeholder (mock)",
-            "embedding": settings.embedding_model,
-        }
-    return {
-        "writer": settings.writer_model(),
-        "image": settings.image_gen_model,
-        "tts": settings.tts_model,
-        "embedding": settings.embedding_model,
-    }
-
-
 def cmd_plan(args, config, settings) -> int:
     """Write specs.json and labels.json to --out, truth_specs.json to --truth-out."""
     plan, truth, labels = build_plan(config, config_hash(args.config))
@@ -104,7 +88,15 @@ def cmd_media(args, config, settings) -> int:
         log_path = args.out / "media_log.json"
         total = json.loads(log_path.read_text()) if log_path.exists() else {}
         for key, value in counts.items():
-            total[key] = value if key == "failed" else round(total.get(key, 0) + value, 4)
+            if key == "models":
+                # The models of the latest run that made files; a run that only found
+                # everything in place keeps the earlier record.
+                if counts["photos"] or counts["voice_notes"]:
+                    total[key] = value
+            elif key == "failed":
+                total[key] = value
+            else:
+                total[key] = round(total.get(key, 0) + value, 4)
         log_path.write_text(json.dumps(total, indent=2) + "\n")
     print(f"media: {counts}")
     if counts["failed"]:
@@ -129,7 +121,7 @@ def cmd_validate(args, config, settings) -> int:
         config,
         config_hash(args.config),
         _embedder(settings),
-        _models(settings),
+        settings.embedding_model,
     )
     failed = [n for n, c in report["checks"].items() if c["status"] == "fail"]
     print(

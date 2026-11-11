@@ -117,3 +117,39 @@ def test_media_skips_existing_seed_files(tmp_path):
     before = files(tmp_path)
     assert main(["media", "--out", str(tmp_path)]) == 0
     assert files(tmp_path) == before
+
+
+def test_report_models_come_from_the_run_logs_not_current_settings(dataset_copy):
+    """A real dataset re-validated in mock mode keeps its real models in the report."""
+    out, truth = dataset_copy
+    write_log = json.loads((out / "write_log.json").read_text())
+    write_log.update(writer="llm", model="gpt-writer-x")
+    (out / "write_log.json").write_text(json.dumps(write_log))
+    media_log = json.loads((out / "media_log.json").read_text())
+    media_log["models"] = {"image": "image-model-y", "tts": "tts-model-z"}
+    (out / "media_log.json").write_text(json.dumps(media_log))
+
+    args = [
+        "validate",
+        "--config",
+        str(CONFIGS / "ci.yaml"),
+        "--out",
+        str(out),
+        "--truth-out",
+        str(truth),
+    ]
+    assert main(args) == 0  # conftest runs everything with MOCK_MODELS=true
+    models = json.loads((out / "report.json").read_text())["models"]
+    assert models["writer"] == "gpt-writer-x"
+    assert models["image"] == "image-model-y" and models["tts"] == "tts-model-z"
+    assert "gpt-writer-x" in (out / "report.md").read_text()
+    assert "mock" not in models["writer"]
+
+
+def test_media_log_records_the_models_of_the_run_that_made_files(ci_dataset):
+    out, _ = ci_dataset
+    media_log = json.loads((out / "media_log.json").read_text())
+    assert media_log["models"] == {"image": "placeholder (mock)", "tts": "placeholder (mock)"}
+    report = json.loads((out / "report.json").read_text())
+    assert report["models"]["writer"] == "template (mock)"
+    assert report["models"]["image"] == "placeholder (mock)"

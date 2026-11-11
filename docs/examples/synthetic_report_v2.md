@@ -2,7 +2,7 @@
 
 Seed 20261111, config `c7c604b6b91a`, reference year 2026, writer `llm` (writer-v1).
 
-Models: writer `template (mock)`, media `placeholder (mock)`, embedding `BAAI/bge-small-en-v1.5`.
+Models: writer `gpt-5-mini-2025-08-07`, image `gpt-image-2-2026-04-21`, tts `gpt-4o-mini-tts-2025-12-15`, embedding `BAAI/bge-small-en-v1.5`.
 
 | Families planned | Written | Dropped | Memories | Uploads | Voice notes | People |
 |---|---|---|---|---|---|---|

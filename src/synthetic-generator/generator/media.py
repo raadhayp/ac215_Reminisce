@@ -164,6 +164,12 @@ def make_media(
         "failed": 0,
         "estimate_usd": 0.0,
         "actual_usd": 0.0,
+        # What made this run's files, so the report never has to guess from today's settings.
+        "models": (
+            {"image": settings.image_gen_model, "tts": settings.tts_model}
+            if real
+            else {"image": "placeholder (mock)", "tts": "placeholder (mock)"}
+        ),
     }
     if real and (missing_photos or missing_voice):
         if prices is None:
