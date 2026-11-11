@@ -1,5 +1,6 @@
 # CI: lint, test every Python service against a real Postgres + pgvector (models mocked),
-# lint and build the frontend, and build every Docker image. Runs on every push and PR.
+# lint and build the frontend, build every Docker image, and ingest a generated dataset end
+# to end. Runs on every push and PR.
 name: ci
 
 on:
@@ -29,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [common, data-collector, data-processor, api-service]
+        service: [common, data-collector, data-processor, api-service, synthetic-generator]
     services:
       # Throwaway database for this job only, so no password (trust auth). The tests take
       # every other setting from .env.example and create their own `reminisce_test` database.
@@ -89,4 +90,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Build every image
-        run: docker compose build
+        run: docker compose --profile generate build
+
+  # Generate the tiny ci dataset (mock mode), ingest it next to the seed set with the real
+  # containers, and check the API serves the generated families.
+  generated-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.0  # setup-uv publishes no floating major tag
+        with:
+          version: "0.13.4"
+          enable-cache: true
+      - run: make e2e-generated
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail 200

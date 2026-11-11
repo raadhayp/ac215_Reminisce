@@ -6,7 +6,8 @@
 #
 # Settings: .env.example supplies defaults, .env (gitignored) overrides them.
 # MOCK_MODELS / OPENAI_API_KEY / GIT_COMMIT can also come from your shell.
-# data/ground_truth is deliberately not mounted into any container.
+# data/ground_truth is not mounted into any pipeline or app container. Only the optional
+# synthetic-generator (profile "generate") mounts data/ground_truth/generated, to write it.
 
 x-env-files: &env-files
   env_file:
@@ -116,6 +117,25 @@ services:
     depends_on:
       api-service:
         condition: service_healthy
+
+  # Not started by `make run`. Example:
+  #   docker compose --profile generate run --rm synthetic-generator run \
+  #     --config /configs/synthetic/ci.yaml --out /data/synthetic/generated/ci \
+  #     --truth-out /data/ground_truth/generated/ci --cache-dir /data/cache/generated/generator
+  # It is the only container that sees ground truth, and only the generated part it writes.
+  synthetic-generator:
+    <<: *python-service
+    profiles: ["generate"]
+    build:
+      context: ./src
+      dockerfile: synthetic-generator/Dockerfile
+      args:
+        EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-small-en-v1.5}
+    volumes:
+      - ./configs:/configs:ro
+      - ./data/synthetic/generated:/data/synthetic/generated
+      - ./data/ground_truth/generated:/data/ground_truth/generated
+      - ./data/cache/generated:/data/cache/generated
 
 volumes:
   pgdata:

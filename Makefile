@@ -1,7 +1,7 @@
 # Reminisce: one-command entry points. Run `make help` for the list.
 
 SHELL := /bin/bash
-SERVICES := common data-collector data-processor api-service
+SERVICES := common data-collector data-processor api-service synthetic-generator
 RUFF := uvx ruff@0.17.1
 DVC := uvx --from 'dvc[gs]==3.67.1' dvc
 GIT_COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
@@ -13,17 +13,27 @@ PG_HOST_PORT := $(call env_or,POSTGRES_HOST_PORT,5433)
 API_HOST_PORT := $(call env_or,API_PORT,8000)
 PROC_HOST_PORT := $(call env_or,PROCESSOR_PORT,8100)
 
+# Synthetic generator: CONFIG picks the dataset; its `dataset:` name picks the folders.
+CONFIG ?= configs/synthetic/v2.yaml
+DATASET = $(shell awk '/^dataset:/ {print $$2}' $(CONFIG))
+GEN := uv run --project src/synthetic-generator --frozen generator
+GEN_PATHS = --config $(CONFIG) --out data/synthetic/generated/$(DATASET) \
+  --truth-out data/ground_truth/generated/$(DATASET) --cache-dir data/cache/generated/generator
+GENERATED_DIRS := data/synthetic/generated data/ground_truth/generated data/cache/generated
+
 # Recipe prefixes: export .env into the shell; stop DVC targets cleanly without credentials.
 LOAD_ENV := set -a; [ -f .env ] && source .env; set +a
+# The generator runs on the host: defaults from .env.example, overridden by .env.
+LOAD_GEN_ENV := set -a; source .env.example; [ -f .env ] && source .env; set +a
 REQUIRE_GCS := $(LOAD_ENV); if [ -z "$$GCS_BUCKET" ] || [ ! -f "$$GOOGLE_APPLICATION_CREDENTIALS" ]; then \
   echo "skipping: set GCS_BUCKET and GOOGLE_APPLICATION_CREDENTIALS (a key file outside the repo) in .env"; \
   exit 0; fi
 
 .PHONY: help setup run down clean logs test lint lock demo export-sample warm-cache \
-        synthetic-media data-pull data-push
+        synthetic-media synth synth-validate synth-push e2e-generated data-pull data-push
 
 help:  ## Show available targets
-	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
+	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
 
 setup:  ## Create .env from .env.example, check tools, configure the DVC remote
 	@[ -f .env ] && echo ".env already exists (left unchanged)" || (cp .env.example .env && echo "created .env from .env.example")
@@ -80,8 +90,27 @@ warm-cache:  ## Re-ingest with real models (needs OPENAI_API_KEY) to record resp
 	docker compose down
 	@echo "Recorded responses are in data/cache/. 'make clean && make run' now replays them in mock mode."
 
-synthetic-media:  ## Generate synthetic photos + voice notes with OpenAI (needs OPENAI_API_KEY)
-	uv run --script scripts/generate_synthetic_media.py
+synthetic-media:  ## Missing photos + voice notes for the 3 seed families (real models need MOCK_MODELS=false)
+	@$(LOAD_GEN_ENV); $(GEN) media --out data/synthetic --config configs/synthetic/v2.yaml $(if $(YES),--yes)
+
+synth:  ## Generate a dataset: make synth CONFIG=configs/synthetic/ci.yaml [YES=1 to spend above the limit]
+	@$(LOAD_GEN_ENV); $(GEN) run $(GEN_PATHS) $(if $(YES),--yes)
+
+synth-validate:  ## Re-run every check on a generated dataset and rewrite its report
+	@$(LOAD_GEN_ENV); $(GEN) validate $(GEN_PATHS)
+
+synth-push:  ## dvc add + dvc push the generated data, then print the git commands to record it
+	@$(REQUIRE_GCS); mkdir -p $(GENERATED_DIRS) && \
+	$(DVC) add $(GENERATED_DIRS) && $(DVC) push && \
+	echo "" && echo "Now record the pointers in git:" && \
+	echo "  git add $(addsuffix .dvc,$(GENERATED_DIRS)) data/synthetic/.gitignore data/ground_truth/.gitignore data/cache/.gitignore" && \
+	echo "  git commit -m 'Add generated dataset $(DATASET)'" && \
+	echo "  git tag data-vN   # the next free data-v number"
+
+e2e-generated:  ## Generate the ci dataset, ingest it with the seed set, check the API serves it
+	$(MAKE) synth CONFIG=configs/synthetic/ci.yaml
+	SYNTHETIC_SETS=seed,generated docker compose up --build -d --wait api-service
+	API_URL=http://localhost:$(API_HOST_PORT) uv run --script scripts/check_generated_ingest.py
 
 data-pull:  ## dvc pull every DVC-tracked dataset (real + generated) from GCS; skips without credentials
 	@$(REQUIRE_GCS); $(DVC) pull
