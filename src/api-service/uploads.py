@@ -64,7 +64,11 @@ async def _read(upload: UploadFile, kind: str, limit: int) -> tuple[bytes, str]:
 
 
 def _register(conn, family_id, kind, uri, sha, notes_json, parent_id=None) -> tuple[str, str]:
-    """Insert a pending media item, or return the existing one (same family + same file)."""
+    """Insert a pending media item, or return the existing one.
+
+    Existing = same family, same file and same uploader. The same file from another family
+    member becomes a new item, so their notes are kept as their own account.
+    """
     run = queries.latest_run(conn)
     row = db.execute(
         conn,
@@ -72,7 +76,7 @@ def _register(conn, family_id, kind, uri, sha, notes_json, parent_id=None) -> tu
                                     source, status, pipeline_run_id)
            VALUES (%(family_id)s, %(kind)s, %(uri)s, %(sha)s, %(parent)s, %(notes)s,
                    'upload', 'pending', %(run)s)
-           ON CONFLICT (family_id, sha256) DO NOTHING
+           ON CONFLICT (family_id, sha256, uploader_key) DO NOTHING
            RETURNING id, status""",
         family_id=family_id,
         kind=kind,
@@ -86,9 +90,12 @@ def _register(conn, family_id, kind, uri, sha, notes_json, parent_id=None) -> tu
         row = db.fetch_one(
             conn,
             """SELECT id, status FROM media_items
-               WHERE family_id = %(family_id)s AND sha256 = %(sha)s""",
+               WHERE family_id = %(family_id)s AND sha256 = %(sha)s
+                 AND uploader_key IS NOT DISTINCT FROM
+                     uploader_key(%(notes)s::jsonb->>'uploader_name')""",
             family_id=family_id,
             sha=sha,
+            notes=notes_json,
         )
     return str(row["id"]), row["status"]
 

@@ -2,8 +2,10 @@
 
 Everything is idempotent, so running the collector twice registers nothing new:
 - families and people are upserted by (id) and (family_id, canonical_name);
-- media items are unique on (family_id, sha256); an existing item keeps its status,
-  except `failed` items, which are reset to `pending` so the processor retries them.
+- media items are unique on (family_id, sha256, uploader): the same file registered again by
+  the same uploader is the same item, while the same file from another family member is a new
+  item with that person's own notes. An existing item keeps its status, except `failed`
+  items, which are reset to `pending` so the processor retries them.
 """
 
 import json
@@ -78,7 +80,7 @@ def register_media(
                                     parent_media_id, family_notes, source, status, pipeline_run_id)
            VALUES (%(family_id)s, %(kind)s, %(uri)s, %(sha)s, %(uploader)s, %(parent)s,
                    %(notes)s, %(source)s, 'pending', %(run)s)
-           ON CONFLICT (family_id, sha256) DO NOTHING
+           ON CONFLICT (family_id, sha256, uploader_key) DO NOTHING
            RETURNING id""",
         family_id=family_id,
         kind=kind,
@@ -99,9 +101,11 @@ def register_media(
                error = CASE WHEN status = 'failed' THEN NULL ELSE error END,
                updated_at = now()
            WHERE family_id = %(family_id)s AND sha256 = %(sha)s
+             AND uploader_key IS NOT DISTINCT FROM uploader_key(%(uploader)s)
            RETURNING id""",
         family_id=family_id,
         sha=digest,
+        uploader=notes.get("uploader_name"),
     )
     return str(existing["id"]), False
 

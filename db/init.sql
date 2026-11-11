@@ -10,6 +10,12 @@
 CREATE EXTENSION IF NOT EXISTS vector;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;  -- gen_random_uuid()
 
+-- Who uploaded an item, normalized ("  Ann  Lee" and "ann lee" are one person). Used as part
+-- of media_items' key, so the same photo from two relatives is two accounts, not one.
+CREATE FUNCTION uploader_key(name text) RETURNS text
+    LANGUAGE sql IMMUTABLE PARALLEL SAFE
+    RETURN lower(regexp_replace(btrim(name), '\s+', ' ', 'g'));
+
 -- One row per data-collector run: which data version and model versions produced the graph.
 CREATE TABLE pipeline_runs (
     id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -61,6 +67,11 @@ CREATE TABLE media_items (
     parent_media_id     uuid REFERENCES media_items(id) ON DELETE CASCADE,
     -- The uploader's notes and structured fields, exactly as supplied.
     family_notes        jsonb NOT NULL DEFAULT '{}'::jsonb,
+    uploader_key        text GENERATED ALWAYS AS
+                            (uploader_key(family_notes->>'uploader_name')) STORED,
+    -- Perceptual hash of a photo (64-bit pHash, hex), set by the processor. Near-identical
+    -- images (re-saved, resized, re-scanned) have hashes a few bits apart.
+    phash               text,
     source              text NOT NULL CHECK (source IN ('synthetic', 'generated', 'real', 'upload')),
     status              text NOT NULL DEFAULT 'pending'
                         CHECK (status IN ('pending', 'processing', 'done', 'failed')),
@@ -70,7 +81,9 @@ CREATE TABLE media_items (
     -- which makes the processor's batch order deterministic.
     created_at          timestamptz NOT NULL DEFAULT clock_timestamp(),
     updated_at          timestamptz NOT NULL DEFAULT now(),
-    UNIQUE (family_id, sha256)
+    -- Re-registering the same file by the same uploader is a no-op; the same file from
+    -- another family member is a new item (their own account of the memory).
+    UNIQUE NULLS NOT DISTINCT (family_id, sha256, uploader_key)
 );
 CREATE INDEX media_items_family_idx ON media_items (family_id);
 CREATE INDEX media_items_status_idx ON media_items (status);
@@ -162,6 +175,28 @@ CREATE TABLE facts (
 );
 CREATE INDEX facts_family_idx ON facts (family_id);
 CREATE INDEX facts_event_idx ON facts (event_id);
+
+-- Pairs of events that might be the same memory but were not linked automatically: close in
+-- similarity, or the same photo with dates too far apart. Logged only; nothing acts on them
+-- yet. A family's decision (same / different / unsure) becomes labeled data for recalibrating
+-- linking, and a pair decided "different" is never logged again.
+CREATE TABLE duplicate_candidates (
+    id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    family_id   text NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+    event_a     uuid NOT NULL REFERENCES memory_events(id) ON DELETE CASCADE,
+    event_b     uuid NOT NULL REFERENCES memory_events(id) ON DELETE CASCADE,
+    similarity  real NOT NULL,
+    signals     jsonb NOT NULL DEFAULT '{}'::jsonb,
+    status      text NOT NULL DEFAULT 'pending'
+                CHECK (status IN ('pending', 'same', 'different', 'unsure')),
+    decided_by  text,
+    decided_at  timestamptz,
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    updated_at  timestamptz NOT NULL DEFAULT now(),
+    CHECK (event_a < event_b),  -- one row per unordered pair
+    UNIQUE (family_id, event_a, event_b)
+);
+CREATE INDEX duplicate_candidates_family_idx ON duplicate_candidates (family_id, status);
 
 -- Retrieval units: one memory event = one chunk = one embedding.
 CREATE TABLE memory_chunks (
