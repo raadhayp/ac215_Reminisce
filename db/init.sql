@@ -61,7 +61,7 @@ CREATE TABLE media_items (
     parent_media_id     uuid REFERENCES media_items(id) ON DELETE CASCADE,
     -- The uploader's notes and structured fields, exactly as supplied.
     family_notes        jsonb NOT NULL DEFAULT '{}'::jsonb,
-    source              text NOT NULL CHECK (source IN ('synthetic', 'real', 'upload')),
+    source              text NOT NULL CHECK (source IN ('synthetic', 'generated', 'real', 'upload')),
     status              text NOT NULL DEFAULT 'pending'
                         CHECK (status IN ('pending', 'processing', 'done', 'failed')),
     error               text,

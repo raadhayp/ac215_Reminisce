@@ -12,7 +12,7 @@ pytestmark = pytest.mark.integration
 def test_health_and_runs_latest(client):
     assert client.get("/health").json()["database"] == "ok"
     run = client.get("/runs/latest").json()
-    assert run["data_version"] == "syn-abc12345+real-none"
+    assert run["data_version"] == "syn-abc12345+gen-none+real-none"
     assert run["git_commit"] == "abc1234"
 
 

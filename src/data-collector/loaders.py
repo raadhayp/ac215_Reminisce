@@ -18,9 +18,32 @@ from reminisce_common.schemas import FamilyNotes
 
 
 def load_synthetic(synthetic_dir: Path) -> list[CollectedFamily]:
-    """Load every data/synthetic/families/<id>/family.json."""
+    """Load the seed set: every data/synthetic/families/<id>/family.json."""
+    return _load_family_files(
+        sorted((synthetic_dir / "families").glob("*/family.json")), "synthetic"
+    )
+
+
+def load_generated(generated_dir: Path, logger: logging.Logger) -> list[CollectedFamily]:
+    """Load every generated dataset: <generated_dir>/<dataset>/families/<id>/family.json.
+
+    A missing or empty folder is skipped with a log line (the datasets come from DVC, so a
+    fresh clone without bucket access has none).
+    """
+    files = sorted(generated_dir.glob("*/families/*/family.json")) if generated_dir.exists() else []
+    if not files:
+        log(
+            logger,
+            f"no generated data found under {generated_dir}; skipping",
+            step="load_generated",
+        )
+    return _load_family_files(files, "generated")
+
+
+def _load_family_files(family_files: list[Path], source: str) -> list[CollectedFamily]:
+    """Turn family.json files (seed or generated, same schema) into CollectedFamily objects."""
     families = []
-    for family_file in sorted((synthetic_dir / "families").glob("*/family.json")):
+    for family_file in family_files:
         raw = SyntheticFamily.model_validate(json.loads(family_file.read_text()))
         base = family_file.parent
         relationships = {p.name: p.relationship for p in raw.people}
@@ -56,7 +79,7 @@ def load_synthetic(synthetic_dir: Path) -> list[CollectedFamily]:
             CollectedFamily(
                 family_id=raw.family_id,
                 name=raw.family_name,
-                source="synthetic",
+                source=source,
                 allow_external_models=True,  # fake data: safe to send to model APIs
                 people=people,
                 uploads=uploads,

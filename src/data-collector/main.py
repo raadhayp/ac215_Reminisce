@@ -1,6 +1,7 @@
 """data-collector: a one-shot job that runs before the processor.
 
-1. Load synthetic families (git) and real families (DVC), if any.
+1. Load the synthetic sets named in SYNTHETIC_SETS (seed from git, generated from DVC) and
+   real families (DVC), if any.
 2. Validate everything; real items without `consent: true` are rejected.
 3. Upsert families and family-supplied people.
 4. Register every photo / voice note as a `pending` media item (idempotent on sha256).
@@ -14,7 +15,7 @@ import json
 import logging
 import sys
 
-from loaders import load_real, load_synthetic
+from loaders import load_generated, load_real, load_synthetic
 from register import register_family
 from reminisce_common import db
 from reminisce_common.config import get_settings
@@ -30,8 +31,14 @@ def run() -> int:
     settings = get_settings()
     logger = setup_logging(SERVICE, settings.log_dir, settings.log_level)
 
+    sets = settings.synthetic_set_names()
     with log_step(logger, "load"):
-        families = load_synthetic(settings.synthetic_dir) + load_real(settings.real_dir, logger)
+        families = []
+        if "seed" in sets:
+            families += load_synthetic(settings.synthetic_dir)
+        if "generated" in sets:
+            families += load_generated(settings.generated_dir, logger)
+        families += load_real(settings.real_dir, logger)
     try:
         with log_step(logger, "validate"):
             validate_all(families)
@@ -40,8 +47,13 @@ def run() -> int:
         print(f"\nData validation failed:\n{exc}\n", file=sys.stderr)
         return 1
 
-    real_loaded = any(f.source == "real" for f in families)
-    version = data_version_id(settings.synthetic_dir, settings.real_dvc_file, real_loaded)
+    version = data_version_id(
+        settings.synthetic_dir,
+        settings.generated_dir,
+        settings.real_dvc_file,
+        generated_loaded=any(f.source == "generated" for f in families),
+        real_loaded=any(f.source == "real" for f in families),
+    )
     with db.connect(settings) as conn:
         run_row = db.execute_global(
             conn,
@@ -58,12 +70,14 @@ def run() -> int:
             "audio": 0,
             "new_items": 0,
             "rejected_no_consent": 0,
+            "generated_families": 0,
             "real_families": 0,
         }
         for family in families:
             with log_step(logger, "register_family", run_id=run_id, family_id=family.family_id):
                 counts = register_family(conn, family, run_id)
             totals["families"] += 1
+            totals["generated_families"] += int(family.source == "generated")
             totals["real_families"] += int(family.source == "real")
             totals["rejected_no_consent"] += family.rejected_no_consent
             for key, value in counts.items():

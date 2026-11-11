@@ -1,6 +1,7 @@
 """Input formats the collector accepts, as pydantic models.
 
-- Synthetic families: data/synthetic/families/<family_id>/family.json (committed to git).
+- Synthetic families: data/synthetic/families/<family_id>/family.json (the seed set, in git)
+  and data/synthetic/generated/<dataset>/families/<family_id>/family.json (generated, DVC).
 - Real families: data/raw/real/<family_id>/manifest.yaml (DVC-tracked, never in git).
 
 Both are converted into the same `CollectedFamily` so validation and registration have
@@ -113,7 +114,7 @@ class CollectedUpload(BaseModel):
 class CollectedFamily(BaseModel):
     family_id: str
     name: str
-    source: Literal["synthetic", "real"]
+    source: Literal["synthetic", "generated", "real"]
     allow_external_models: bool
     people: list[CollectedPerson]
     uploads: list[CollectedUpload]

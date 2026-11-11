@@ -81,7 +81,7 @@ def validate_family(family: CollectedFamily, today: date | None = None) -> list[
         label = f"{where} upload {i} ({upload.photo_path.name})"
         if not notes.notes.strip():
             problems.append(f"{label}: narrative notes are empty")
-        if family.source == "synthetic" and find_person(family, notes.uploader_name) is None:
+        if family.source != "real" and find_person(family, notes.uploader_name) is None:
             problems.append(f"{label}: uploader {notes.uploader_name!r} is not in the family")
         if not upload.photo_path.is_file():
             problems.append(f"{label}: photo file not found: {upload.photo_path}")
@@ -111,6 +111,6 @@ def validate_all(families: list[CollectedFamily], today: date | None = None) -> 
     problems = [p for family in families for p in validate_family(family, today)]
     ids = [f.family_id for f in families]
     if len(ids) != len(set(ids)):
-        problems.append("duplicate family_id across synthetic and real data")
+        problems.append("duplicate family_id across synthetic, generated and real data")
     if problems:
         raise DataValidationError("\n".join(problems))

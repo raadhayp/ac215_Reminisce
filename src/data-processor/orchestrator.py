@@ -489,8 +489,9 @@ def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger)
     settings = get_settings()
     family_id, item_id = item["family_id"], str(item["id"])
     run_id = str(item["pipeline_run_id"]) if item["pipeline_run_id"] else None
-    # Committed synthetic data uses the git cache; everything else the private real cache.
-    scope = "synthetic" if item["source"] == "synthetic" else "real"
+    # Seed data uses the git cache, generated data its own DVC cache, everything else
+    # (real data and app uploads) the private real cache.
+    scope = item["source"] if item["source"] in ("synthetic", "generated") else "real"
     allow_external = _allows_external_models(conn, family_id)
     notes = FamilyNotes.model_validate(item["family_notes"])
     children = db.fetch_all(

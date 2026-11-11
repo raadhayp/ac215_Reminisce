@@ -48,6 +48,7 @@ def apply_test_env(tmp_dir: Path) -> None:
         "PROCESSOR_URL": "",
         "GIT_COMMIT": "test",
         "SYNTHETIC_DIR": str(repo_root() / "data" / "synthetic"),
+        "GENERATED_DIR": str(tmp_dir / "generated"),
         "REAL_DIR": str(tmp_dir / "real"),
         "REAL_DVC_FILE": str(tmp_dir / "real.dvc"),
         "CACHE_DIR": str(tmp_dir / "cache"),

@@ -1,8 +1,8 @@
-"""Real manifests: consent is enforced and an empty folder is skipped."""
+"""Loaders: real manifests enforce consent, generated datasets load, empty folders skip."""
 
 import logging
 
-from loaders import load_real
+from loaders import load_generated, load_real
 
 MANIFEST = """
 family_id: team-x
@@ -49,3 +49,15 @@ def test_external_model_consent_is_read_from_manifest(tmp_path):
 
 def test_missing_real_folder_is_skipped(tmp_path):
     assert load_real(tmp_path / "nope", logging.getLogger("t")) == []
+
+
+def test_generated_datasets_load_with_their_own_source(generated_dataset):
+    [family] = load_generated(generated_dataset, logging.getLogger("t"))
+    assert family.family_id == "gen-t-001"
+    assert family.source == "generated"
+    assert family.allow_external_models is True  # fake data
+    assert len(family.uploads) == 8
+
+
+def test_missing_generated_folder_is_skipped(tmp_path):
+    assert load_generated(tmp_path / "nope", logging.getLogger("t")) == []

@@ -9,6 +9,12 @@ gcp-key.json
 /data/raw/real/
 /data/cache/real/
 
+# Generated synthetic datasets, their hidden ground truth and recorded model responses:
+# tracked by DVC (data/{synthetic,ground_truth,cache}/generated.dvc), stored in GCS
+/data/synthetic/generated/
+/data/ground_truth/generated/
+/data/cache/generated/
+
 # Runtime output
 /data/uploads/*
 !/data/uploads/.gitkeep

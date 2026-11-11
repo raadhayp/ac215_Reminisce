@@ -51,3 +51,23 @@ def make_family(tmp_path):
         return family.model_copy(update=overrides)
 
     return build
+
+
+@pytest.fixture
+def generated_dataset(settings):
+    """Copy the seed family fam-marsh into GENERATED_DIR as dataset `t`, family `gen-t-001`.
+
+    Stands in for synthetic-generator output: same family.json schema, a gen- family id.
+    """
+    import json
+    import shutil
+
+    seed = settings.synthetic_dir / "families" / "fam-marsh"
+    dest = settings.generated_dir / "t" / "families" / "gen-t-001"
+    shutil.rmtree(settings.generated_dir, ignore_errors=True)
+    shutil.copytree(seed, dest)
+    family = json.loads((dest / "family.json").read_text())
+    family["family_id"] = "gen-t-001"
+    (dest / "family.json").write_text(json.dumps(family))
+    yield settings.generated_dir
+    shutil.rmtree(settings.generated_dir, ignore_errors=True)

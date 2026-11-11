@@ -83,8 +83,8 @@ warm-cache:  ## Re-ingest with real models (needs OPENAI_API_KEY) to record resp
 synthetic-media:  ## Generate synthetic photos + voice notes with OpenAI (needs OPENAI_API_KEY)
 	uv run --script scripts/generate_synthetic_media.py
 
-data-pull:  ## dvc pull real data from GCS (skips cleanly without credentials)
+data-pull:  ## dvc pull every DVC-tracked dataset (real + generated) from GCS; skips without credentials
 	@$(REQUIRE_GCS); $(DVC) pull
 
-data-push:  ## dvc push real data to GCS (skips cleanly without credentials)
+data-push:  ## dvc push every DVC-tracked dataset (real + generated) to GCS; skips without credentials
 	@$(REQUIRE_GCS); $(DVC) push

@@ -13,8 +13,10 @@ Mock mode (MOCK_MODELS=true, the default) makes no network calls:
 2. Otherwise a deterministic stub is returned (see the `_stub_*` functions).
 With MOCK_MODELS=false every real response is written to that cache (`make warm-cache`).
 
-`scope` is "synthetic" for committed synthetic data (cache committed to git) and "real" for
-real and uploaded data (cache tracked by DVC, never committed).
+`scope` picks the cache folder, which decides where recorded responses are versioned:
+"synthetic" for the hand-built seed families (committed to git), "generated" for datasets
+from the synthetic-generator (DVC), and "real" for real and uploaded data (DVC, never
+committed).
 """
 
 import base64
@@ -27,7 +29,7 @@ from typing import Literal
 from reminisce_common.config import get_settings
 from reminisce_common.schemas import ExtractedEvent, FamilyNotes, SceneDescription, Transcript
 
-Scope = Literal["synthetic", "real"]
+Scope = Literal["synthetic", "generated", "real"]
 
 # Whisper drops "um"/"uh" unless the prompt shows them; we want them for voice features.
 WHISPER_PROMPT = "Umm, let me think, like, hmm... Okay, so, uh, it was..."

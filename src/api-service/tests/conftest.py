@@ -110,7 +110,7 @@ def seeded(settings, tmp_path):
         db.execute_global(
             conn,
             """INSERT INTO pipeline_runs (data_version, git_commit, models)
-                                   VALUES ('syn-abc12345+real-none', 'abc1234',
+                                   VALUES ('syn-abc12345+gen-none+real-none', 'abc1234',
                                            '{"embedding": "test"}')""",
         )
         for fam, focal, other in [("fam-a", "Ann Focal", "Bob A"), ("fam-b", "Cat Focal", "Dan B")]:

@@ -303,3 +303,39 @@ def test_real_mode_respects_family_consent(test_db, pool, logger, monkeypatch):
         db.execute_global(conn, "UPDATE families SET allow_external_models = true")
         other = register(conn, family, base, memory(family, "h06")["uploads"][0], source="real")
     assert orchestrator.process_item(pool, other, logger) == "failed"  # consent -> API attempted
+
+
+def test_generated_items_replay_the_generated_cache(test_db, pool, logger):
+    """Generated data reads data/cache/generated/, never the git-tracked synthetic cache."""
+    import models
+    import orchestrator
+
+    family, base = load_family(test_db, "fam-marsh")
+    upload = memory(family, "h02")["uploads"][0]
+    photo = base / upload["photo"]["file"]
+    recorded = {
+        "setting": "a recorded generated-scope scene",
+        "activities": ["canoeing"],
+        "objects": ["canoe"],
+        "num_people": 2,
+        "approx_era": "1970s",
+        "mood": "calm",
+    }
+    path = models.cache_path("generated", "describe", models.file_hash(photo), test_db.vlm_model)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(recorded))
+    with pool.connection() as conn:
+        seed_family(conn, family, base)
+        item = register(conn, family, base, upload, source="generated")
+    try:
+        assert orchestrator.process_item(pool, item, logger) == "done"
+    finally:
+        path.unlink()
+    with pool.connection() as conn:
+        scene = db.fetch_one(
+            conn,
+            """SELECT s.* FROM scene_descriptions s JOIN media_items m ON m.id = s.media_item_id
+               WHERE m.family_id = %(family_id)s""",
+            family_id="fam-marsh",
+        )
+    assert scene["setting"] == "a recorded generated-scope scene"

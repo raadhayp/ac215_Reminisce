@@ -36,6 +36,10 @@ class Settings(BaseSettings):
 
     # Paths (inside the container, or on the host for tests)
     synthetic_dir: Path
+    # Comma-separated synthetic sets the collector loads: "seed" (the hand-built families in
+    # git) and/or "generated" (datasets from the synthetic-generator, tracked by DVC).
+    synthetic_sets: str = "seed"
+    generated_dir: Path
     real_dir: Path
     real_dvc_file: Path
     cache_dir: Path
@@ -49,6 +53,14 @@ class Settings(BaseSettings):
     processor_url: str = ""
 
     git_commit: str = "unknown"
+
+    def synthetic_set_names(self) -> set[str]:
+        """SYNTHETIC_SETS as a set; rejects unknown names so a typo fails at startup."""
+        names = {n.strip() for n in self.synthetic_sets.split(",") if n.strip()}
+        unknown = names - {"seed", "generated"}
+        if unknown:
+            raise ValueError(f"SYNTHETIC_SETS has unknown sets: {sorted(unknown)}")
+        return names
 
     def conninfo(self) -> str:
         """psycopg connection string built from the POSTGRES_* variables."""

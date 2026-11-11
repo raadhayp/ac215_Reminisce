@@ -19,6 +19,7 @@ x-python-service: &python-service
   <<: *env-files
   environment:
     MOCK_MODELS: ${MOCK_MODELS:-true}
+    SYNTHETIC_SETS: ${SYNTHETIC_SETS:-seed}
     OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     GIT_COMMIT: ${GIT_COMMIT:-unknown}
     # The key path in .env is for DVC on the host only. Containers get no key by default;
