@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   lint:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: ubuntu-latest moves to Ubuntu 26
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.0  # setup-uv publishes no floating major tag
@@ -26,7 +26,7 @@ jobs:
       - run: uvx ruff@0.17.1 format --check .
 
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: ubuntu-latest moves to Ubuntu 26
     strategy:
       fail-fast: false
       matrix:
@@ -70,7 +70,7 @@ jobs:
           if-no-files-found: ignore
 
   frontend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: ubuntu-latest moves to Ubuntu 26
     defaults:
       run:
         working-directory: src/frontend
@@ -86,7 +86,7 @@ jobs:
       - run: npm run build
 
   docker:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: ubuntu-latest moves to Ubuntu 26
     steps:
       - uses: actions/checkout@v7
       - name: Build every image
@@ -95,7 +95,7 @@ jobs:
   # Generate the tiny ci dataset (mock mode), ingest it next to the seed set with the real
   # containers, and check the API serves the generated families.
   generated-e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # pinned: ubuntu-latest moves to Ubuntu 26
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.0  # setup-uv publishes no floating major tag
