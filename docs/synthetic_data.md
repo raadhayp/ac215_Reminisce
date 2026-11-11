@@ -133,14 +133,16 @@ it writes.
 Before any paid call, the generator prints an estimate. If it is above `max_cost_usd` in the
 config, it stops unless you pass `--yes` (`make synth ... YES=1`). Mock mode never pays.
 
-Prices are in the config, checked on 2026-11-11. A real v2 run is estimated at about **$12**:
-260 photos at about $0.042 each ($10.92), about 30,000 characters of speech (about $0.55), and
-30 writer calls (about $0.35, up to $1 with retries). `report.md` records estimated and actual
-cost.
+Prices are in the config, checked on 2026-11-11. A real v2 run is estimated at **$14.50 to
+$15.50**: 260 photos with `gpt-image-2` at 1024², medium quality (about $0.053 each, $13.78),
+$0.43 to $0.67 of speech for 84 voice notes, and 30 writer calls ($0.34, up to $1.03 if every
+family needed all three attempts). The photos are 90% of the cost. `report.md` records the
+estimated and actual cost.
 
 ## Scaling to 300 families
 
-Change `families: 30` to `families: 300` and raise `max_cost_usd` (about $115 for media). No
+Change `families: 30` to `families: 300` and raise `max_cost_usd` (about $150, almost all
+photos). No
 code changes. The planner, the stratified allocation and every check work the same. Above 15
 families the rate checks are active, so they get more reliable as the dataset grows. Each family
 is written and checked independently, so a later version could write families in parallel.

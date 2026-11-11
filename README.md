@@ -230,8 +230,8 @@ All model IDs come from environment variables and are recorded on every pipeline
 | Photo description | OpenAI `gpt-5-mini-2025-08-07` | minimal reasoning, `detail="high"`, Structured Outputs | Cheap vision model; the strict schema allows scene fields only |
 | Event extraction | OpenAI `gpt-5-mini-2025-08-07` | low reasoning, Structured Outputs | Reliable JSON with a claimed source per field |
 | Embeddings | `BAAI/bge-small-en-v1.5` via fastembed | 384-d, cosine, local ONNX | Strong small retrieval model; runs on CPU with no torch, network or cost |
-| Synthetic family text | OpenAI `gpt-5-mini-2025-08-07` (`GENERATOR_MODEL`, else `EXTRACTION_MODEL`) | low reasoning, Structured Outputs, prose only | Code fixes every fact; responses cached by content hash |
-| Synthetic photos | OpenAI `gpt-image-1` | 1024², medium quality | Seed photos generated once and committed; generated datasets go to DVC |
+| Synthetic family text | OpenAI `gpt-5-mini-2025-08-07` (`GENERATOR_MODEL`) | low reasoning, Structured Outputs, prose only | Code fixes every fact; runs once per dataset, cached by content hash and versioned in DVC |
+| Synthetic photos | OpenAI `gpt-image-2-2026-04-21` (seed set: `gpt-image-1`, now retired) | 1024², medium quality | Seed photos were generated once and committed; generated datasets go to DVC |
 | Synthetic voices | OpenAI `gpt-4o-mini-tts-2025-12-15` | one distinct voice per speaker, scripts with fillers and pauses | Seed voices committed; generated ones go to DVC |
 
 ---
@@ -342,4 +342,5 @@ Any memory can be traced back to the data version and model versions that produc
 - Adaptive session: pick the memory and hint level from predicted recall. Each LLM step sees only the target memory's verified facts plus a short summary of the last session.
 - Cloud: Cloud Run for the API and processor, Vertex AI Pipelines reusing `steps/`, Cloud SQL for Postgres, GCS for uploads, Cloud Logging for the JSON logs.
 - Privacy: local `faster-whisper` so real voice notes never leave our infrastructure.
+- Model migration (M4): `gpt-5-mini-2025-08-07` shuts down on December 11, 2026. Move the processor's photo description and extraction (`VLM_MODEL`, `EXTRACTION_MODEL`) to a supported model, then re-warm the recorded-response cache (`make warm-cache`) so mock mode replays the new model's outputs. The generator keeps its own `GENERATOR_MODEL`, so generated datasets are not affected.
 - M4–M5: design doc, ≥ 70% coverage, Kubernetes with manual scaling, CI/CD on merge to `main`, and retraining gated on the evaluation targets.

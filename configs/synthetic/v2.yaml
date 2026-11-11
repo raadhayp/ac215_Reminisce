@@ -67,11 +67,11 @@ validation:
   min_families_for_rates: 15
 
 # USD, checked 2026-11-11 on developers.openai.com: gpt-5-mini $0.25 / $2.00 per 1M tokens;
-# gpt-image-1 1024x1024 medium $0.042 per image (deprecated; replacement gpt-image-2.6-* is
-# token-billed, about the same per image); gpt-4o-mini-tts $12 per 1M audio tokens, about
-# $0.015 per minute of speech, i.e. roughly $20 per 1M characters.
+# gpt-image-2 $30 per 1M image output tokens, ~1,760 tokens for 1024x1024 medium, so ~$0.053
+# per image; gpt-4o-mini-tts $12 per 1M audio tokens, about $0.015 per minute of speech,
+# i.e. roughly $20 per 1M characters.
 prices:
   text_input_per_mtok: 0.25
   text_output_per_mtok: 2.0
-  image_each: 0.042
+  image_each: 0.053
   tts_per_mchar: 20.0
