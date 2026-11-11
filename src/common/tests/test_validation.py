@@ -64,3 +64,9 @@ def test_validate_all_raises_with_every_problem(make_family):
     bad.uploads[0].notes.notes = ""
     with pytest.raises(DataValidationError, match="empty"):
         validate_all([bad, make_family()])  # also a duplicate family id
+
+
+def test_file_checks_can_be_skipped(make_family, tmp_path):
+    family = make_family()
+    family.uploads[0].photo_path = tmp_path / "missing.jpg"
+    assert validate_family(family, check_files=False) == []

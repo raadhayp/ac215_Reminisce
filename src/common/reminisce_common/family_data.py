@@ -40,8 +40,8 @@ class SyntheticVoiceNote(BaseModel):
 class SyntheticUpload(BaseModel):
     uploader: str
     caption: str
-    approx_date: str
-    place: str
+    approx_date: str | None = None  # generated sparse items may have no date
+    place: str | None = None
     people_mentioned: list[str]
     emotional_weight: int = Field(ge=1, le=5)
     notes: str
@@ -120,3 +120,50 @@ class CollectedFamily(BaseModel):
     people: list[CollectedPerson]
     uploads: list[CollectedUpload]
     rejected_no_consent: int = 0
+
+
+def collect_synthetic(
+    raw: SyntheticFamily, base: Path, source: Literal["synthetic", "generated"]
+) -> CollectedFamily:
+    """Normalize one family.json (seed or generated) into a CollectedFamily.
+
+    `base` is the family's folder; media paths in family.json are relative to it.
+    Synthetic data is fake, so it may be sent to model APIs (allow_external_models=True).
+    """
+    relationships = {p.name: p.relationship for p in raw.people}
+    uploads = []
+    for memory in raw.memories:
+        for up in memory.uploads:
+            notes = FamilyNotes(
+                uploader_name=up.uploader,
+                uploader_relationship=relationships.get(up.uploader),
+                notes=up.notes,
+                caption=up.caption,
+                approx_date=up.approx_date,
+                place=up.place,
+                people_mentioned=up.people_mentioned,
+                emotional_weight=up.emotional_weight,
+                external_ref=memory.memory_key,
+            )
+            audio = base / up.voice_note.file if up.voice_note else None
+            uploads.append(
+                CollectedUpload(photo_path=base / up.photo.file, audio_path=audio, notes=notes)
+            )
+    people = [
+        CollectedPerson(
+            name=p.name,
+            relationship=p.relationship,
+            birth_year=p.birth_year,
+            is_focal=p.is_focal,
+            aliases=p.aliases,
+        )
+        for p in raw.people
+    ]
+    return CollectedFamily(
+        family_id=raw.family_id,
+        name=raw.family_name,
+        source=source,
+        allow_external_models=True,
+        people=people,
+        uploads=uploads,
+    )

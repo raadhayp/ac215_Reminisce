@@ -12,6 +12,7 @@ from reminisce_common.family_data import (
     CollectedUpload,
     RealManifest,
     SyntheticFamily,
+    collect_synthetic,
 )
 from reminisce_common.logging import log
 from reminisce_common.schemas import FamilyNotes
@@ -42,50 +43,12 @@ def load_generated(generated_dir: Path, logger: logging.Logger) -> list[Collecte
 
 def _load_family_files(family_files: list[Path], source: str) -> list[CollectedFamily]:
     """Turn family.json files (seed or generated, same schema) into CollectedFamily objects."""
-    families = []
-    for family_file in family_files:
-        raw = SyntheticFamily.model_validate(json.loads(family_file.read_text()))
-        base = family_file.parent
-        relationships = {p.name: p.relationship for p in raw.people}
-        uploads = []
-        for memory in raw.memories:
-            for up in memory.uploads:
-                notes = FamilyNotes(
-                    uploader_name=up.uploader,
-                    uploader_relationship=relationships.get(up.uploader),
-                    notes=up.notes,
-                    caption=up.caption,
-                    approx_date=up.approx_date,
-                    place=up.place,
-                    people_mentioned=up.people_mentioned,
-                    emotional_weight=up.emotional_weight,
-                    external_ref=memory.memory_key,
-                )
-                audio = base / up.voice_note.file if up.voice_note else None
-                uploads.append(
-                    CollectedUpload(photo_path=base / up.photo.file, audio_path=audio, notes=notes)
-                )
-        people = [
-            CollectedPerson(
-                name=p.name,
-                relationship=p.relationship,
-                birth_year=p.birth_year,
-                is_focal=p.is_focal,
-                aliases=p.aliases,
-            )
-            for p in raw.people
-        ]
-        families.append(
-            CollectedFamily(
-                family_id=raw.family_id,
-                name=raw.family_name,
-                source=source,
-                allow_external_models=True,  # fake data: safe to send to model APIs
-                people=people,
-                uploads=uploads,
-            )
+    return [
+        collect_synthetic(
+            SyntheticFamily.model_validate(json.loads(f.read_text())), f.parent, source
         )
-    return families
+        for f in family_files
+    ]
 
 
 def load_real(real_dir: Path, logger: logging.Logger) -> list[CollectedFamily]:

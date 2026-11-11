@@ -38,8 +38,14 @@ def find_person(family: CollectedFamily, mention: str) -> CollectedPerson | None
     return None
 
 
-def validate_family(family: CollectedFamily, today: date | None = None) -> list[str]:
-    """Return a list of human-readable problems (empty if the family is valid)."""
+def validate_family(
+    family: CollectedFamily, today: date | None = None, check_files: bool = True
+) -> list[str]:
+    """Return a list of human-readable problems (empty if the family is valid).
+
+    `check_files=False` skips the media-file checks: the generator validates a family's text
+    before paying for its photos and voice notes.
+    """
     today = today or date.today()
     problems: list[str] = []
     where = f"[{family.family_id}]"
@@ -73,9 +79,9 @@ def validate_family(family: CollectedFamily, today: date | None = None) -> list[
             problems.append(f"{label}: narrative notes are empty")
         if family.source != "real" and find_person(family, notes.uploader_name) is None:
             problems.append(f"{label}: uploader {notes.uploader_name!r} is not in the family")
-        if not upload.photo_path.is_file():
+        if check_files and not upload.photo_path.is_file():
             problems.append(f"{label}: photo file not found: {upload.photo_path}")
-        if upload.audio_path is not None and not upload.audio_path.is_file():
+        if check_files and upload.audio_path is not None and not upload.audio_path.is_file():
             problems.append(f"{label}: voice note not found: {upload.audio_path}")
         try:
             year = parse_year(notes.approx_date)
