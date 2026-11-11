@@ -248,3 +248,44 @@ def test_ground_truth_strength_follows_the_rule(ci_dataset):
         record = json.loads(path.read_text())
         assert record["forgetting_rule"] in ("exponential", "power_law", "retrograde_gradient")
         assert all(0.05 <= m["baseline_strength"] <= 0.98 for m in record["memories"].values())
+
+
+def test_real_media_runs_concurrently_and_survives_a_failed_call(ci_dataset, ci_config, tmp_path):
+    import base64
+    import io
+    import shutil
+    import threading
+
+    from PIL import Image
+
+    out, _ = ci_dataset
+    shutil.copytree(out / "families", tmp_path / "families")
+    for photo in (tmp_path / "families").rglob("*_photo.jpg"):
+        photo.unlink()
+    png = io.BytesIO()
+    Image.new("RGB", (64, 64), "white").save(png, "PNG")
+    image = SimpleNamespace(
+        data=[SimpleNamespace(b64_json=base64.b64encode(png.getvalue()).decode())]
+    )
+    lock, calls, threads = threading.Lock(), [], set()
+
+    def generate(**kw):
+        with lock:
+            calls.append(kw)
+            threads.add(threading.get_ident())
+            first = len(calls) == 1
+        if first:
+            raise RuntimeError("simulated API error")
+        return image
+
+    client = SimpleNamespace(images=SimpleNamespace(generate=generate))
+    settings = GeneratorSettings(
+        mock_models=False, openai_api_key="test", image_gen_model="img", tts_model="tts"
+    )
+    counts = make_media(tmp_path, settings, ci_config.prices, 5.0, client=client, workers=4)
+    photos = list((tmp_path / "families").rglob("*_photo.jpg"))
+    assert counts["failed"] == 1 and counts["photos"] == len(calls) - 1 == len(photos)
+    assert not list((tmp_path / "families").rglob("*.part"))  # no half-written files
+    # A re-run fills only the one missing photo.
+    counts = make_media(tmp_path, settings, ci_config.prices, 5.0, client=client, workers=4)
+    assert counts["photos"] == 1 and counts["failed"] == 0

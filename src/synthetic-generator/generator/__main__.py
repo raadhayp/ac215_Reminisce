@@ -86,6 +86,7 @@ def cmd_write(args, config, settings) -> int:
         llm=llm,
         model=model,
         yes=args.yes,
+        workers=args.workers,
     )
     ok = sum(f.status == "ok" for f in log.families)
     print(f"wrote {ok}/{len(log.families)} families ({log.writer} writer)")
@@ -96,10 +97,13 @@ def cmd_media(args, config, settings) -> int:
     """Photos and voice notes for every family under --out."""
     prices = config.prices if config else None
     limit = config.max_cost_usd if config else args.max_cost_usd
-    counts = make_media(args.out, settings, prices, limit, yes=args.yes)
+    counts = make_media(args.out, settings, prices, limit, yes=args.yes, workers=args.workers)
     if (args.out / "specs.json").exists():  # a generated dataset: keep the log for the report
         (args.out / "media_log.json").write_text(json.dumps(counts, indent=2) + "\n")
     print(f"media: {counts}")
+    if counts["failed"]:
+        print(f"{counts['failed']} media calls failed; re-run `media` to fill the missing files")
+        return 1
     return 0
 
 
@@ -171,6 +175,12 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         help="cost limit for `media` when no --config is given",
     )
     parser.add_argument("--yes", action="store_true", help="allow spending above max_cost_usd")
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=8,
+        help="API calls running at the same time (write and media)",
+    )
     args = parser.parse_args(argv)
     if args.step != "media" and not args.config:
         parser.error(f"{args.step} needs --config")

@@ -35,4 +35,6 @@ def openai_client(settings: GeneratorSettings):
         raise RuntimeError("MOCK_MODELS=false requires OPENAI_API_KEY")
     from openai import OpenAI
 
-    return OpenAI(api_key=settings.openai_api_key)
+    # Extra retries: media calls run concurrently and may hit rate limits (429), which the
+    # client retries with exponential backoff.
+    return OpenAI(api_key=settings.openai_api_key, max_retries=6)

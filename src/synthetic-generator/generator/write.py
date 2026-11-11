@@ -9,6 +9,7 @@ family that will be dropped.
 
 import json
 import shutil
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from generator import llm_writer, template_writer
@@ -89,6 +90,56 @@ def assemble(spec: FamilySpec, written: WrittenFamily, audio_ext: str) -> dict:
     }
 
 
+def write_family(
+    spec: FamilySpec,
+    labels: Labels,
+    config: GeneratorConfig,
+    families_dir: Path,
+    embed: Embedder,
+    *,
+    mock: bool,
+    llm,
+) -> FamilyLog:
+    """Write one family with up to `max_retries` repairs; saves family.json if it passes."""
+    family_dir = families_dir / spec.family_id
+    family_labels = labels.for_family(spec.family_id)
+    audio_ext = "wav" if mock else "mp3"
+    log = FamilyLog(family_id=spec.family_id, attempts=0, status="dropped")
+    feedback: list[str] = []
+    for attempt in range(config.max_retries + 1):
+        log.attempts = attempt + 1
+        if mock:
+            written = template_writer.write_family(spec, config.seed, attempt)
+        else:
+            written, usage = llm(spec, feedback)
+            if usage.get("cached"):
+                log.cached_input_tokens += usage["input"]
+                log.cached_output_tokens += usage["output"]
+            else:
+                log.input_tokens += usage["input"]
+                log.output_tokens += usage["output"]
+        try:
+            data = assemble(spec, written, audio_ext)
+        except ValueError as exc:
+            feedback = [str(exc)]
+            log.problems.append(feedback)
+            continue
+        results = check_family(
+            data, family_dir, spec, family_labels, config, embed, check_files=False
+        )
+        feedback = [f"[{check}] {p}" for check, problems in results.items() for p in problems]
+        if not feedback:
+            family_dir.mkdir(parents=True, exist_ok=True)
+            (family_dir / "family.json").write_text(json.dumps(data, indent=2) + "\n")
+            log.status = "ok"
+            break
+        log.problems.append(feedback)
+    if log.status == "dropped":
+        shutil.rmtree(family_dir, ignore_errors=True)
+        print(f"dropped {spec.family_id} after {log.attempts} attempts")
+    return log
+
+
 def write_dataset(
     plan: Plan,
     labels: Labels,
@@ -100,11 +151,14 @@ def write_dataset(
     llm=None,
     model: str | None = None,
     yes: bool = False,
+    workers: int = 8,
 ) -> WriteLog:
     """Write every family (with retries) and write_log.json; returns the log.
 
     `llm(spec, feedback) -> (WrittenFamily, usage)` is the real writer; mock mode uses the
     template writer. Passing it in keeps this function testable without an API.
+    Families are independent, so real-mode calls run `workers` at a time; mock mode is
+    instant and stays sequential. The log keeps the plan's family order either way.
     """
     if not mock:
         n_uploads = sum(len(m.uploads) for f in plan.families for m in f.memories)
@@ -114,46 +168,16 @@ def write_dataset(
             config.max_cost_usd,
             yes,
         )
-    audio_ext = "wav" if mock else "mp3"
     families_dir = out / "families"
-    logs = []
-    for spec in plan.families:
-        family_dir = families_dir / spec.family_id
-        family_labels = labels.for_family(spec.family_id)
-        log = FamilyLog(family_id=spec.family_id, attempts=0, status="dropped")
-        feedback: list[str] = []
-        for attempt in range(config.max_retries + 1):
-            log.attempts = attempt + 1
-            if mock:
-                written = template_writer.write_family(spec, config.seed, attempt)
-            else:
-                written, usage = llm(spec, feedback)
-                if usage.get("cached"):
-                    log.cached_input_tokens += usage["input"]
-                    log.cached_output_tokens += usage["output"]
-                else:
-                    log.input_tokens += usage["input"]
-                    log.output_tokens += usage["output"]
-            try:
-                data = assemble(spec, written, audio_ext)
-            except ValueError as exc:
-                feedback = [str(exc)]
-                log.problems.append(feedback)
-                continue
-            results = check_family(
-                data, family_dir, spec, family_labels, config, embed, check_files=False
-            )
-            feedback = [f"[{check}] {p}" for check, problems in results.items() for p in problems]
-            if not feedback:
-                family_dir.mkdir(parents=True, exist_ok=True)
-                (family_dir / "family.json").write_text(json.dumps(data, indent=2) + "\n")
-                log.status = "ok"
-                break
-            log.problems.append(feedback)
-        if log.status == "dropped":
-            shutil.rmtree(family_dir, ignore_errors=True)
-            print(f"dropped {spec.family_id} after {log.attempts} attempts")
-        logs.append(log)
+
+    def one(spec: FamilySpec) -> FamilyLog:
+        return write_family(spec, labels, config, families_dir, embed, mock=mock, llm=llm)
+
+    if mock or workers <= 1:
+        logs = [one(spec) for spec in plan.families]
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            logs = list(pool.map(one, plan.families))  # map keeps the plan's order
 
     # Families from an earlier run of this folder that are not in the plan any more.
     planned = {f.family_id for f in plan.families}

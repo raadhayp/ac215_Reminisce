@@ -15,6 +15,7 @@ import io
 import json
 import textwrap
 import wave
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -71,12 +72,63 @@ def placeholder_audio(dest: Path, seconds: float = 1.0, rate: int = 16000) -> No
         out.writeframes(b"\x00\x00" * int(seconds * rate))
 
 
-def save_jpeg(png_bytes: bytes, dest: Path) -> None:
-    """Downscale a generated image to PHOTO_SIZE and save it as a JPEG."""
+def atomic_write(dest: Path, data: bytes) -> None:
+    """Write via a temporary file and rename, so an interrupted call never leaves a
+    half-written file that a re-run would mistake for a finished one."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(dest.name + ".part")
+    tmp.write_bytes(data)
+    tmp.replace(dest)
+
+
+def jpeg_bytes(png_bytes: bytes) -> bytes:
+    """Downscale a generated image to PHOTO_SIZE and encode it as a JPEG."""
     image = Image.open(io.BytesIO(png_bytes)).convert("RGB")
     image.thumbnail((PHOTO_SIZE, PHOTO_SIZE))
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    image.save(dest, "JPEG", quality=85, optimize=True)
+    out = io.BytesIO()
+    image.save(out, "JPEG", quality=85, optimize=True)
+    return out.getvalue()
+
+
+def _photo(job: MediaJob, settings: GeneratorSettings, client, real: bool) -> dict:
+    """Make one photo; returns its counts."""
+    dest = job.family_dir / job.upload["photo"]["file"]
+    if real:
+        result = client.images.generate(
+            model=settings.image_gen_model,
+            prompt=job.upload["photo"]["prompt"],
+            size="1024x1024",
+            quality="medium",
+            n=1,
+        )
+        atomic_write(dest, jpeg_bytes(base64.b64decode(result.data[0].b64_json)))
+    else:
+        placeholder_photo(job.upload["caption"], dest)
+    return {"photos": 1}
+
+
+def _voice(job: MediaJob, settings: GeneratorSettings, client, real: bool) -> dict:
+    """Make one voice note; returns its counts."""
+    note = job.upload["voice_note"]
+    dest = job.family_dir / note["file"]
+    if real:
+        voice = job.voices.get(note["speaker"])
+        if not voice:
+            raise ValueError(f"no voice set for speaker {note['speaker']}")
+        speech = client.audio.speech.create(
+            model=settings.tts_model,
+            voice=voice,
+            input=note["script"],
+            instructions=TTS_INSTRUCTIONS,
+            response_format="mp3",
+        )
+        atomic_write(dest, speech.content)
+        return {"voice_notes": 1, "tts_chars": len(note["script"])}
+    if dest.suffix == ".wav":
+        placeholder_audio(dest)
+        return {"voice_notes": 1}
+    # e.g. a seed family's .mp3 in mock mode: an mp3 cannot be faked without an encoder
+    return {"skipped_audio": 1}
 
 
 def make_media(
@@ -87,8 +139,14 @@ def make_media(
     *,
     yes: bool = False,
     client=None,
+    workers: int = 8,
 ) -> dict:
-    """Create every missing photo and voice note; returns counts for the report."""
+    """Create every missing photo and voice note; returns counts for the report.
+
+    The calls are independent, so they run `workers` at a time (the OpenAI client retries
+    rate-limit errors with backoff). A failed call does not stop the others: it is counted
+    in `failed`, and re-running the step fills only the files still missing.
+    """
     jobs = find_jobs(root)
     missing_photos = [j for j in jobs if not (j.family_dir / j.upload["photo"]["file"]).exists()]
     missing_voice = [
@@ -103,6 +161,7 @@ def make_media(
         "voice_notes": 0,
         "skipped_audio": 0,
         "tts_chars": 0,
+        "failed": 0,
         "estimate_usd": 0.0,
         "actual_usd": 0.0,
     }
@@ -121,44 +180,20 @@ def make_media(
             audio.parent.mkdir(parents=True, exist_ok=True)
             audio.with_name(audio.name + ".script.txt").write_text(note["script"] + "\n")
 
-    for job in missing_photos:
-        dest = job.family_dir / job.upload["photo"]["file"]
-        if real:
-            result = client.images.generate(
-                model=settings.image_gen_model,
-                prompt=job.upload["photo"]["prompt"],
-                size="1024x1024",
-                quality="medium",
-                n=1,
-            )
-            save_jpeg(base64.b64decode(result.data[0].b64_json), dest)
-        else:
-            placeholder_photo(job.upload["caption"], dest)
-        counts["photos"] += 1
-
-    for job in missing_voice:
-        note = job.upload["voice_note"]
-        dest = job.family_dir / note["file"]
-        if real:
-            voice = job.voices.get(note["speaker"])
-            if not voice:
-                raise ValueError(f"no voice set for speaker {note['speaker']}")
-            speech = client.audio.speech.create(
-                model=settings.tts_model,
-                voice=voice,
-                input=note["script"],
-                instructions=TTS_INSTRUCTIONS,
-                response_format="mp3",
-            )
-            dest.write_bytes(speech.content)
-            counts["tts_chars"] += len(note["script"])
-        elif dest.suffix == ".wav":
-            placeholder_audio(dest)
-        else:  # e.g. a seed family's .mp3 in mock mode: cannot fake an mp3 without an encoder
-            counts["skipped_audio"] += 1
-            continue
-        counts["voice_notes"] += 1
+    tasks = [(_photo, j) for j in missing_photos] + [(_voice, j) for j in missing_voice]
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        futures = {pool.submit(fn, job, settings, client, real): job for fn, job in tasks}
+        for done, future in enumerate(as_completed(futures), start=1):
+            try:
+                for key, value in future.result().items():
+                    counts[key] += value
+            except Exception as exc:  # noqa: BLE001 — report and keep going
+                counts["failed"] += 1
+                print(f"failed: {futures[future].family_dir.name}: {exc}")
+            if done % 25 == 0 or done == len(tasks):
+                print(f"media {done}/{len(tasks)}", flush=True)
     if real and prices is not None:
-        paid_photos = counts["photos"]
-        counts["actual_usd"] = round(estimate_media(prices, paid_photos, counts["tts_chars"]), 4)
+        counts["actual_usd"] = round(
+            estimate_media(prices, counts["photos"], counts["tts_chars"]), 4
+        )
     return counts
