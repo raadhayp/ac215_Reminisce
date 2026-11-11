@@ -10,6 +10,9 @@ on:
 permissions:
   contents: read
 
+# Actions and images are pinned to exact commits/digests (the version is in the comment), so a
+# re-tagged upstream release cannot change what CI runs.
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -18,8 +21,10 @@ jobs:
   lint:
     runs-on: ubuntu-24.04  # pinned: ubuntu-latest moves to Ubuntu 26
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.0  # setup-uv publishes no floating major tag
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
         with:
           version: "0.13.4"
       - run: uvx ruff@0.17.1 check .
@@ -35,7 +40,7 @@ jobs:
       # Throwaway database for this job only, so no password (trust auth). The tests take
       # every other setting from .env.example and create their own `reminisce_test` database.
       postgres:
-        image: pgvector/pgvector:0.8.7-pg17-bookworm
+        image: pgvector/pgvector:0.8.7-pg17-bookworm@sha256:7d0a41464797aeb9862dfdc0bbf1526b82cfd324cdd8036df19e3545f4a9ccb8
         env:
           POSTGRES_USER: reminisce
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -48,13 +53,15 @@ jobs:
       REQUIRE_DB: "1"  # integration tests must run, never skip
       FASTEMBED_CACHE_PATH: ${{ github.workspace }}/.fastembed
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.0  # setup-uv publishes no floating major tag
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
         with:
           version: "0.13.4"
           enable-cache: true
       - name: Cache the embedding model
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: .fastembed
           key: fastembed-bge-small-en-v1.5
@@ -63,7 +70,7 @@ jobs:
         run: uv run --frozen pytest
       - name: Upload coverage report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: coverage-${{ matrix.service }}
           path: src/${{ matrix.service }}/coverage.xml
@@ -75,8 +82,10 @@ jobs:
       run:
         working-directory: src/frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with:
           node-version: "22.17"
           cache: npm
@@ -88,7 +97,9 @@ jobs:
   docker:
     runs-on: ubuntu-24.04  # pinned: ubuntu-latest moves to Ubuntu 26
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - name: Build every image
         run: docker compose --profile generate build
 
@@ -97,8 +108,10 @@ jobs:
   generated-e2e:
     runs-on: ubuntu-24.04  # pinned: ubuntu-latest moves to Ubuntu 26
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.3.0  # setup-uv publishes no floating major tag
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
         with:
           version: "0.13.4"
           enable-cache: true

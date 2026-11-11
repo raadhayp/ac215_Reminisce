@@ -1,5 +1,9 @@
 # Secrets — never commit
 .env
+.env.*
+!.env.example
+key.json
+*service-account*.json
 *.pem
 *-key.json
 *credentials*.json
@@ -8,6 +12,8 @@ gcp-key.json
 # Real personal data: tracked by DVC (data/raw/real.dvc, data/cache/real.dvc), stored in GCS
 /data/raw/real/
 /data/cache/real/
+# Local copies of team pilot photos (personal; never committed)
+/data/team_real_photos/
 
 # Generated synthetic datasets, their hidden ground truth and recorded model responses:
 # tracked by DVC (data/{synthetic,ground_truth,cache}/generated.dvc), stored in GCS
@@ -21,6 +27,7 @@ gcp-key.json
 /logs/*
 !/logs/.gitkeep
 coverage.xml
+wandb/
 .coverage
 htmlcov/
 

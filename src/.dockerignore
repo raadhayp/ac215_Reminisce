@@ -1,0 +1,16 @@
+# Build context for the Python images is ./src (see docker-compose.yml), so this file, not one
+# at the repo root, decides what `COPY common ...` can pick up. Keep host-only files out.
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ruff_cache
+**/.coverage
+**/coverage.xml
+**/htmlcov
+**/tests
+**/.env
+**/.env.*
+**/*.pem
+**/.DS_Store
+frontend
