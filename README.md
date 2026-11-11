@@ -18,7 +18,7 @@ Harvard AC215 (Productionizing AI) · Milestone 3 · LLM track (RAG pipeline) ·
 - **Schema**: `media_items.source` allows `generated`, and generated data has its own model-response cache (`data/cache/generated/`). Run `make clean` once to recreate the database.
 - **CI**: the generator is in the test matrix, and a new job generates a small dataset and ingests it end to end with the real containers.
 - **Reproducibility check** (`make repro-check`): ingests the seed set twice from scratch and fails if any chunk or embedding drifts. See [Reproducible ingestion](#reproducible-ingestion).
-- **Threshold calibration** (`make calibrate`): precision and recall of the event-match threshold on labeled same-event and near-miss pairs, in [`docs/examples/threshold_calibration.md`](docs/examples/threshold_calibration.md). The threshold itself is unchanged.
+- **Threshold calibration** (`make calibrate`): precision and recall of the event-match threshold on labeled same-event and near-miss pairs, in [`docs/examples/threshold_calibration.md`](docs/examples/threshold_calibration.md). On the real v2 text no threshold separates near-miss from same-event pairs; a "within 1 year" date rule for precise dates would cut near-miss false merges from 3 to 1 at 0.94. The threshold and the date rule are unchanged.
 
 ## Milestone 2 feedback addressed
 
@@ -246,7 +246,7 @@ All model IDs come from environment variables and are recorded on every pipeline
 
 Each seed family has a focal person (healthy baseline, mild decline, moderate decline) and 3–4 relatives. The seed data includes two hard cases on purpose: two relatives in `fam-okafor` upload the same citizenship ceremony as 1992 and 1993 (conflict detection), and in `fam-russo` the same person appears as "Grandpa Joe" and "Joseph Russo" (entity resolution).
 
-Generated datasets add diversity and labeled hard cases at scale: same-event pairs (some with a conflicting year or place), aliases, near-miss pairs (different memories with the same people and place) and sparse items, plus single-uploader and friends-only families. The `v2` numbers above are from a mock-mode run; how generation and validation work is in [`docs/synthetic_data.md`](docs/synthetic_data.md).
+Generated datasets add diversity and labeled hard cases at scale: same-event pairs (some with a conflicting year or place), aliases, near-miss pairs (different memories with the same people and place) and sparse items, plus single-uploader and friends-only families. The `v2` numbers above are from the real run (gpt-5-mini text, gpt-image-2 photos, gpt-4o-mini-tts voices; about $14.43); how generation and validation work is in [`docs/synthetic_data.md`](docs/synthetic_data.md).
 
 The real pilot follows [`docs/real_data_protocol.md`](docs/real_data_protocol.md): each of us told the story behind our own photos, and the other uploaded them as the "family member." Both of us consented. Photos were converted to JPEG with all metadata stripped.
 

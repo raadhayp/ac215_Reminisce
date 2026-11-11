@@ -62,7 +62,10 @@ validation:
   notes_words: [20, 160]
   sparse_notes_words: [2, 24]
   near_duplicate_threshold: 0.93
-  max_repeated_5gram_share: 0.2
+  # The real gpt-5-mini v2 text scores 0.003; the template writer scores 0.19. 0.05 leaves
+  # room for normal variation and fails any writer that falls back to templates (so a
+  # mock-mode run of this config fails here by design; ci.yaml is the no-key config).
+  max_repeated_5gram_share: 0.05
   coverage_tolerance: 0.12
   min_families_for_rates: 15
 

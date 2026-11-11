@@ -138,13 +138,23 @@ memories with the same people and place, 1–2 years apart: must not merge).
 `link.choose_event` whether they merge at each threshold from 0.85 to 0.99
 ([`docs/examples/threshold_calibration.md`](examples/threshold_calibration.md)).
 
-On the mock-mode `v2` dataset (9 same-event pairs, 9 near-miss pairs, 945 other pairs):
-0.94 merges 6 of 9 same-event pairs, but also 5 of 9 near-miss pairs, and no other pairs. No
-threshold separates the two groups. Their template-written notes are nearly identical, and
-the date rule (years within 2) lets near-misses through by design. Ordinary pairs are safe
-from 0.92 up. The threshold is unchanged. The next step is to re-run this on gpt-5-mini-written
-data, then decide whether a stricter date rule (for year-precise dates) or a same-place
-requirement is needed.
+On the real `v2` dataset (gpt-5-mini text; 9 same-event pairs, 9 near-miss pairs, 945 other
+pairs), similarity does not separate the two groups. Same-event pairs score 0.864–0.974 and
+near-miss pairs 0.897–0.962. At 0.94: 6 of 9 same-event pairs merge, 3 of 9 near-misses merge
+wrongly, and no ordinary pair merges (ordinary pairs are safe from 0.92 up). The only
+threshold with no false merge, 0.97, merges just 1 of 9 duplicates.
+
+The date rule is the better lever. Every near-miss pair is 2 years apart, while the
+same-event pairs that disagree are 1 year apart. With "within 1 year when both dates are
+year-precise or finer", near-miss false merges drop from 3 to 1 at 0.94, and same-event merges
+stay at 6. The one left is a "1970s" vs "1972" pair, where the decade keeps the 2-year rule.
+"Same year" also drops near-misses to 1, but it loses a same-event pair whose relatives
+disagree by a year (the conflict-detection case), so it would hide conflicts.
+
+Caveats: near-misses in this dataset are always 2 years apart (the planner tries ±2 first), so
+real near-misses one year apart, like consecutive summers, would still get through; and the
+processor ran in mock mode for this analysis. Neither the threshold nor the date rule has
+changed.
 
 ## What happens when something fails
 

@@ -112,11 +112,18 @@ With fewer than `min_families_for_rates` (15) families, `coverage` and the hard-
 report **SKIPPED (n too small)** instead of pass or fail: shares of 2 families mean nothing.
 Labels are still checked against the data at any size.
 
-The template-collapse limit is 0.2 for v2 and 0.5 for the 2-family `ci` config. The template
-writer measures 0.19 on v2, so the limit only just passes it. We will set the v2 limit from the
-first real gpt-5-mini run, which should sit well below the template writer.
+The template-collapse limit comes from measured runs. The real v2 text (gpt-5-mini) scores
+0.003: almost no 5-word phrase is shared between families. The template writer scores 0.19 on
+the same plan. The v2 limit is 0.05, about 15 times the real value and well below template
+text. So a mock-mode run of `v2.yaml` fails this check, as it should; the no-key config is
+`ci.yaml`, whose limit is 0.5.
 
-The full v2 report (mock mode) is in [`docs/examples/synthetic_report_v2.md`](examples/synthetic_report_v2.md).
+The first real run also corrected a check. The content check flagged the word "patient", which
+families use as an adjective ("she was always so patient") and nurses use about their work.
+That caused 9 of the 12 retries and dropped one family, so the word was removed from the list.
+The diagnostic terms stay.
+
+The full report of the real v2 run is in [`docs/examples/synthetic_report_v2.md`](examples/synthetic_report_v2.md).
 
 ## Ground truth
 
@@ -133,11 +140,22 @@ it writes.
 Before any paid call, the generator prints an estimate. If it is above `max_cost_usd` in the
 config, it stops unless you pass `--yes` (`make synth ... YES=1`). Mock mode never pays.
 
-Prices are in the config, checked on 2026-11-11. A real v2 run is estimated at **$14.50 to
-$15.50**: 260 photos with `gpt-image-2` at 1024², medium quality (about $0.053 each, $13.78),
-$0.43 to $0.67 of speech for 84 voice notes, and 30 writer calls ($0.34, up to $1.03 if every
-family needed all three attempts). The photos are 90% of the cost. `report.md` records the
-estimated and actual cost.
+Prices are in the config, checked on 2026-11-11. The real v2 run (2026-11-11) was estimated at
+$14.79 before writing and $14.43 once the voice scripts existed. It cost about **$14.43**:
+
+| Part | Estimate | Actual |
+|---|---|---|
+| Writer, gpt-5-mini (40 calls incl. retries) | $0.34 | $0.18 |
+| Photos, gpt-image-2 1024² medium (260) | $13.78 | $13.78 |
+| Speech, gpt-4o-mini-tts (84 notes, 23,834 characters) | $0.67 | $0.48 |
+| **Total** | **$14.79** | **$14.43** |
+
+"Actual" is units used times the config prices, not an invoice; the OpenAI usage page is the
+final word. One photo was blocked by OpenAI's output moderation (a memorial scene) and
+succeeded on retry; the blocked attempt may also have been billed (about $0.05). Photos are
+95% of the cost. `report.md` shows $14.29: it counts only the writer responses the final
+dataset uses ($0.14, not the abandoned retries) and the media of the final media run, not two
+photos made before that run was restarted with concurrent calls ($0.11).
 
 ## Scaling to 300 families
 

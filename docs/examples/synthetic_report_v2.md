@@ -1,6 +1,6 @@
 # Synthetic dataset `v2`: PASSED
 
-Seed 20261111, config `ee48dd2ce9d1`, reference year 2026, writer `template` (template-v1).
+Seed 20261111, config `8f07eb0e3ddc`, reference year 2026, writer `llm` (writer-v1).
 
 Models: writer `template (mock)`, media `placeholder (mock)`, embedding `BAAI/bge-small-en-v1.5`.
 
@@ -8,7 +8,7 @@ Models: writer `template (mock)`, media `placeholder (mock)`, embedding `BAAI/bg
 |---|---|---|---|---|---|---|
 | 30 | 30 | 0 | 251 | 260 | 84 | 112 |
 
-Retries: 0 families needed more than one attempt (30 attempts in total).
+Retries: 2 families needed more than one attempt (32 attempts in total).
 
 ## Checks
 
@@ -28,7 +28,7 @@ Retries: 0 families needed more than one attempt (30 attempts in total).
 
 ## Distributions (target vs realized share)
 
-Template collapse: 0.193 of distinct 5-word phrases appear in more than one family.
+Template collapse: 0.003 of distinct 5-word phrases appear in more than one family.
 
 **culture**
 
@@ -131,4 +131,4 @@ Template collapse: 0.193 of distinct 5-word phrases appear in more than one fami
 
 ## Cost (USD)
 
-Writing: $0.00 (0 input and 0 output tokens). Media: estimated $0.00, actual $0.00.
+Writing: $0.00 paid in the run that wrote this dataset (0 input and 0 output tokens), plus $0.14 of responses replayed from the cache (paid for in an earlier run). Media: estimated $14.20, actual $14.15.
