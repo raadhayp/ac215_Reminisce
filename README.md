@@ -205,13 +205,13 @@ What happens to one upload, from photo to searchable memory. The full walkthroug
 
 11. A question is embedded with the same model, compared by cosine similarity against that family's chunks only, and the top matches are returned with their scores and exact chunk text.
 
-Example from the app, Okafor family, query "the day she became an American citizen":
+Example from `make demo`, Okafor family, query "when did Grace become an American citizen?":
 
 | Rank | Memory | Score |
 |---|---|---|
-| 1 | Mom becomes a citizen | 0.761 |
-| 2 | First Time Mom Held Zuri | 0.616 |
-| 3 | Grace's nursing graduation | 0.600 |
+| 1 | Mom becomes a citizen | 0.697 |
+| 2 | Grace's nursing graduation | 0.579 |
+| 3 | Night shifts at Ben Taub | 0.564 |
 
 Full input → output for every family: [`docs/examples/retrieval_example.json`](docs/examples/retrieval_example.json).
 
