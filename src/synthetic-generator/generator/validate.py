@@ -62,7 +62,9 @@ def validate_dataset(
             families[fid] = SyntheticFamily.model_validate(data)
 
     notes = {fid: [u.notes for m in f.memories for u in m.uploads] for fid, f in families.items()}
-    results["template_collapse"], share = checks.template_collapse_problems(notes, config)
+    results["template_collapse"], share = checks.template_collapse_problems(
+        notes, config, write_log.writer
+    )
     axes = checks.coverage_axes(specs, truths, config)
     results["coverage"] = checks.coverage_problems(axes, len(specs), config)
     realized, mismatches = checks.realized_hard_cases(families, labels)

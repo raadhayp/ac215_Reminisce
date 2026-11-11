@@ -37,6 +37,9 @@ class Validation(BaseModel):
     sparse_notes_words: tuple[int, int] = (3, 24)
     near_duplicate_threshold: float = 0.93
     max_repeated_5gram_share: float = 0.2
+    # The template (mock) writer reuses sentences by design, so it gets its own, looser limit;
+    # None means use the same limit as real text.
+    max_repeated_5gram_share_template: float | None = None
     coverage_tolerance: float = 0.12
     # Below this many families the coverage and hard-case-rate checks report
     # "skipped: n too small": shares from a handful of families mean nothing.

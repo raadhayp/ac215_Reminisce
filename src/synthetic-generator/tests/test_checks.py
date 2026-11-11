@@ -132,6 +132,19 @@ def test_template_collapse(ci_config):
     assert share == 0.0 and not problems
 
 
+def test_template_writer_has_its_own_collapse_limit(ci_config):
+    text = {"a": ["we all went down to the lake and swam"], "b": ["we all went down to the lake"]}
+    strict = ci_config.model_copy(
+        update={
+            "validation": ci_config.validation.model_copy(
+                update={"max_repeated_5gram_share": 0.05, "max_repeated_5gram_share_template": 0.9}
+            )
+        }
+    )
+    assert checks.template_collapse_problems(text, strict, "llm")[0]
+    assert not checks.template_collapse_problems(text, strict, "template")[0]
+
+
 def test_coverage(dataset_copy, ci_config):
     out, truth = dataset_copy
     specs = Plan.model_validate_json((out / "specs.json").read_text()).families

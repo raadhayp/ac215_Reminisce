@@ -260,11 +260,13 @@ def repeated_5gram_share(notes_by_family: dict[str, list[str]]) -> float:
 
 
 def template_collapse_problems(
-    notes_by_family: dict[str, list[str]], config: GeneratorConfig
+    notes_by_family: dict[str, list[str]], config: GeneratorConfig, writer: str = "llm"
 ) -> tuple[list[str], float]:
-    """Fail when the repeated 5-gram share is above the configured maximum."""
+    """Fail when the repeated 5-gram share is above the limit for this writer."""
     share = repeated_5gram_share(notes_by_family)
     limit = config.validation.max_repeated_5gram_share
+    if writer == "template" and config.validation.max_repeated_5gram_share_template is not None:
+        limit = config.validation.max_repeated_5gram_share_template
     problems = [f"repeated 5-gram share {share:.3f} > {limit}"] if share > limit else []
     return problems, share
 

@@ -28,6 +28,7 @@ validation:
   sparse_notes_words: [2, 24]
   near_duplicate_threshold: 0.95
   max_repeated_5gram_share: 0.5   # looser: two families of template text
+  max_repeated_5gram_share_template: 0.5
   coverage_tolerance: 0.12
   min_families_for_rates: 15
 # USD, checked 2026-11-11 on developers.openai.com: gpt-5-mini $0.25 / $2.00 per 1M tokens;
