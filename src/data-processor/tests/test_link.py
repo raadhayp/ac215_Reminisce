@@ -60,3 +60,26 @@ def test_disagrees():
     assert not disagrees("place", "Houston", "Federal courthouse, Houston, TX")
     assert disagrees("place", "Dallas", "Houston")
     assert not disagrees("detail", "a", "b")
+
+
+def test_photo_link_needs_compatible_dates():
+    from steps.link import PhotoMatch, photo_link
+
+    near, far = PhotoMatch("e1", 3, "1972-07"), PhotoMatch("e2", 0, "2018")
+    assert photo_link([far, near], "1973").event_id == "e1"  # closest *compatible* match
+    assert photo_link([far], "1973") is None  # same photo, years apart: not a link
+
+
+def test_borderline_logs_close_pairs_and_same_photos_but_not_the_linked_event():
+    from steps.link import PhotoMatch, borderline
+
+    cands = [
+        cand(0.95),
+        EventCandidate("e2", 0.91, "1990", frozenset({"grace"})),
+        EventCandidate("e3", 0.80, "1990", frozenset({"grace"})),
+        EventCandidate("e4", 0.93, "1990", frozenset({"chidi"})),
+        EventCandidate("e5", 0.70, "2018", frozenset()),
+    ]
+    rows = borderline(cands, [PhotoMatch("e5", 0, "2018")], "e1", {"grace"}, "1992", 0.90)
+    assert [r[0] for r in rows] == ["e2", "e5"]  # e3 too far, e4 shares nobody, e1 linked
+    assert rows[1][2]["same_photo"] and not rows[1][2]["dates_compatible"]

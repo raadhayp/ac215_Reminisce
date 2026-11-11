@@ -32,6 +32,13 @@ class Settings(BaseSettings):
     embedding_model: str
 
     event_match_threshold: float = 0.94
+    # Pairs at or above this similarity (with a shared person) that were not linked are logged
+    # to duplicate_candidates for a family to decide. Chosen from data: see
+    # docs/examples/threshold_calibration.md.
+    duplicate_candidate_min: float = 0.92
+    # Two photos whose 64-bit perceptual hashes differ in at most this many bits are the same
+    # picture (re-saved, resized or re-scanned).
+    phash_max_distance: int = 6
     baseline_seed: int = 42
 
     # Paths (inside the container, or on the host for tests)

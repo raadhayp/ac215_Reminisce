@@ -339,3 +339,126 @@ def test_generated_items_replay_the_generated_cache(test_db, pool, logger):
             family_id="fam-marsh",
         )
     assert scene["setting"] == "a recorded generated-scope scene"
+
+
+def _same_photo_upload(family, uploader, notes, approx_date):
+    """fam-marsh's h02 photo, uploaded again by someone else with their own notes and date."""
+    upload = dict(memory(family, "h02")["uploads"][0])
+    upload.update(uploader=uploader, notes=notes, approx_date=approx_date, people_mentioned=[])
+    upload.pop("voice_note", None)
+    return upload
+
+
+def test_same_photo_from_another_relative_links_with_their_notes(
+    test_db, pool, logger, monkeypatch
+):
+    """Same photo + compatible dates = the same memory, even when the text differs a lot."""
+    import orchestrator
+
+    monkeypatch.setattr(test_db, "event_match_threshold", 0.999)  # only the photo rule can link
+    family, base = load_family(test_db, "fam-marsh")
+    first = memory(family, "h02")["uploads"][0]
+    second = _same_photo_upload(
+        family, "David Marsh", "Our canoe trip. I paddled, Helen read the map.", "1973"
+    )
+    with pool.connection() as conn:
+        seed_family(conn, family, base)
+        a = register(conn, family, base, first, with_audio=False)
+        b = register(conn, family, base, second)
+    assert a != b  # two items: the second account was not dropped
+    assert orchestrator.process_item(pool, a, logger) == "done"
+    assert orchestrator.process_item(pool, b, logger) == "done"
+    with pool.connection() as conn:
+        events = db.fetch_all(
+            conn,
+            "SELECT id FROM memory_events WHERE family_id = %(family_id)s",
+            family_id="fam-marsh",
+        )
+        media = db.fetch_all(
+            conn,
+            """SELECT em.event_id, m.phash FROM event_media em JOIN media_items m
+               ON m.id = em.media_item_id WHERE m.family_id = %(family_id)s""",
+            family_id="fam-marsh",
+        )
+        dates = db.fetch_all(
+            conn,
+            """SELECT value FROM facts WHERE family_id = %(family_id)s AND field = 'date'
+               AND verified ORDER BY value""",
+            family_id="fam-marsh",
+        )
+    assert len(events) == 1 and len(media) == 2
+    assert media[0]["phash"] and media[0]["phash"] == media[1]["phash"]
+    assert [d["value"] for d in dates] == ["1972-07", "1973"]  # both accounts kept as facts
+
+
+def test_same_photo_with_distant_dates_is_a_candidate_not_a_link(
+    test_db, pool, logger, monkeypatch
+):
+    """One photo can illustrate two memories: dates far apart -> logged, not linked."""
+    import orchestrator
+
+    monkeypatch.setattr(test_db, "event_match_threshold", 0.999)
+    family, base = load_family(test_db, "fam-marsh")
+    first = memory(family, "h02")["uploads"][0]
+    second = _same_photo_upload(
+        family, "Kate Marsh", "Mom showed us this photo at her retirement party.", "2018"
+    )
+    with pool.connection() as conn:
+        seed_family(conn, family, base)
+        a = register(conn, family, base, first, with_audio=False)
+        b = register(conn, family, base, second)
+    orchestrator.process_item(pool, a, logger)
+    orchestrator.process_item(pool, b, logger)
+    with pool.connection() as conn:
+        events = db.fetch_all(
+            conn,
+            "SELECT id FROM memory_events WHERE family_id = %(family_id)s",
+            family_id="fam-marsh",
+        )
+        [cand] = db.fetch_all(
+            conn,
+            "SELECT * FROM duplicate_candidates WHERE family_id = %(family_id)s",
+            family_id="fam-marsh",
+        )
+    assert len(events) == 2
+    assert cand["status"] == "pending" and cand["signals"]["same_photo"] is True
+    assert cand["signals"]["dates_compatible"] is False and cand["signals"]["phash_distance"] == 0
+
+
+def test_a_pair_decided_different_is_never_logged_again(test_db, pool, logger, monkeypatch):
+    import orchestrator
+
+    monkeypatch.setattr(test_db, "event_match_threshold", 0.999)
+    family, base = load_family(test_db, "fam-marsh")
+    first = memory(family, "h02")["uploads"][0]
+    second = _same_photo_upload(family, "Kate Marsh", "Mom at her retirement party.", "2018")
+    with pool.connection() as conn:
+        seed_family(conn, family, base)
+        a = register(conn, family, base, first, with_audio=False)
+        b = register(conn, family, base, second)
+    orchestrator.process_item(pool, a, logger)
+    orchestrator.process_item(pool, b, logger)
+    with pool.connection() as conn:
+        cand = db.fetch_one(
+            conn,
+            "SELECT * FROM duplicate_candidates WHERE family_id = %(family_id)s",
+            family_id="fam-marsh",
+        )
+        db.execute(
+            conn,
+            """UPDATE duplicate_candidates SET status = 'different', decided_by = 'Kate'
+               WHERE family_id = %(family_id)s AND id = %(id)s""",
+            family_id="fam-marsh",
+            id=cand["id"],
+        )
+        orchestrator._log_candidate(
+            conn, "fam-marsh", str(cand["event_b"]), str(cand["event_a"]), 0.99, {"again": True}
+        )
+        after = db.fetch_all(
+            conn,
+            "SELECT * FROM duplicate_candidates WHERE family_id = %(family_id)s",
+            family_id="fam-marsh",
+        )
+    assert (
+        len(after) == 1 and after[0]["status"] == "different" and "again" not in after[0]["signals"]
+    )

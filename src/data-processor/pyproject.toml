@@ -9,6 +9,7 @@ dependencies = [
     "fastapi>=0.156,<0.157",
     "uvicorn>=0.54,<0.55",
     "openai>=3.35,<4",
+    "imagehash>=4.3,<5",
 ]
 
 [tool.uv]

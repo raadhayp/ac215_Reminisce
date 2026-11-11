@@ -17,10 +17,19 @@ docs/examples/threshold_calibration.md.
 The 0.94 default was calibrated on the synthetic data (see docs/architecture.md): our
 templated chunks make unrelated events of one family score up to ~0.92.
 
-If so, the media is linked to that event instead of creating a duplicate. Then each new
-verified fact is compared with the event's existing verified facts of the same field; if
-they disagree (e.g. 1992 vs 1993), both are put in one conflict group. Conflicts are shown
-to the family and never resolved automatically.
+A second way to link: the **same photo** (perceptual hashes within PHASH_MAX_DISTANCE) with
+compatible dates. With dates too far apart it is not linked, because one photo can illustrate
+two different memories; the pair is logged as a candidate instead.
+
+When an upload links, its media is attached to that event instead of creating a duplicate.
+Then each new verified fact is compared with the event's existing verified facts of the same
+field; if they disagree (e.g. 1992 vs 1993), both are put in one conflict group. Conflicts are
+shown to the family and never resolved automatically.
+
+Pairs that were not linked but are close (similarity >= DUPLICATE_CANDIDATE_MIN and a shared
+person, or the same photo) are logged to duplicate_candidates for the family to decide.
+Nothing acts on those decisions yet: a wrong merge mixes two memories' facts, which is worse
+than a missed one.
 """
 
 from dataclasses import dataclass
@@ -80,6 +89,61 @@ def choose_event(
         ):
             return cand
     return None
+
+
+@dataclass(frozen=True)
+class PhotoMatch:
+    """An existing event that already has (nearly) the same photo."""
+
+    event_id: str
+    distance: int  # differing pHash bits
+    approx_date: str | None
+
+
+def photo_link(matches: list[PhotoMatch], approx_date: str | None) -> PhotoMatch | None:
+    """The closest same-photo event with a compatible date, or None (pure)."""
+    for match in sorted(matches, key=lambda m: m.distance):
+        if dates_compatible(approx_date, match.approx_date):
+            return match
+    return None
+
+
+def borderline(
+    candidates: list[EventCandidate],
+    photo_matches: list[PhotoMatch],
+    linked_event_id: str | None,
+    person_ids: set[str],
+    approx_date: str | None,
+    min_similarity: float,
+) -> list[tuple[str, float, dict]]:
+    """Events to log as possible duplicates of this upload: (event_id, similarity, signals).
+
+    Excludes the event the upload was linked to. Pure: the caller stores the rows.
+    """
+    by_photo = {m.event_id: m for m in photo_matches}
+    out = []
+    for cand in candidates:
+        if cand.event_id == linked_event_id:
+            continue
+        photo = by_photo.get(cand.event_id)
+        shared = len(person_ids & cand.person_ids)
+        if not ((cand.similarity >= min_similarity and shared) or photo):
+            continue
+        out.append(
+            (
+                cand.event_id,
+                cand.similarity,
+                {
+                    "similarity": round(cand.similarity, 4),
+                    "shared_people": shared,
+                    "dates": [approx_date, cand.approx_date],
+                    "dates_compatible": dates_compatible(approx_date, cand.approx_date),
+                    "same_photo": photo is not None,
+                    "phash_distance": photo.distance if photo else None,
+                },
+            )
+        )
+    return out
 
 
 def disagrees(field: str, new_value: str, old_value: str) -> bool:

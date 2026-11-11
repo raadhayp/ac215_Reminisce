@@ -21,7 +21,7 @@ from reminisce_common.embeddings import embed
 from reminisce_common.logging import log, log_step
 from reminisce_common.schemas import Fact, FamilyNotes, SceneDescription, Transcript
 from reminisce_common.storage import local_path
-from steps import chunk, describe, extract, link, resolve, transcribe
+from steps import chunk, describe, extract, link, photo_hash, resolve, transcribe
 
 
 def _family_people(conn: psycopg.Connection, family_id: str) -> list[resolve.Candidate]:
@@ -214,8 +214,9 @@ def rebuild_chunk(
 
 
 def _candidates(
-    conn: psycopg.Connection, family_id: str, vector: list[float]
+    conn: psycopg.Connection, family_id: str, vector: list[float], include: list[str] = ()
 ) -> list[link.EventCandidate]:
+    """The 5 most similar events, plus any events in `include` (e.g. same-photo events)."""
     rows = db.fetch_all(
         conn,
         """SELECT mc.event_id, 1 - (mc.embedding <=> %(vec)s) AS similarity, e.approx_date,
@@ -226,11 +227,13 @@ def _candidates(
            LEFT JOIN event_people ep ON ep.event_id = mc.event_id
            WHERE mc.family_id = %(family_id)s
            GROUP BY mc.event_id, mc.embedding, e.approx_date
-           ORDER BY mc.embedding <=> %(vec)s
-           LIMIT 5""",
+           ORDER BY (mc.event_id = ANY(%(include)s::uuid[])) DESC, mc.embedding <=> %(vec)s
+           LIMIT 5 + cardinality(%(include)s::uuid[])""",
         family_id=family_id,
         vec=Vector(vector),
+        include=list(include),
     )
+    rows = sorted(rows, key=lambda r: -r["similarity"])
     return [
         link.EventCandidate(
             str(r["event_id"]),
@@ -485,6 +488,74 @@ def _attach(
         )
 
 
+def _store_phash(conn: psycopg.Connection, item: dict) -> str:
+    """Compute the photo's perceptual hash and store it on the media item."""
+    with local_path(item["uri"]) as path:
+        value = photo_hash.phash(path)
+    db.execute(
+        conn,
+        "UPDATE media_items SET phash = %(phash)s WHERE family_id = %(family_id)s AND id = %(id)s",
+        family_id=item["family_id"],
+        phash=value,
+        id=item["id"],
+    )
+    return value
+
+
+def _photo_matches(
+    conn: psycopg.Connection, family_id: str, item_id: str, phash: str
+) -> list[link.PhotoMatch]:
+    """Existing events in this family that already have (nearly) the same photo."""
+    rows = db.fetch_all(
+        conn,
+        """SELECT em.event_id, m.phash, e.approx_date
+           FROM media_items m
+           JOIN event_media em ON em.media_item_id = m.id
+           JOIN memory_events e ON e.id = em.event_id
+           WHERE m.family_id = %(family_id)s AND m.kind = 'photo'
+             AND m.phash IS NOT NULL AND m.id <> %(id)s""",
+        family_id=family_id,
+        id=item_id,
+    )
+    limit = get_settings().phash_max_distance
+    best: dict[str, link.PhotoMatch] = {}
+    for r in rows:
+        d = photo_hash.distance(phash, r["phash"])
+        event_id = str(r["event_id"])
+        if d <= limit and (event_id not in best or d < best[event_id].distance):
+            best[event_id] = link.PhotoMatch(event_id, d, r["approx_date"])
+    return list(best.values())
+
+
+def _log_candidate(
+    conn: psycopg.Connection,
+    family_id: str,
+    event_x: str,
+    event_y: str,
+    similarity: float,
+    signals: dict,
+) -> None:
+    """Record a possible duplicate pair; a pair already decided by the family is left alone."""
+    a, b = sorted([event_x, event_y])
+    db.execute(
+        conn,
+        """INSERT INTO duplicate_candidates (family_id, event_a, event_b, similarity, signals)
+           SELECT %(family_id)s, ea.id, eb.id, %(sim)s, %(signals)s::jsonb
+           FROM memory_events ea, memory_events eb
+           WHERE ea.id = %(a)s AND eb.id = %(b)s
+             AND ea.family_id = %(family_id)s AND eb.family_id = %(family_id)s
+           ON CONFLICT (family_id, event_a, event_b) DO UPDATE
+               SET similarity = EXCLUDED.similarity, signals = EXCLUDED.signals,
+                   updated_at = now()
+               WHERE duplicate_candidates.status = 'pending'""",
+        family_id=family_id,
+        a=a,
+        b=b,
+        sim=similarity,
+        signals=json.dumps(signals),
+    )
+
+
 def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger) -> str:
     """Run every step for one upload and write the results. Returns the event id."""
     settings = get_settings()
@@ -551,12 +622,25 @@ def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger)
     )
     with log_step(logger, "link", model=settings.embedding_model, **ctx) as step_info:
         [draft_vec] = embed([draft])
-        candidates = _candidates(conn, family_id, draft_vec)
+        photo_matches = (
+            _photo_matches(conn, family_id, item_id, _store_phash(conn, item))
+            if item["kind"] == "photo"
+            else []
+        )
+        candidates = _candidates(
+            conn, family_id, draft_vec, include=[m.event_id for m in photo_matches]
+        )
         match = link.choose_event(
             candidates, set(person_ids), approx_date, settings.event_match_threshold
         )
+        linked_by = "similarity" if match else None
+        same_photo = link.photo_link(photo_matches, approx_date)
+        if match is None and same_photo is not None:
+            match = next(c for c in candidates if c.event_id == same_photo.event_id)
+            linked_by = "same_photo"
         step_info["best_similarity"] = round(candidates[0].similarity, 4) if candidates else None
-        step_info["linked"] = bool(match)
+        step_info["linked"] = linked_by
+        step_info["photo_matches"] = len(photo_matches)
 
     if match:
         event_id = match.event_id
@@ -581,6 +665,16 @@ def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger)
         )
         event_id = str(row["id"])
         _insert_facts(conn, family_id, event_id, item_id, uploader_id, facts, run_id)
+
+    for other, similarity, signals in link.borderline(
+        candidates,
+        photo_matches,
+        event_id,
+        set(person_ids),
+        approx_date,
+        settings.duplicate_candidate_min,
+    ):
+        _log_candidate(conn, family_id, event_id, other, similarity, signals)
 
     media_ids = [item_id] + [str(c["id"]) for c in children]
     _attach(conn, family_id, event_id, person_ids, media_ids)
