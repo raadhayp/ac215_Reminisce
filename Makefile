@@ -30,7 +30,7 @@ REQUIRE_GCS := $(LOAD_ENV); if [ -z "$$GCS_BUCKET" ] || [ ! -f "$$GOOGLE_APPLICA
   exit 0; fi
 
 .PHONY: help setup run down clean logs test lint lock demo export-sample warm-cache \
-        synthetic-media synth synth-validate synth-push e2e-generated data-pull data-push
+        synthetic-media synth synth-validate synth-push e2e-generated intake data-pull data-push
 
 help:  ## Show available targets
 	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -111,6 +111,9 @@ e2e-generated:  ## Generate the ci dataset, ingest it with the seed set, check t
 	$(MAKE) synth CONFIG=configs/synthetic/ci.yaml
 	SYNTHETIC_SETS=seed,generated docker compose up --build -d --wait api-service
 	API_URL=http://localhost:$(API_HOST_PORT) uv run --script scripts/check_generated_ingest.py
+
+intake:  ## Add real memories with consent: make intake ARGS="status" (see docs/real_data_protocol.md)
+	@DVC_CMD="$(DVC)" uv run --project src/data-collector --frozen python src/data-collector/intake.py $(ARGS)
 
 data-pull:  ## dvc pull every DVC-tracked dataset (real + generated) from GCS; skips without credentials
 	@$(REQUIRE_GCS); $(DVC) pull

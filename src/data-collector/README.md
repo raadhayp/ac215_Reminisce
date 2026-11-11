@@ -8,6 +8,7 @@ registers every photo and voice note in Postgres as a `pending` media item.
 | `main.py` | The job: load → validate → upsert → register → record `pipeline_runs`. |
 | `loaders.py` | Reads seed and generated `family.json` files (per `SYNTHETIC_SETS`) and real `manifest.yaml` files; drops real items without `consent: true`. |
 | `register.py` | Idempotent upserts (`families`, `people`, `media_items` unique on sha256). |
+| `intake.py` | Laptop-only CLI for adding consented real memories (`make intake ARGS=...`); strips photo metadata. Not copied into the image. |
 | `versioning.py` | Data version ID: `syn-<hash>+gen-<hash|none>+real-<dvc md5|none>`. |
 
 The input formats (`reminisce_common.family_data`) and the consistency checks

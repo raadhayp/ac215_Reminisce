@@ -86,6 +86,7 @@ class RealItem(BaseModel):
     voice_note_file: str | None = None
     emotional_weight: int | None = Field(default=None, ge=1, le=5)
     consent: bool = False
+    sha256: str | None = None  # of the stored photo; written by the intake CLI
 
 
 class RealManifest(BaseModel):

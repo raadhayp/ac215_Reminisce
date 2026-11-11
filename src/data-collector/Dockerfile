@@ -13,9 +13,10 @@ ENV UV_COMPILE_BYTECODE=1 \
 COPY common /app/common
 WORKDIR /app/data-collector
 COPY data-collector/pyproject.toml data-collector/uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project
+RUN uv sync --frozen --no-default-groups --no-install-project
 
-COPY data-collector/*.py ./
+COPY data-collector/main.py data-collector/loaders.py data-collector/register.py \
+     data-collector/versioning.py ./
 
 RUN useradd --create-home --uid 1000 app
 USER app

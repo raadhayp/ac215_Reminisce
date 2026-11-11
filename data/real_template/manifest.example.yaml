@@ -1,6 +1,5 @@
-# Template for one real family. Copy to data/raw/real/<family_id>/manifest.yaml
-# (that folder is gitignored and tracked by DVC), put the media next to it under media/,
-# then run `dvc add data/raw/real && make data-push`. See docs/real_data_protocol.md.
+# Format of one real family's manifest: data/raw/real/<family_id>/manifest.yaml (gitignored,
+# tracked by DVC). `make intake` writes it; see docs/real_data_protocol.md.
 family_id: team-raadhay
 family_name: Raadhay (team pilot)
 # Separate, explicit consent to send this family's photos, voice notes and notes to
@@ -21,3 +20,4 @@ items:
     voice_note_file: media/beach.m4a     # optional, recorded by the focal person
     emotional_weight: 4                  # optional, 1-5
     consent: true                        # required: items without consent: true are rejected
+    sha256: "<sha256 of the stored photo>"  # written by the intake tool; blocks duplicates
