@@ -1,0 +1,35 @@
+[project]
+name = "synthetic-generator"
+version = "0.3.0"
+description = "Generate, validate and label synthetic family-memory datasets for Reminisce"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "reminisce-common[embeddings]",
+    "pyyaml>=6.0,<7",
+    "pillow>=13.0,<14",
+    "openai>=3.35,<4",
+]
+
+[project.scripts]
+generator = "generator.__main__:main"
+
+[tool.uv.sources]
+reminisce-common = { path = "../common", editable = true }
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["generator"]
+
+[dependency-groups]
+dev = ["pytest>=9.1", "pytest-cov>=7.1"]
+
+[tool.pytest.ini_options]
+addopts = "--cov=generator --cov-report=term-missing --cov-report=xml"
+testpaths = ["tests"]
+
+[tool.coverage.run]
+omit = ["tests/*"]

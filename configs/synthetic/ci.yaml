@@ -1,0 +1,37 @@
+# Tiny dataset for tests and CI: 2 families, runs in seconds with MOCK_MODELS=true.
+# Too small for the coverage and hard-case-rate checks, which report "skipped: n too small".
+dataset: ci
+seed: 7
+reference_year: 2026
+families: 2
+memories_per_family: [4, 5]
+voice_note_rate: 0.4
+cultures: {italian: 1, nigerian: 1}
+non_us_home_rate: 0.5
+birth_decades: {1940s: 1, 2000s: 1}
+structures: {multigenerational: 1, single_uploader: 1}
+life_periods: {childhood: 0.3, young_adult: 0.3, midlife: 0.25, recent: 0.15}
+themes: [holidays, work, migration, school, sport, music, food, loss, wedding, new_baby, travel, home]
+profiles: {healthy_baseline: 0.5, moderate_decline: 0.5}
+forgetting_rules: {power_law: 0.5, retrograde_gradient: 0.5}
+min_age_for_decline: 55
+hard_cases:
+  same_event_rate: 0.5
+  conflict_rate: 1.0
+  alias_rate: 0.5
+  near_miss_rate: 0.5
+  sparse_rate: 0.1
+max_retries: 2
+max_cost_usd: 1
+validation:
+  notes_words: [20, 160]
+  sparse_notes_words: [2, 24]
+  near_duplicate_threshold: 0.95
+  max_repeated_5gram_share: 0.5   # looser: two families of template text
+  coverage_tolerance: 0.12
+  min_families_for_rates: 15
+prices:
+  text_input_per_mtok: 0.25
+  text_output_per_mtok: 2.0
+  image_each: 0.042
+  tts_per_mchar: 15.0

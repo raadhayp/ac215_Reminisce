@@ -1,0 +1,73 @@
+# Synthetic dataset v2: ~30 generated families for Milestone 3.
+# Scaling up (e.g. to 300 families) means changing `families` (and max_cost_usd) only.
+# Weights are relative; the planner hands out exact counts in proportion (stratified).
+dataset: v2
+seed: 20261111
+reference_year: 2026          # ages and the "recent" life period are computed as of this year
+families: 30
+memories_per_family: [6, 10]
+voice_note_rate: 0.35         # share of uploads with a voice note
+
+cultures:                     # name, place and food banks live in generator/banks.py
+  anglo_american: 1
+  african_american: 1
+  mexican: 1
+  chinese: 1
+  indian: 1
+  filipino: 1
+  vietnamese: 1
+  nigerian: 1
+  italian: 1
+  irish: 1
+  korean: 1
+  lebanese: 1
+non_us_home_rate: 0.3         # share of families living outside the US
+
+birth_decades:                # focal person's birth decade (2000s = young healthy adults)
+  1930s: 1
+  1940s: 3
+  1950s: 3
+  1960s: 2
+  1970s: 1
+  1980s: 1
+  1990s: 1
+  2000s: 2
+
+structures:
+  multigenerational: 3        # spouse, children, grandchildren (or parents and a grandparent)
+  nuclear: 3
+  small: 2                    # two relatives
+  single_uploader: 2          # one relative uploads everything
+  friends_only: 2             # no family: friends upload
+
+life_periods: {childhood: 0.3, young_adult: 0.3, midlife: 0.25, recent: 0.15}
+themes: [holidays, work, migration, school, sport, music, food, loss, wedding, new_baby, travel, home]
+
+# Hidden: these go only to the ground truth, never into family.json.
+profiles: {healthy_baseline: 0.45, mild_decline: 0.3, moderate_decline: 0.25}
+forgetting_rules: {exponential: 0.4, power_law: 0.3, retrograde_gradient: 0.3}
+min_age_for_decline: 55
+
+hard_cases:
+  same_event_rate: 0.3        # share of families where two relatives upload the same memory
+  conflict_rate: 0.5          # share of those pairs that disagree on the year or the place
+  alias_rate: 0.3             # share of families where one person appears under two names
+  near_miss_rate: 0.3         # share of families with two different memories, same people + place
+  sparse_rate: 0.08           # share of uploads that are short, undated or name nobody
+
+max_retries: 2
+max_cost_usd: 20
+
+validation:
+  notes_words: [20, 160]
+  sparse_notes_words: [2, 24]
+  near_duplicate_threshold: 0.93
+  max_repeated_5gram_share: 0.2
+  coverage_tolerance: 0.12
+  min_families_for_rates: 15
+
+prices:                       # USD; check against the provider's price page before a real run
+  text_input_per_mtok: 0.25
+  text_output_per_mtok: 2.0
+  image_each: 0.042
+  tts_per_mchar: 15.0
