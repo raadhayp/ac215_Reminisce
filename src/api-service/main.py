@@ -11,6 +11,7 @@ import psycopg
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 
+import duplicates
 import queries
 import retrieval
 import sessions
@@ -43,6 +44,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(uploads.router)
+app.include_router(duplicates.router)
 app.include_router(retrieval.router)
 app.include_router(sessions.router)
 
