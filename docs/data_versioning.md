@@ -1,77 +1,121 @@
 # Data versioning
 
-Reminisce uses two tools for data, split by one rule: **anything personal goes to DVC and
-Google Cloud Storage, never to git.**
+Git is not our data store. Real and generated data sit side by side in our GCS bucket, tracked
+by DVC; git holds only their `.dvc` pointers. The one exception is a small hand-built seed set,
+kept in git on purpose (see below).
 
-## What each tool tracks
+## Layout
 
-| Data | Where | Tracked by | Why |
-|---|---|---|---|
-| `data/synthetic/` — 3 families, 25 photos, 12 voice notes, `family.json` | git | git | Fake and small (≈6 MB). Graders need it to run the system with no cloud access. |
-| `data/ground_truth/` — hidden evaluation truth | git | git | Small JSON; versioned with the code that will evaluate against it (M3). Never mounted into containers. |
-| `data/cache/synthetic/` — recorded real model responses for the synthetic data | git | git | Lets mock mode replay real whisper / gpt-5-mini outputs without an API key. ≈300 KB. |
-| `data/raw/real/` — team and friends' real photos, voice notes, manifests | GCS | DVC (`data/raw/real.dvc`) | Real personal media must stay private. Git only stores a pointer (an md5 hash). |
-| `data/cache/real/` — recorded model responses for real data (only families that consented to external models) | GCS | DVC (`data/cache/real.dvc`) | Model outputs about real people are as private as the media. |
-| `data/uploads/` — files uploaded through the app | local disk or GCS (`STORAGE_BACKEND`) | neither | Runtime data; lives with the database, not with the code. |
+```
+data/synthetic/families/        3 hand-built seed families: the in-git sample and test fixtures   git
+data/synthetic/generated/       generated datasets, one folder per dataset (v2, ...)              DVC → GCS
+data/ground_truth/              ground truth for the 3 seed families (small JSON)                 git
+data/ground_truth/generated/    ground truth for generated datasets                               DVC → GCS
+data/cache/synthetic/           recorded model responses for the seed families (~300 KB)          git
+data/cache/generated/           recorded model responses for generated data, and the generator's
+                                own LLM writer cache                                              DVC → GCS
+data/cache/real/                recorded model responses for real data                            DVC → GCS
+data/raw/real/                  real photos, voice notes and manifests                            DVC → GCS
+data/uploads/                   files uploaded through the app (runtime data, local or GCS)       neither
+```
 
-DVC remote: `gs://$GCS_BUCKET/dvc`. The bucket name is not committed. `make setup` reads
-`GCS_BUCKET` and `GCP_PROJECT` from `.env` and writes the remote into `.dvc/config.local`,
-which git ignores.
+The DVC pointers are `data/synthetic/generated.dvc`, `data/ground_truth/generated.dvc`,
+`data/cache/generated.dvc`, `data/raw/real.dvc` and `data/cache/real.dvc`. The generated ones
+are created by the first `make synth-push`. Each pointed-to folder is gitignored. The DVC
+remote is `gs://$GCS_BUCKET/dvc`; `make setup` writes it into `.dvc/config.local`, which git
+ignores, so the bucket name is never committed.
+
+## Why the seed set is still in git
+
+The three seed families are about 6 MB: 25 photos, 12 voice notes and three `family.json`
+files, written and checked by hand. They stay in git because:
+
+- **CI and graders have no bucket access.** The integration tests rely on hard cases in them
+  (the conflicting citizenship year in `fam-okafor`, the "Grandpa Joe" / Joseph Russo alias in
+  `fam-russo`). Without them in git, `make run` and `make test` would need GCP credentials.
+- **They are small and do not grow.** All growth happens in generated and real data, which
+  go to DVC.
+- Our TF said a very small amount of synthetic data in git is fine.
+
+Their recorded model responses (`data/cache/synthetic/`) stay in git for the same reason: mock
+mode replays real whisper-1 and gpt-5-mini output for them without an API key.
 
 ## The data version ID
 
 The data-collector computes one ID per run and writes it to `pipeline_runs.data_version`:
 
 ```
-syn-<first 8 hex of sha256 over sorted "path:sha256" lines of every synthetic file>
-  +real-<first 8 hex of the directory md5 in data/raw/real.dvc>
+syn-<hash of data/synthetic/families>+gen-<hash of GENERATED_DIR | none>+real-<real.dvc md5 | none>
 ```
 
-Example: `syn-5b30005f+real-none`.
+Example: `syn-10d00691+gen-e3ecede4+real-4a1d0b46` (seed, the `ci` generated dataset, the pilot).
 
-- The synthetic part changes whenever any committed synthetic file changes.
-- The real part is the hash DVC records when someone runs `dvc add data/raw/real`.
-- It is `real-none` when no real data was loaded in that run, even if git contains a `.dvc`
-  file (for example a grader without bucket access). The ID describes the data the
-  containers actually consumed.
+- **syn** is the first 8 hex of sha256 over sorted `path:sha256` lines of every seed file. It
+  changes whenever a seed file changes.
+- **gen** is the same hash over the generated folder the collector loaded. We hash the files,
+  not the `.dvc` pointer, because right after `make synth` the pointer is missing or stale
+  until someone runs `make synth-push`. The files are what the containers actually read.
+- **real** is the directory md5 DVC writes into `data/raw/real.dvc`. Real data only enters the
+  repo through `dvc add`, so the pointer always matches.
+- A part is **none** when that data was not loaded in the run: generated data not requested in
+  `SYNTHETIC_SETS`, or no real manifests (a grader without bucket access), even if git has a
+  pointer for it. The ID describes the data the containers consumed.
 
-Every memory event, fact and chunk stores the `pipeline_run_id`, so any memory traces back
-to a data version, a git commit (`GIT_COMMIT`, set by `make run`) and the model IDs
+Every memory event, fact and chunk stores its `pipeline_run_id`, so any memory traces back to a
+data version, a git commit (`GIT_COMMIT`, set by `make run`) and the model IDs
 (`pipeline_runs.models`). The UI footer shows the latest run.
 
-## Which data version each container uses
+## Which data each container loads
+
+`SYNTHETIC_SETS` picks the synthetic data: `seed` (the default, same as Milestone 2) or
+`seed,generated` (also every dataset under `GENERATED_DIR`).
+
+```bash
+make run                                 # seed only: syn-...+gen-none+real-...
+SYNTHETIC_SETS=seed,generated make run   # seed + every generated dataset you have pulled
+```
 
 | Container | Reads | Mount |
 |---|---|---|
-| data-collector | `data/synthetic`, `data/raw/real` (+ `real.dvc` for the hash) | read-only |
+| data-collector | `data/synthetic` (seed + generated), `data/raw/real` (+ `real.dvc` for the hash) | read-only |
 | data-processor | the same media + `data/cache` (reads in mock mode, writes in real mode) and `data/uploads` | media read-only, cache read-write |
 | api-service | `data/synthetic`, `data/raw/real`, `data/uploads` (to serve files) | uploads read-write |
+| synthetic-generator (profile `generate`, not in `make run`) | `configs/`; writes `data/{synthetic,ground_truth,cache}/generated` | read-write |
 | postgres | nothing from `data/` | — |
 
-All containers in one `make run` see the same checkout, so they use the same data version:
-the one in that run's `pipeline_runs` row. `data/ground_truth` is not mounted anywhere.
+The processor keeps recorded model responses apart by source: seed data in
+`data/cache/synthetic/` (git), generated data in `data/cache/generated/` (DVC), real data and
+app uploads in `data/cache/real/` (DVC). So nothing generated or real can end up in the git
+cache. `data/ground_truth` is mounted only into the generator, and only its `generated/` part.
 
-## Reproducing a data version
+## Reproducing a version
 
 ```bash
-git checkout data-v1          # code + synthetic data + .dvc pointers for that version
-make data-pull                # fetch the matching real data from GCS (needs credentials)
-make clean && make run        # rebuild the graph; the footer shows the same data version
+git checkout data-v2                     # code, seed set and every .dvc pointer for that version
+make data-pull                           # fetch generated + real data from GCS (needs credentials)
+SYNTHETIC_SETS=seed,generated make clean run
 ```
 
-Tag convention: `data-v1`, `data-v2`, … on the commit where the data changed. A tag marks a
+The footer shows the same data version as the original run. Generated data can also be rebuilt
+without the bucket: `make synth CONFIG=configs/synthetic/v2.yaml` reproduces a mock-mode dataset
+byte for byte, and the text of a real-mode one from its cached LLM responses (in `data/cache/generated/`); real photos and voices come from the bucket.
+
+Tag convention: `data-v1`, `data-v2`, ... on the commit where the data changed. A tag marks a
 dataset, not a code release.
 
-## Adding real data (team only)
+## Adding data
 
 ```bash
-cp data/real_template/manifest.example.yaml data/raw/real/<family_id>/manifest.yaml
-# put photos/voice notes in data/raw/real/<family_id>/media/, edit the manifest, set consent: true
-uvx --from 'dvc[gs]==3.67.1' dvc add data/raw/real
-git add data/raw/real.dvc && git commit -m "Add real data batch"
-make data-push
-git tag data-v2
+# generated
+make synth CONFIG=configs/synthetic/v2.yaml   # writes data/synthetic/generated/v2 + its truth
+make synth-push                               # dvc add the 3 generated folders, dvc push, print git commands
+
+# real (see docs/real_data_protocol.md)
+make intake ARGS="add-item ..."               # consent, metadata stripping, validation
+make intake ARGS="publish"                    # dvc add data/raw/real, dvc push, print git commands
 ```
+
+Then commit the updated `.dvc` files and tag `data-vN`.
 
 Credentials: `GOOGLE_APPLICATION_CREDENTIALS` in `.env` points to a service-account key
 stored **outside the repo** (e.g. `~/.config/reminisce/gcp-key.json`). The service account
