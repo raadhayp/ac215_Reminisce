@@ -128,8 +128,12 @@ def write_dataset(
                 written = template_writer.write_family(spec, config.seed, attempt)
             else:
                 written, usage = llm(spec, feedback)
-                log.input_tokens += usage["input"]
-                log.output_tokens += usage["output"]
+                if usage.get("cached"):
+                    log.cached_input_tokens += usage["input"]
+                    log.cached_output_tokens += usage["output"]
+                else:
+                    log.input_tokens += usage["input"]
+                    log.output_tokens += usage["output"]
             try:
                 data = assemble(spec, written, audio_ext)
             except ValueError as exc:

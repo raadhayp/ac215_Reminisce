@@ -82,6 +82,8 @@ def validate_dataset(
     passed = all(s != "fail" for s in status.values())
     tokens_in = sum(f.input_tokens for f in write_log.families)
     tokens_out = sum(f.output_tokens for f in write_log.families)
+    cached_in = sum(f.cached_input_tokens for f in write_log.families)
+    cached_out = sum(f.cached_output_tokens for f in write_log.families)
     report = {
         "dataset": config.dataset,
         "passed": passed,
@@ -120,6 +122,7 @@ def validate_dataset(
         "cost_usd": {
             "write_actual": round(text_cost(config.prices, tokens_in, tokens_out), 4),
             "write_tokens": {"input": tokens_in, "output": tokens_out},
+            "write_replayed": round(text_cost(config.prices, cached_in, cached_out), 4),
             "media_estimate": media_log.get("estimate_usd", 0.0),
             "media_actual": media_log.get("actual_usd", 0.0),
         },
@@ -201,8 +204,10 @@ def render_markdown(report: dict) -> str:
         "",
         "## Cost (USD)",
         "",
-        f"Writing: ${cost['write_actual']:.2f} ({cost['write_tokens']['input']} input and "
-        f"{cost['write_tokens']['output']} output tokens). Media: estimated "
+        f"Writing: ${cost['write_actual']:.2f} paid in the run that wrote this dataset "
+        f"({cost['write_tokens']['input']} input and {cost['write_tokens']['output']} output "
+        f"tokens), plus ${cost['write_replayed']:.2f} of responses replayed from the cache "
+        "(paid for in an earlier run). Media: estimated "
         f"${cost['media_estimate']:.2f}, actual ${cost['media_actual']:.2f}.",
         "",
     ]

@@ -71,14 +71,18 @@ def prompt_input(spec: FamilySpec, feedback: list[str]) -> str:
 def write_family(
     spec: FamilySpec, feedback: list[str], settings: GeneratorSettings, cache_dir: Path, client=None
 ) -> tuple[WrittenFamily, dict]:
-    """Return the written family and token usage ({'input': n, 'output': n, 'cached': bool})."""
+    """Return the written family and token usage ({'input': n, 'output': n, 'cached': bool}).
+
+    A cached response returns the usage recorded when it was paid for, flagged cached=True,
+    so the report can show what the dataset cost even when a re-run pays nothing.
+    """
     model = settings.writer_model()
     path = cache_dir / f"{cache_key(spec, feedback, model)}.json"
     if path.is_file():
         cached = json.loads(path.read_text())
         return WrittenFamily.model_validate(cached["written"]), {
-            "input": 0,
-            "output": 0,
+            "input": cached["usage"]["input"],
+            "output": cached["usage"]["output"],
             "cached": True,
         }
     client = client or openai_client(settings)

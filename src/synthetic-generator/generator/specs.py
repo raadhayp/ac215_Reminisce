@@ -155,8 +155,10 @@ class FamilyLog(BaseModel):
     attempts: int
     status: Literal["ok", "dropped"]
     problems: list[list[str]] = Field(default_factory=list)  # one list per failed attempt
-    input_tokens: int = 0
+    input_tokens: int = 0  # calls paid for in this run
     output_tokens: int = 0
+    cached_input_tokens: int = 0  # responses replayed from the cache (paid for earlier)
+    cached_output_tokens: int = 0
 
 
 class WriteLog(BaseModel):

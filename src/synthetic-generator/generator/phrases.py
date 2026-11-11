@@ -424,7 +424,10 @@ VOICE_OPENERS = (
 )
 VOICE_CLOSERS = ("Yeah. That's the one.", "Anyway... yeah.", "I love this one.", "So, yeah.")
 
-# Clinical or diagnostic wording that must never appear in generated text.
+# Clinical or diagnostic wording that must never appear in generated text. "patient" is
+# deliberately not here: families write "she was so patient", and nurses tell work stories
+# about their patients; neither is a claim about anyone's health. (The first real v2 run
+# dropped a nurse's family for it.)
 CLINICAL_TERMS = (
     "dementia",
     "alzheimer*",
@@ -432,8 +435,6 @@ CLINICAL_TERMS = (
     "cognitive decline",
     "cognitive impairment",
     "memory loss",
-    "patient",
-    "patients",
     "symptom*",
     "prognos*",
     "neurolog*",

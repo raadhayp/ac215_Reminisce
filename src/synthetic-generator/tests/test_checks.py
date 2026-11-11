@@ -117,7 +117,7 @@ def test_content_clinical_wording_and_names_in_photo_prompts(family):
 
 def test_content_does_not_flag_ordinary_words(family):
     _, upload = plain_upload(family)
-    upload["notes"] += " She waited patiently."
+    upload["notes"] += " She was patient with the patients on her ward."
     assert run(family)["content"] == []
 
 

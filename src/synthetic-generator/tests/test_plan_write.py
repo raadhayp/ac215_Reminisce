@@ -124,6 +124,7 @@ def test_llm_writer_uses_structured_outputs_and_caches(v2_plan, tmp_path):
 
     again, usage = llm_writer.write_family(spec, [], settings, tmp_path, client)
     assert again == written and usage["cached"] and len(responses.calls) == 1
+    assert usage["input"] == 1200  # the usage recorded when it was paid for
     llm_writer.write_family(spec, ["[narrative] fix it"], settings, tmp_path, client)
     assert len(responses.calls) == 2  # feedback is part of the cache key
     assert "fix it" in responses.calls[1]["input"][0]["content"]
