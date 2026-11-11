@@ -46,7 +46,7 @@ def configure_env() -> None:
 
 configure_env()
 
-from reminisce_common.dates import life_period  # noqa: E402
+from reminisce_common.dates import life_period, year_of  # noqa: E402
 from reminisce_common.embeddings import embed  # noqa: E402
 from reminisce_common.schemas import FamilyNotes  # noqa: E402
 from steps import chunk, describe, extract, link, resolve, transcribe  # noqa: E402
@@ -209,6 +209,44 @@ def date_rule_whatif(found: list[dict], threshold: float) -> list[str]:
     return rows
 
 
+def interpretation(pos: list[float], near: list[float], found: list[dict], current: float):
+    """The plain-language reading of the numbers above (markdown bullets)."""
+    near_gaps = sorted(
+        {
+            abs(year_of(p["a"]["date"]) - year_of(p["b"]["date"]))
+            for p in found
+            if p["kind"] == "near_miss" and year_of(p["a"]["date"]) and year_of(p["b"]["date"])
+        }
+    )
+    candidate_min = float(os.environ.get("DUPLICATE_CANDIDATE_MIN", "0.92"))
+    return [
+        f"- **Similarity alone cannot separate the two groups.** Same-event pairs score "
+        f"{pos[0]:.3f}-{pos[-1]:.3f} and near-miss pairs {near[0]:.3f}-{near[-1]:.3f}: the ranges "
+        "overlap, so any threshold either misses duplicates or merges near-misses.",
+        "- **A false merge is worse than a missed one.** A wrong merge mixes two memories' "
+        "facts into one event (and can raise conflicts between facts that never disagreed); a "
+        "missed link only leaves two events that a family can join later. So the threshold "
+        f"stays at {current:.2f}, where ordinary pairs never merge, and dates do the separating.",
+        "- **The date-rule gain is partly by construction.** Generated near-miss pairs are "
+        + (
+            f"all exactly {near_gaps[0]} years apart"
+            if len(near_gaps) == 1
+            else f"{', '.join(map(str, near_gaps))} years apart"
+        )
+        + " (the planner tries 2 years first), so "
+        "a 1-year rule blocks them by design. Real near-misses one year apart (consecutive "
+        "summers) would still pass it.",
+        f"- **Borderline pairs are logged, not acted on.** Unlinked pairs at or above "
+        f"{candidate_min:.2f} that share a person, and the same photo with dates too far apart, "
+        "go to `duplicate_candidates`. Family decisions on them (same / different / unsure) "
+        "become labeled data to recalibrate linking on real families. The edge was chosen "
+        "from candidate counts per family (docs/architecture.md).",
+        "- **M4 plan: three bands,** switched on once the review UI exists: auto-link when "
+        "certain, ask the family in the middle band, keep separate below it. A link never "
+        "overwrites facts and can be undone.",
+    ]
+
+
 def table(found: list[dict]) -> list[dict]:
     """Merges, false merges, precision and recall at every threshold."""
     rows = []
@@ -317,6 +355,10 @@ def main() -> int:
         "| Date rule | Same-event merged | Near-miss false merges | Other false merges |",
         "|---|---|---|---|",
         *date_rule_whatif(found, current),
+        "",
+        "## What this means",
+        "",
+        *interpretation(pos, near, found, current),
         "",
         "## Recommendation",
         "",

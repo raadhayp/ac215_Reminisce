@@ -18,7 +18,10 @@ Harvard AC215 (Productionizing AI) · Milestone 3 · LLM track (RAG pipeline) ·
 - **Schema**: `media_items.source` allows `generated`, and generated data has its own model-response cache (`data/cache/generated/`). Run `make clean` once to recreate the database.
 - **CI**: the generator is in the test matrix, and a new job generates a small dataset and ingests it end to end with the real containers.
 - **Reproducibility check** (`make repro-check`): ingests the seed set twice from scratch and fails if any chunk or embedding drifts. See [Reproducible ingestion](#reproducible-ingestion).
-- **Threshold calibration** (`make calibrate`): precision and recall of the event-match threshold on labeled same-event and near-miss pairs, in [`docs/examples/threshold_calibration.md`](docs/examples/threshold_calibration.md). On the real v2 text no threshold separates near-miss from same-event pairs; a "within 1 year" date rule for precise dates would cut near-miss false merges from 3 to 1 at 0.94. The threshold and the date rule are unchanged.
+- **Threshold calibration** (`make calibrate`): precision and recall of the event-match threshold on labeled same-event and near-miss pairs, in [`docs/examples/threshold_calibration.md`](docs/examples/threshold_calibration.md). Similarity alone cannot separate them (same-event 0.864–0.974, near-miss 0.897–0.962), so the threshold stays at 0.94 and dates do the separating.
+- **Stricter date rule for linking**: two dates that are both a year or finer must be within 1 year (was 2); decades keep 2. Near-miss false merges on the real v2 pairs drop from 3/9 to 1/9, with 6/9 duplicates still linked; the 1992/1993 citizenship conflict still links and is flagged.
+- **Same photo, two relatives**: the same file uploaded by another family member is now kept as their own account (it used to be dropped), and a perceptual hash links the same photo when dates are compatible.
+- **Duplicate candidates**: unlinked pairs at or above 0.92 that share a person, or the same photo with distant dates, are logged to `duplicate_candidates`; families can review them through `GET`/`POST /families/{id}/duplicate-candidates`. Nothing acts on decisions yet; they are labeled data for M4.
 
 ## Milestone 2 feedback addressed
 
@@ -33,7 +36,7 @@ Harvard AC215 (Productionizing AI) · Milestone 3 · LLM track (RAG pipeline) ·
 | TF: scale synthetic data now, line up ~10 real people | v2 config with 30 families (300 is one number); Ed post, participant guide and consent script; `make intake ARGS=status` tracks progress to 10 | `configs/synthetic/`, [`docs/collection/`](docs/collection/) |
 | Q&A: "what if someone has no family?" | Generated data includes single-uploader and friends-only families | `structures` in `configs/synthetic/v2.yaml` |
 | Q&A: "if you re-ingest, how do I know embeddings don't change?" | `make repro-check` ingests twice from an empty database and compares every chunk's text hash and embedding, and checks a committed baseline | `scripts/repro_check.py`, [`docs/examples/repro/`](docs/examples/repro/) |
-| Q&A: "biggest weakness?" (threshold set from ~6 scores) | Generated data labels same-event and near-miss pairs; `make calibrate` measures precision and recall at 0.85–0.99 with the processor's own code | `scripts/calibrate_threshold.py`, [`docs/examples/threshold_calibration.md`](docs/examples/threshold_calibration.md) |
+| Q&A: "biggest weakness?" (threshold set from ~6 scores) | Labeled same-event and near-miss pairs measured with the processor's own code; the date rule tightened from the data; borderline pairs logged for families to label | `scripts/calibrate_threshold.py`, [`docs/examples/threshold_calibration.md`](docs/examples/threshold_calibration.md), [`docs/architecture.md`](docs/architecture.md#borderline-pairs-logged-not-acted-on) |
 | Q&A: concise answers on scaling | A short crib of likely questions with two-sentence answers | [`docs/synthetic_data.md`](docs/synthetic_data.md#qa-notes-two-sentences-each) |
 
 ## Quick start (no API key needed)
@@ -294,7 +297,7 @@ Any memory can be traced back to the data version and model versions that produc
 | Env-var configuration | No hosts, ports, buckets or model names in code, so the same images run anywhere. |
 | Per-family consent for model APIs | `allow_external_models` comes from each family's manifest and defaults to false. The processor calls OpenAI only for families that opted in; others are processed from their notes alone. In the pilot, only Zani's photos were sent to OpenAI. |
 | Family isolation in code | DB helpers reject family-scoped SQL without a `family_id` parameter, API routes 404 on another family's resources, and tests check that retrieval never crosses families. |
-| Event-match threshold 0.94, measured | Our templated chunks make unrelated memories in one family score up to 0.92, so the planned 0.85 would have merged separate events (on real data, two memories a day apart score 0.858). The true duplicate scores 0.966. Configurable; details in `docs/architecture.md`. |
+| Event-match threshold 0.94, measured; dates within 1 year | Our templated chunks make unrelated memories in one family score up to 0.92, so the planned 0.85 would have merged separate events. On labeled pairs, similarity cannot separate duplicates from near-misses, and a false merge (two memories' facts mixed) is worse than a missed link, so 0.94 stays and the date rule does the separating. Borderline pairs are logged for families to decide. Details in `docs/architecture.md`. |
 
 ---
 
@@ -343,4 +346,6 @@ Any memory can be traced back to the data version and model versions that produc
 - Cloud: Cloud Run for the API and processor, Vertex AI Pipelines reusing `steps/`, Cloud SQL for Postgres, GCS for uploads, Cloud Logging for the JSON logs.
 - Privacy: local `faster-whisper` so real voice notes never leave our infrastructure.
 - Model migration (M4): `gpt-5-mini-2025-08-07` shuts down on December 11, 2026. Move the processor's photo description and extraction (`VLM_MODEL`, `EXTRACTION_MODEL`) to a supported model, then re-warm the recorded-response cache (`make warm-cache`) so mock mode replays the new model's outputs. The generator keeps its own `GENERATOR_MODEL`, so generated datasets are not affected.
+- Linking in three bands (M4): auto-link when certain, ask the family in the middle band, keep separate below it, switched on once the review UI exists. Links never overwrite facts and can be undone; family decisions on `duplicate_candidates` recalibrate the bands.
+- Synthetic v3: vary the gap between near-miss memories from 0 to 3 years (v2 always uses 2, which flatters the 1-year date rule).
 - M4–M5: design doc, ≥ 70% coverage, Kubernetes with manual scaling, CI/CD on merge to `main`, and retraining gated on the evaluation targets.

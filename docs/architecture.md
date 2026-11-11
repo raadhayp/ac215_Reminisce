@@ -54,7 +54,7 @@ every item the collector registered.
 
 | Stage | Where | What happens | Why |
 |---|---|---|---|
-| **Pre-processing** | data-collector, `uploads.py` | Schema validation (pydantic); cross-field checks (people exist, dates inside lifetimes, plausible ages, files exist); **consent** (`consent: true` required for real items); **hashing** (sha256 → idempotent registration); **metadata normalization** (synthetic `family.json` and real `manifest.yaml` both become one `FamilyNotes` shape with uploader, relationship, date, place, people) | Bad or unconsented data never enters the graph; re-runs never duplicate anything; downstream code sees one format |
+| **Pre-processing** | data-collector, `uploads.py` | Schema validation (pydantic); cross-field checks (people exist, dates inside lifetimes, plausible ages, files exist); **consent** (`consent: true` required for real items); **hashing** (sha256 + uploader → idempotent registration; the same file from another relative is their own upload); **metadata normalization** (synthetic `family.json` and real `manifest.yaml` both become one `FamilyNotes` shape with uploader, relationship, date, place, people) | Bad or unconsented data never enters the graph; re-runs never duplicate anything; downstream code sees one format |
 | **Processing** | data-processor `steps/transcribe`, `describe`, `extract` | Unstructured inputs (audio, pixels, free text) become structured records: transcript + voice features, scene fields, an extracted event | The model calls, isolated behind `models.py` |
 | **Post-processing** | data-processor `steps/extract` (provenance), `resolve`, `link`, `chunk` | **Provenance assignment** (verified only if supported by the family's own words); **entity resolution**; **event linking + conflict detection**; **chunking + embedding** | Turns model output into a trustworthy graph: separates fact from guess, merges duplicates, flags disagreements, makes it searchable |
 
@@ -106,9 +106,11 @@ Example output: `docs/examples/retrieval_example.json`.
 
 ## Calibrating the event-match threshold
 
-Linking requires shared people, compatible dates (years within 2) **and** cosine similarity
-of the draft chunk to an existing event's chunk at or above `EVENT_MATCH_THRESHOLD`. We
-measured the best-match similarity of every upload during full runs (chunk template `event-v2`):
+Linking requires shared people, compatible dates **and** cosine similarity of the draft chunk
+to an existing event's chunk at or above `EVENT_MATCH_THRESHOLD`. (Dates were "years within
+2" in Milestone 2; since Milestone 3 they are "within 1 year when both dates are a year or
+finer", see below.) We measured the best-match similarity of every upload during full runs
+(chunk template `event-v2`):
 
 | Run | True duplicate (citizenship, two relatives) | Highest similarity between *different* events |
 |---|---|---|
@@ -139,22 +141,72 @@ memories with the same people and place, 1–2 years apart: must not merge).
 ([`docs/examples/threshold_calibration.md`](examples/threshold_calibration.md)).
 
 On the real `v2` dataset (gpt-5-mini text; 9 same-event pairs, 9 near-miss pairs, 945 other
-pairs), similarity does not separate the two groups. Same-event pairs score 0.864–0.974 and
-near-miss pairs 0.897–0.962. At 0.94: 6 of 9 same-event pairs merge, 3 of 9 near-misses merge
-wrongly, and no ordinary pair merges (ordinary pairs are safe from 0.92 up). The only
-threshold with no false merge, 0.97, merges just 1 of 9 duplicates.
+pairs):
 
-The date rule is the better lever. Every near-miss pair is 2 years apart, while the
-same-event pairs that disagree are 1 year apart. With "within 1 year when both dates are
-year-precise or finer", near-miss false merges drop from 3 to 1 at 0.94, and same-event merges
-stay at 6. The one left is a "1970s" vs "1972" pair, where the decade keeps the 2-year rule.
-"Same year" also drops near-misses to 1, but it loses a same-event pair whose relatives
-disagree by a year (the conflict-detection case), so it would hide conflicts.
+- **Similarity alone cannot separate same-event from near-miss pairs.** Same-event pairs score
+  0.864–0.974 and near-miss pairs 0.897–0.962. The ranges overlap, so any threshold either
+  misses duplicates or merges near-misses. Ordinary pairs never merge from 0.92 up.
+- **A false merge is worse than a missed one.** A wrong merge mixes two memories' facts into
+  one event, and can flag conflicts between facts that never disagreed. A missed link only
+  leaves two events that a family can join later. So `EVENT_MATCH_THRESHOLD` stays at 0.94.
+- **Dates do the separating.** Since Milestone 3, two dates that are both a year or finer must
+  be within 1 year (relatives who disagree by a year, like the 1992/1993 citizenship, still
+  link and are flagged); a decade keeps the 2-year tolerance. At 0.94 this keeps 6 of 9
+  duplicates linked and cuts near-miss false merges from 3 of 9 to 1 of 9 (the one left is a
+  "1970s" vs "1972" pair). "Same year" would lose the year-conflict case.
+- **That gain is partly by construction.** Every generated near-miss is exactly 2 years apart
+  (the planner tries 2 years first), so a 1-year rule blocks them by design. Real near-misses
+  one year apart, like consecutive summers, would still link. The next dataset (v3) varies the
+  gap from 0 to 3 years.
 
-Caveats: near-misses in this dataset are always 2 years apart (the planner tries ±2 first), so
-real near-misses one year apart, like consecutive summers, would still get through; and the
-processor ran in mock mode for this analysis. Neither the threshold nor the date rule has
-changed.
+The analysis ran the processor's steps in mock mode (extraction from the notes, a stub scene
+line), so real-model chunk text will differ somewhat.
+
+### Same photo, two relatives
+
+Media items are unique on (family, file sha256, uploader). Re-registering a file is a no-op,
+but the same photo from another family member is a new item with their own notes. (Until
+Milestone 3 the key was only (family, sha256), which silently dropped the second relative's
+notes.) The processor stores a perceptual hash (pHash, 64 bits) per photo, so re-saved,
+resized or re-scanned copies also match (`PHASH_MAX_DISTANCE`, 6 bits):
+
+- same photo + compatible dates → linked to the existing event; the new notes become that
+  relative's facts, and disagreements are flagged as usual;
+- same photo + dates too far apart → kept separate and logged as a candidate, because one
+  photo can illustrate two different memories (a wedding photo shown again at an anniversary).
+
+### Borderline pairs: logged, not acted on
+
+Auto-linking is unchanged by all this. Pairs that were not linked but look close are written
+to `duplicate_candidates` (family_id, event_a, event_b, similarity, signals, status,
+decided_by, decided_at): similarity at or above `DUPLICATE_CANDIDATE_MIN` with a shared
+person, or the same photo. Families can see them and decide through
+`GET /families/{id}/duplicate-candidates` and
+`POST /families/{id}/duplicate-candidates/{candidate_id}/decision` (same / different /
+unsure). A decision changes nothing in the graph yet; it is labeled data for recalibrating
+linking on real families. A pair decided "different" is never logged again.
+
+The lower edge was chosen from data (`scripts/duplicate_candidate_report.py`, seed + v2
+ingested with every pair at or above 0.85 logged):
+
+| Edge | Seed: unrelated pairs | v2: pairs logged | v2: unrelated | v2: near-miss | Most in one family |
+|---|---|---|---|---|---|
+| 0.88 | 4 | 87 | 77 | 8 | 9 |
+| 0.90 | 2 | 26 | 19 | 7 | 4 |
+| **0.92** | **0** | **5** | **2** | **3** | **1** |
+
+At 0.92 an unrelated pair is rare (2 in 30 generated families, none in the seed set), and a
+third of the near-misses reach a family for a decision. It catches none of the 3 missed
+duplicates, which score below it: for now the log mostly guards against wrong merges rather
+than recovering missed links.
+
+### Milestone 4 plan: three bands
+
+Once the review UI exists, linking moves to three bands: **auto-link** when certain (high
+similarity, same people, compatible dates, or the same photo), **ask the family** in the
+middle band, and **keep separate** below it. Family decisions recalibrate the band edges.
+A link never overwrites facts (each relative's account stays a separate set of facts) and can
+be undone.
 
 ## What happens when something fails
 

@@ -11,6 +11,7 @@ http://localhost:8000/docs.
 | `queries.py` | Family-scoped read queries; groups facts into verified / unverified / conflicts. |
 | `retrieval.py` | `POST /retrieve`: embed the query, cosine search in `memory_chunks` for one family. |
 | `uploads.py` | `POST .../uploads` (type and size checks, `storage.save`, notify the processor) and media serving. |
+| `duplicates.py` | `GET .../duplicate-candidates` and `POST .../duplicate-candidates/{id}/decision`: possible duplicates logged by the processor, and the family's same / different / unsure decision. |
 | `sessions.py` | Baseline next cue, sessions and recall attempts (`outcome`, `resonance`). |
 | `hints.py` | The fixed 4-level hint ladder, built only from verified, non-conflicting facts. |
 | `deps.py` | Pooled connection per request and the family check every `/families/{id}/...` route uses. |

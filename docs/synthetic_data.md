@@ -114,9 +114,10 @@ Labels are still checked against the data at any size.
 
 The template-collapse limit comes from measured runs. The real v2 text (gpt-5-mini) scores
 0.003: almost no 5-word phrase is shared between families. The template writer scores 0.19 on
-the same plan. The v2 limit is 0.05, about 15 times the real value and well below template
-text. So a mock-mode run of `v2.yaml` fails this check, as it should; the no-key config is
-`ci.yaml`, whose limit is 0.5.
+the same plan. The v2 limit for LLM text is 0.05, about 15 times the real value and well
+below template text, so an LLM writer that falls back to templates fails. The template writer
+repeats sentences by design and has its own limit (0.25 in v2, 0.5 in `ci.yaml`), so a no-key
+run of either config still passes.
 
 The first real run also corrected a check. The content check flagged the word "patient", which
 families use as an adjective ("she was always so patient") and nurses use about their work.
