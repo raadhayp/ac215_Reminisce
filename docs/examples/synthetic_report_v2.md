@@ -1,6 +1,6 @@
 # Synthetic dataset `v2`: PASSED
 
-Seed 20261111, config `8f07eb0e3ddc`, reference year 2026, writer `llm` (writer-v1).
+Seed 20261111, config `c7c604b6b91a`, reference year 2026, writer `llm` (writer-v1).
 
 Models: writer `template (mock)`, media `placeholder (mock)`, embedding `BAAI/bge-small-en-v1.5`.
 
