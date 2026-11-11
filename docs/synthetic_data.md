@@ -28,10 +28,14 @@ Vertex AI pipeline.
 | 5. `validate` | everything above | `report.json`, `report.md`; exit 1 on failure | local embeddings only |
 
 **Code decides the facts and the writer only writes prose.** The planner picks every
-structured field: who is in the family and when they were born, each memory's date, place,
-theme and life period, who uploads it, who is mentioned, which uploads get voice notes, and
-which are hard cases. The writer (gpt-5-mini, or templates in mock mode) returns only a
-caption, notes, a photo prompt and a voice script per upload, in a narrow schema
+structured field:
+
+- who is in the family and when they were born;
+- each memory's date, place, theme and life period;
+- who uploads it and who is mentioned;
+- which uploads get voice notes, and which are hard cases.
+
+The writer (gpt-5-mini, or templates in mock mode) returns only a caption, notes, a photo prompt and a voice script per upload, in a narrow schema
 (`WrittenFamily`). Code then assembles `family.json`, fills in file paths and gives each
 speaker a distinct TTS voice. So a writer can make text worse, but it cannot change who was
 there or when, or quietly drop a hard case.
@@ -112,19 +116,19 @@ With fewer than `min_families_for_rates` (15) families, `coverage` and the hard-
 report **SKIPPED (n too small)** instead of pass or fail: shares of 2 families mean nothing.
 Labels are still checked against the data at any size.
 
-The template-collapse limit comes from measured runs. The real v2 text (gpt-5-mini) scores
+The template-collapse limit comes from measured runs. The v2 text from the real-model run (gpt-5-mini) scores
 0.003: almost no 5-word phrase is shared between families. The template writer scores 0.19 on
 the same plan. The v2 limit for LLM text is 0.05, about 15 times the real value and well
 below template text, so an LLM writer that falls back to templates fails. The template writer
 repeats sentences by design and has its own limit (0.25 in v2, 0.5 in `ci.yaml`), so a no-key
 run of either config still passes.
 
-The first real run also corrected a check. The content check flagged the word "patient", which
+The first real-model run also corrected a check. The content check flagged the word "patient", which
 families use as an adjective ("she was always so patient") and nurses use about their work.
 That caused 9 of the 12 retries and dropped one family, so the word was removed from the list.
 The diagnostic terms stay.
 
-The full report of the real v2 run is in [`docs/examples/synthetic_report_v2.md`](examples/synthetic_report_v2.md).
+The full report of the v2 real-model run is in [`docs/examples/synthetic_report_v2.md`](examples/synthetic_report_v2.md).
 
 ## Ground truth
 
@@ -141,7 +145,7 @@ it writes.
 Before any paid call, the generator prints an estimate. If it is above `max_cost_usd` in the
 config, it stops unless you pass `--yes` (`make synth ... YES=1`). Mock mode never pays.
 
-Prices are in the config, checked on 2026-11-11. The real v2 run (2026-11-11) was estimated at
+Prices are in the config, checked on 2026-11-11. The v2 real-model run (2026-11-11) was estimated at
 $14.79 before writing and $14.43 once the voice scripts existed. It cost about **$14.43**:
 
 | Part | Estimate | Actual |
@@ -181,9 +185,10 @@ cost limit. Every step reads and writes files and caches model responses, so it 
 on a laptop or as a Vertex AI component.
 
 **How do you know the generated data is good?**
-Ten automatic checks run on every dataset: schema, the collector's consistency rules, narrative
+Eleven automatic checks run on every dataset: schema, the collector's consistency rules, narrative
 quality, life-period coherence, near-duplicates, template collapse, diversity coverage, hard
-cases, ground-truth isolation and clinical wording. A failing family is rewritten with the
+cases, ground-truth isolation (checked per family and for the whole dataset) and clinical
+wording. A failing family is rewritten with the
 problems fed back, then dropped, and the report records all of it.
 
 **How is diversity controlled?**

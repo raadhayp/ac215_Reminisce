@@ -42,9 +42,10 @@ systems are compared on the same memory set. A run that breaks this does not cou
 ### Robustness
 - All of the above on simulated patients whose forgetting follows **different rules than the
   model assumes** (`data/ground_truth/`: power-law forgetting, and a retrograde gradient where
-  recent memories fade first), plus exponential forgetting with heavy day-to-day noise. The
-  simulator supports exactly these three rules: `exponential`, `power_law` and
-  `retrograde_gradient`. The system must not win only by learning its own simulator.
+  recent memories fade first). The third rule is the model's own, `exponential`; one seed
+  family pairs it with high day-to-day variability. The simulator supports exactly these three
+  rules: `exponential`, `power_law` and `retrograde_gradient`. The system must not win only by
+  learning its own simulator.
 
 ## Targets
 
@@ -55,7 +56,7 @@ systems are compared on the same memory set. A run that breaks this does not cou
 | Mean hints per memory, adaptive vs fixed-hint baseline | **≥ 20 % fewer** |
 | Recall model AUC on held-out sessions | **≥ 0.75** |
 | Recall model log-loss | **lower than both simple predictors** |
-| Targets hold on the mismatched-forgetting simulated patients | at least 2 of the 3 profiles |
+| Targets hold on the mismatched-forgetting simulated patients | at least 2 of the 3 forgetting rules |
 | Coverage constraint (every memory cued at least once every 5 sessions, same memory set for all systems) | **met in every compared run** |
 
 These targets are the smallest gaps we would consider meaningful, and we will revisit them
@@ -68,7 +69,8 @@ retrained model is only promoted if it meets them.
 
 | Data | Size | Status |
 |---|---|---|
-| Synthetic families | 3 families, 14 family-supplied people, 24 memories (25 uploads, 12 voice notes) | done (M2) |
+| Seed families (hand-built) | 3 families, 14 family-supplied people, 24 memories (25 uploads, 12 voice notes) | done (M2) |
+| Generated synthetic dataset v2 | 30 families, 112 people, 251 memories, 260 photos, 84 voice notes, labeled hard cases (`docs/synthetic_data.md`) | done (M3) |
 | Real memories from the team (pilot) | 2 families (team-raadhay, team-zani), 11 memories, 11 photos, 20 people, with consent, collected with `docs/real_data_protocol.md` | done (M2); more friends in M3 |
 | Simulated patients | ≈ 12 simulated patients × 20 sessions (≈ 240 sessions, ≈ 1,200–2,400 recall attempts (5–10 memories per session)) | M3 |
 | Recall-model method check | Duolingo half-life regression dataset (public) | M3 |

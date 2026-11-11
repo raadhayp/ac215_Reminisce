@@ -135,12 +135,13 @@ is configurable and should be re-checked as more real data arrives (M3).
 ### Re-checking it with labeled pairs (Milestone 3)
 
 Generated datasets label same-event pairs (should merge) and near-miss pairs (two different
-memories with the same people and place, 1–2 years apart: must not merge).
+memories with the same people and place, 1 or 2 years apart (the planner tries 2 first, and in
+v2 every one is 2 years apart): must not merge).
 `make calibrate` builds both uploads' draft chunks with the processor's own steps and asks
 `link.choose_event` whether they merge at each threshold from 0.85 to 0.99
 ([`docs/examples/threshold_calibration.md`](examples/threshold_calibration.md)).
 
-On the real `v2` dataset (gpt-5-mini text; 9 same-event pairs, 9 near-miss pairs, 945 other
+On the `v2` dataset from the real-model run (gpt-5-mini text; 9 same-event pairs, 9 near-miss pairs, 945 other
 pairs):
 
 - **Similarity alone cannot separate same-event from near-miss pairs.** Same-event pairs score
@@ -150,8 +151,8 @@ pairs):
   one event, and can flag conflicts between facts that never disagreed. A missed link only
   leaves two events that a family can join later. So `EVENT_MATCH_THRESHOLD` stays at 0.94.
 - **Dates do the separating.** Since Milestone 3, two dates that are both a year or finer must
-  be within 1 year (relatives who disagree by a year, like the 1992/1993 citizenship, still
-  link and are flagged); a decade keeps the 2-year tolerance. At 0.94 this keeps 6 of 9
+  be within 1 year. Relatives who disagree by a year, like the 1992/1993 citizenship, still
+  link and are flagged. A decade keeps the 2-year tolerance. At 0.94 this keeps 6 of 9
   duplicates linked and cuts near-miss false merges from 3 of 9 to 1 of 9 (the one left is a
   "1970s" vs "1972" pair). "Same year" would lose the year-conflict case.
 - **That gain is partly by construction.** Every generated near-miss is exactly 2 years apart

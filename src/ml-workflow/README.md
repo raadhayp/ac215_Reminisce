@@ -1,3 +1,3 @@
 # ml-workflow
 
-Planned for Milestone 3: Vertex AI Pipeline (preprocess → train → evaluate) that reuses the pure step functions from `src/data-processor/steps/`.
+Placeholder, planned for M3–M5: a Vertex AI Pipeline (generate → preprocess → train → evaluate) that reuses the synthetic-generator steps and the pure step functions in `src/data-processor/steps/` (M3).

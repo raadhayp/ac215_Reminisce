@@ -4,8 +4,10 @@ One file per synthetic family describing how its focal person's simulated memory
 severity, decline rate, day-to-day variability, a per-memory baseline strength, and the
 forgetting rule the simulator will use in Milestone 3.
 
-**Nothing in the running system reads these files.** They are not mounted into any container,
-and the data-processor and api-service have no code path that opens them. Two of the three
+**Nothing in the running system reads these files.** They are not mounted into any pipeline or
+app container, and the data-processor and api-service have no code path that opens them. The
+only container that sees ground truth is the optional synthetic-generator, which mounts
+`generated/` to write it. Two of the three
 families use a forgetting rule that differs from the recall model's assumption (power law,
 retrograde gradient), so in Milestone 3 the system cannot score well just by learning the
 assumptions of its own simulator.

@@ -1,3 +1,3 @@
 # model-deploy
 
-Planned for Milestone 3: serves the trained recall model behind an endpoint (Cloud Run / Vertex AI).
+Placeholder, planned for M3–M5: serves the trained recall model behind an endpoint on Cloud Run or Vertex AI (M3).

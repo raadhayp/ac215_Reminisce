@@ -1,6 +1,6 @@
 # Event-match threshold calibration
 
-Dataset `v2` (writer: llm), 9 same-event pairs (should merge), 9 near-miss pairs and 945 other same-family pairs (must not merge). Each pair's draft chunks are built with the processor's own steps; a pair merges when `link.choose_event` accepts it (similarity at or above the threshold, a shared person, compatible dates: within 1 year when both dates are a year or finer, else within 2).
+Dataset `v2` (writer: llm), 9 same-event pairs (should merge), 9 near-miss pairs and 945 other same-family pairs (must not merge). Each pair's draft chunks are built with the processor's own steps. A pair merges when `link.choose_event` accepts it: similarity at or above the threshold, a shared person, and compatible dates (within 1 year when both dates are a year or finer, else within 2).
 
 | Similarity | min | median | max |
 |---|---|---|---|
@@ -39,7 +39,7 @@ Dataset `v2` (writer: llm), 9 same-event pairs (should merge), 9 near-miss pairs
 - **Similarity alone cannot separate the two groups.** Same-event pairs score 0.864-0.974 and near-miss pairs 0.897-0.962: the ranges overlap, so any threshold either misses duplicates or merges near-misses.
 - **A false merge is worse than a missed one.** A wrong merge mixes two memories' facts into one event (and can raise conflicts between facts that never disagreed); a missed link only leaves two events that a family can join later. So the threshold stays at 0.94, where ordinary pairs never merge, and dates do the separating.
 - **The date-rule gain is partly by construction.** Generated near-miss pairs are all exactly 2 years apart (the planner tries 2 years first), so a 1-year rule blocks them by design. Real near-misses one year apart (consecutive summers) would still pass it.
-- **Borderline pairs are logged, not acted on.** Unlinked pairs at or above 0.92 that share a person, and the same photo with dates too far apart, go to `duplicate_candidates`. Family decisions on them (same / different / unsure) become labeled data to recalibrate linking on real families. The edge was chosen from candidate counts per family (docs/architecture.md).
+- **Borderline pairs are logged, not acted on.** Unlinked pairs at or above 0.92 that share a person, and the same photo with dates too far apart, go to `duplicate_candidates`. Family decisions on them (same / different / unsure) become labeled data to recalibrate linking on real families. The edge was chosen from candidate counts per family, in [docs/architecture.md](../architecture.md#borderline-pairs-logged-not-acted-on).
 - **M4 plan: three bands,** switched on once the review UI exists: auto-link when certain, ask the family in the middle band, keep separate below it. A link never overwrites facts and can be undone.
 
 ## Recommendation

@@ -21,7 +21,7 @@ data/uploads/                   files uploaded through the app (runtime data, lo
 
 The DVC pointers are `data/synthetic/generated.dvc`, `data/ground_truth/generated.dvc`,
 `data/cache/generated.dvc`, `data/raw/real.dvc` and `data/cache/real.dvc`. The generated ones
-are created by the first `make synth-push`. Each pointed-to folder is gitignored. The DVC
+were created by `make synth-push`, which also updates them. Each pointed-to folder is gitignored. The DVC
 remote is `gs://$GCS_BUCKET/dvc`; `make setup` writes it into `.dvc/config.local`, which git
 ignores, so the bucket name is never committed.
 
@@ -48,7 +48,8 @@ The data-collector computes one ID per run and writes it to `pipeline_runs.data_
 syn-<hash of data/synthetic/families>+gen-<hash of GENERATED_DIR | none>+real-<real.dvc md5 | none>
 ```
 
-Example: `syn-10d00691+gen-e3ecede4+real-4a1d0b46` (seed, the `ci` generated dataset, the pilot).
+Example: `syn-10d00691+gen-ee8517dc+real-4a1d0b46` (the seed set, generated dataset v2 at
+`data-v2.1`, the team pilot). "syn" is the seed set: `SYNTHETIC_SETS=seed`, families `fam-*`.
 
 - **syn** is the first 8 hex of sha256 over sorted `path:sha256` lines of every seed file. It
   changes whenever a seed file changes.
@@ -91,17 +92,21 @@ cache. `data/ground_truth` is mounted only into the generator, and only its `gen
 ## Reproducing a version
 
 ```bash
-git checkout data-v2                     # code, seed set and every .dvc pointer for that version
+git checkout data-v2.1                   # code, seed set and every .dvc pointer for that version
 make data-pull                           # fetch generated + real data from GCS (needs credentials)
 SYNTHETIC_SETS=seed,generated make clean run
 ```
 
 The footer shows the same data version as the original run. Generated data can also be rebuilt
 without the bucket: `make synth CONFIG=configs/synthetic/v2.yaml` reproduces a mock-mode dataset
-byte for byte, and the text of a real-mode one from its cached LLM responses (in `data/cache/generated/`); real photos and voices come from the bucket.
+byte for byte. For a real-model dataset it rebuilds the text from the cached LLM responses
+(in `data/cache/generated/`); its photos and voices come from the bucket.
 
-Tag convention: `data-v1`, `data-v2`, ... on the commit where the data changed. A tag marks a
-dataset, not a code release.
+Tags: `data-vN` on the commit where the data changed, and `data-vN.M` when only a dataset's
+reports or logs changed. A tag marks a dataset, not a code release. Two tags exist:
+`data-v2` and `data-v2.1` hold the same 30 families; v2.1 corrects the model names in v2's
+report (`report.md`, `report.json`, `media_log.json`), and because the `gen-` part hashes every
+file in the folder, its ID changes from `gen-0a587e69` to `gen-ee8517dc`. Use `data-v2.1`.
 
 ## Adding data
 
@@ -115,7 +120,7 @@ make intake ARGS="add-item ..."               # consent, metadata stripping, val
 make intake ARGS="publish"                    # dvc add data/raw/real, dvc push, print git commands
 ```
 
-Then commit the updated `.dvc` files and tag `data-vN`.
+Then commit the updated `.dvc` files and tag `data-vN` (or `data-vN.M`, see above).
 
 Credentials: `GOOGLE_APPLICATION_CREDENTIALS` in `.env` points to a service-account key
 stored **outside the repo** (e.g. `~/.config/reminisce/gcp-key.json`). The service account

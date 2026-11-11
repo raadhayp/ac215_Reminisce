@@ -8,37 +8,6 @@ Harvard AC215 (Productionizing AI) · Milestone 3 · LLM track (RAG pipeline) ·
 
 ---
 
-## Changes since Milestone 2
-
-- **Synthetic data generator** (`src/synthetic-generator`, `make synth`): config-driven, seeded generation of families with photos, voice notes, labeled hard cases and hidden ground truth; ten automatic quality checks with retries; a report per dataset. Details: [`docs/synthetic_data.md`](docs/synthetic_data.md).
-- **Generated data lives in DVC, not git.** New layout under `data/{synthetic,ground_truth,cache}/generated/`; only the 3 hand-built seed families stay in git, as test fixtures. `SYNTHETIC_SETS=seed,generated` loads generated data; the default run is unchanged.
-- **New data version ID**: `syn-<seed>+gen-<generated|none>+real-<real|none>`. See [`docs/data_versioning.md`](docs/data_versioning.md).
-- **Real-memory intake CLI** (`make intake`): consent per item, HEIC to JPEG, EXIF/GPS stripping, duplicate checks, name-free status, one-command DVC publish. Participant kit and Ed recruiting post in [`docs/collection/`](docs/collection/).
-- **Shared validator**: the file formats, consistency checks and life-period rule moved into `reminisce_common`, so the collector and the generator validate data the same way.
-- **Schema**: `media_items.source` allows `generated`, and generated data has its own model-response cache (`data/cache/generated/`). Run `make clean` once to recreate the database.
-- **CI**: the generator is in the test matrix, and a new job generates a small dataset and ingests it end to end with the real containers.
-- **Reproducibility check** (`make repro-check`): ingests the seed set twice from scratch and fails if any chunk or embedding drifts. See [Reproducible ingestion](#reproducible-ingestion).
-- **Threshold calibration** (`make calibrate`): precision and recall of the event-match threshold on labeled same-event and near-miss pairs, in [`docs/examples/threshold_calibration.md`](docs/examples/threshold_calibration.md). Similarity alone cannot separate them (same-event 0.864–0.974, near-miss 0.897–0.962), so the threshold stays at 0.94 and dates do the separating.
-- **Stricter date rule for linking**: two dates that are both a year or finer must be within 1 year (was 2); decades keep 2. Near-miss false merges on the real v2 pairs drop from 3/9 to 1/9, with 6/9 duplicates still linked; the 1992/1993 citizenship conflict still links and is flagged.
-- **Same photo, two relatives**: the same file uploaded by another family member is now kept as their own account (it used to be dropped), and a perceptual hash links the same photo when dates are compatible.
-- **Duplicate candidates**: unlinked pairs at or above 0.92 that share a person, or the same photo with distant dates, are logged to `duplicate_candidates`; families can review them through `GET`/`POST /families/{id}/duplicate-candidates`. Nothing acts on decisions yet; they are labeled data for M4.
-
-## Milestone 2 feedback addressed
-
-| Feedback | What changed | Where |
-|---|---|---|
-| Automate the synthetic data workflow | One command runs plan → write → media → truth → validate; each step also runs alone, from files to files, ready to be a Vertex AI component | `src/synthetic-generator/`, `make synth` |
-| Expand dataset diversity | Config targets for 12 cultural backgrounds, homes in and outside the US, birth decades 1930s–2000s, 5 family structures, 12 themes, 4 life periods; stratified sampling hits them | `configs/synthetic/v2.yaml`, [`docs/synthetic_data.md`](docs/synthetic_data.md) |
-| Systematic validation for quality and consistency | 10 checks (schema, consistency, narrative, life period, near-duplicates, template collapse, coverage, hard cases, ground-truth isolation, clinical wording); failing families are rewritten or dropped; `report.md` per dataset | `generator/checks.py`, [`docs/examples/synthetic_report_v2.md`](docs/examples/synthetic_report_v2.md) |
-| Structured memory collection pipelines | Intake CLI replaces hand-edited YAML; it enforces consent and privacy and validates with the collector's own rules | `src/data-collector/intake.py`, [`docs/real_data_protocol.md`](docs/real_data_protocol.md) |
-| Efficient data management, keep growing and organizing | Generated and real data side by side in GCS through DVC; per-dataset folders; a version ID that names every part loaded | [`docs/data_versioning.md`](docs/data_versioning.md) |
-| TF: git is not the data repository | Only the 3 seed families (CI fixtures) stay in git; everything generated goes to DVC | `.gitignore`, `make synth-push` |
-| TF: scale synthetic data now, line up ~10 real people | v2 config with 30 families (300 is one number); Ed post, participant guide and consent script; `make intake ARGS=status` tracks progress to 10 | `configs/synthetic/`, [`docs/collection/`](docs/collection/) |
-| Q&A: "what if someone has no family?" | Generated data includes single-uploader and friends-only families | `structures` in `configs/synthetic/v2.yaml` |
-| Q&A: "if you re-ingest, how do I know embeddings don't change?" | `make repro-check` ingests twice from an empty database and compares every chunk's text hash and embedding, and checks a committed baseline | `scripts/repro_check.py`, [`docs/examples/repro/`](docs/examples/repro/) |
-| Q&A: "biggest weakness?" (threshold set from ~6 scores) | Labeled same-event and near-miss pairs measured with the processor's own code; the date rule tightened from the data; borderline pairs logged for families to label | `scripts/calibrate_threshold.py`, [`docs/examples/threshold_calibration.md`](docs/examples/threshold_calibration.md), [`docs/architecture.md`](docs/architecture.md#borderline-pairs-logged-not-acted-on) |
-| Q&A: concise answers on scaling | A short crib of likely questions with two-sentence answers | [`docs/synthetic_data.md`](docs/synthetic_data.md#qa-notes-two-sentences-each) |
-
 ## Quick start (no API key needed)
 
 Prerequisites: Docker Desktop (running), `make`, `git`, and [uv](https://docs.astral.sh/uv/).
@@ -49,7 +18,7 @@ make run       # builds and starts all services; the first build takes a few min
 open http://localhost:3000
 ```
 
-`make run` is the whole pipeline in one command. It ingests 3 synthetic families (24 memories, 25 photos, 12 voice notes), builds the memory graph and embeddings, then serves the app. Mock mode replays real model outputs recorded in `data/cache/synthetic/`, so you see actual Whisper and gpt-5-mini results without a key.
+`make run` is the whole pipeline in one command. It ingests the 3 seed families (24 memories, 25 photos, 12 voice notes), builds the memory graph and embeddings, then serves the app. Mock mode replays real model outputs recorded in `data/cache/synthetic/`, so you see actual Whisper and gpt-5-mini results without a key.
 
 | Command | What it does |
 |---|---|
@@ -87,6 +56,41 @@ docker compose up -d postgres           # just the database
 docker compose up api-service           # the API plus the services it depends on
 cd src/api-service && uv sync           # local virtual environment for one service
 ```
+
+---
+
+## Changes since Milestone 2
+
+- **Synthetic data generator** (`src/synthetic-generator`, `make synth`): config-driven, seeded generation of families with photos, voice notes, labeled hard cases and hidden ground truth; 11 automatic quality checks with retries; a report per dataset. Details: [`docs/synthetic_data.md`](docs/synthetic_data.md).
+- **Generated data lives in DVC, not git.** New layout under `data/{synthetic,ground_truth,cache}/generated/`; only the 3 hand-built seed families stay in git, as test fixtures. `SYNTHETIC_SETS=seed,generated` loads generated data; the default run is unchanged.
+- **New data version ID**: `syn-<seed>+gen-<generated|none>+real-<real|none>`. See [`docs/data_versioning.md`](docs/data_versioning.md).
+- **Real-memory intake CLI** (`make intake`): consent per item, HEIC to JPEG, EXIF/GPS stripping, duplicate checks, name-free status, one-command DVC publish. Participant kit and Ed recruiting post in [`docs/collection/`](docs/collection/).
+- **Shared validator**: the file formats, consistency checks and life-period rule moved into `reminisce_common`, so the collector and the generator validate data the same way.
+- **Schema**: `media_items.source` allows `generated`, and generated data has its own model-response cache (`data/cache/generated/`). Run `make clean` once to recreate the database.
+- **CI**: the generator is in the test matrix, and a new job generates a small dataset and ingests it end to end with the real containers.
+- **Reproducibility check** (`make repro-check`): ingests the seed set twice from scratch and fails if any chunk or embedding drifts. See [Reproducible ingestion](#reproducible-ingestion).
+- **Threshold calibration** (`make calibrate`): precision and recall of the event-match threshold on labeled same-event and near-miss pairs, in [`docs/examples/threshold_calibration.md`](docs/examples/threshold_calibration.md). Similarity alone cannot separate them (same-event 0.864–0.974, near-miss 0.897–0.962), so the threshold stays at 0.94 and dates do the separating.
+- **Stricter date rule for linking**: two dates that are both a year or finer must be within 1 year (was 2); decades keep 2. Near-miss false merges on the v2 (real-model run) pairs drop from 3/9 to 1/9, with 6/9 duplicates still linked; the 1992/1993 citizenship conflict still links and is flagged.
+- **Same photo, two relatives**: the same file uploaded by another family member is now kept as their own account (it used to be dropped), and a perceptual hash links the same photo when dates are compatible.
+- **Duplicate candidates**: unlinked pairs at or above 0.92 that share a person, or the same photo with distant dates, are logged to `duplicate_candidates`; families can review them through `GET`/`POST /families/{id}/duplicate-candidates`. Nothing acts on decisions yet; they are labeled data for M4.
+
+---
+
+## Milestone 2 feedback addressed
+
+| Feedback | What changed | Where |
+|---|---|---|
+| Automate the synthetic data workflow | One command runs plan → write → media → truth → validate; each step also runs alone, from files to files, ready to be a Vertex AI component | `src/synthetic-generator/`, `make synth` |
+| Expand dataset diversity | Config targets for 12 cultural backgrounds, homes in and outside the US, birth decades 1930s–2000s, 5 family structures, 12 themes, 4 life periods; stratified sampling hits them | `configs/synthetic/v2.yaml`, [`docs/synthetic_data.md`](docs/synthetic_data.md) |
+| Systematic validation for quality and consistency | 11 checks (schema, consistency, narrative, life period, near-duplicates, isolation per family and per dataset, clinical wording, template collapse, coverage, hard cases); failing families are rewritten or dropped; `report.md` per dataset | `generator/checks.py`, [`docs/examples/synthetic_report_v2.md`](docs/examples/synthetic_report_v2.md) |
+| Structured memory collection pipelines | Intake CLI replaces hand-edited YAML; it enforces consent and privacy and validates with the collector's own rules | `src/data-collector/intake.py`, [`docs/real_data_protocol.md`](docs/real_data_protocol.md) |
+| Efficient data management, keep growing and organizing | Generated and real data side by side in GCS through DVC; per-dataset folders; a version ID that names every part loaded | [`docs/data_versioning.md`](docs/data_versioning.md) |
+| TF: git is not the data repository | Only the 3 seed families (CI fixtures) stay in git; everything generated goes to DVC | `.gitignore`, `make synth-push` |
+| TF: scale synthetic data now, line up ~10 real people | v2 config with 30 families (300 is one number); Ed post, participant guide and consent script; `make intake ARGS=status` tracks progress to 10 | `configs/synthetic/`, [`docs/collection/`](docs/collection/) |
+| Q&A: "what if someone has no family?" | Generated data includes single-uploader and friends-only families | `structures` in `configs/synthetic/v2.yaml` |
+| Q&A: "if you re-ingest, how do I know embeddings don't change?" | `make repro-check` ingests twice from an empty database and compares every chunk's text hash and embedding, and checks a committed baseline | `scripts/repro_check.py`, [`docs/examples/repro/`](docs/examples/repro/) |
+| Q&A: "biggest weakness?" (threshold set from ~6 scores) | Labeled same-event and near-miss pairs measured with the processor's own code; the date rule tightened from the data; borderline pairs logged for families to label | `scripts/calibrate_threshold.py`, [`docs/examples/threshold_calibration.md`](docs/examples/threshold_calibration.md), [`docs/architecture.md`](docs/architecture.md#borderline-pairs-logged-not-acted-on) |
+| Q&A: concise answers on scaling | A short crib of likely questions with two-sentence answers | [`docs/synthetic_data.md`](docs/synthetic_data.md#qa-notes-two-sentences-each) |
 
 ---
 
@@ -163,12 +167,13 @@ src/common/                  shared package: config, db, logging, embeddings, sc
 src/data-collector/          one-shot ingestion job, plus intake.py (real-memory intake CLI)
 src/synthetic-generator/     synthetic dataset generator (CLI)
 configs/synthetic/           generator configs: v2.yaml (30 families), ci.yaml (2 families)
-src/data-processor/          models.py + steps/{transcribe,describe,extract,resolve,link,chunk}.py
+src/data-processor/          models.py + steps/{transcribe,describe,extract,resolve,link,photo_hash,chunk}.py
 src/api-service/             FastAPI app
 src/frontend/                React + Vite + nginx
-src/{model-training,model-deploy,ml-workflow,deployment}/   placeholders for M3–M5
+src/{model-training,model-deploy,ml-workflow,deployment}/   placeholders, planned for M3–M5
 data/                        seed set, ground truth, caches, real_template (generated + real data via DVC)
-scripts/                     retrieval demo, sample export, generated-ingest check
+scripts/                     retrieval demo, sample export, repro check, threshold calibration,
+                             duplicate-candidate report, CI helpers (generated-ingest check, batch wait)
 docs/                        architecture, data versioning, synthetic data, collection kit, evidence
 ```
 
@@ -223,19 +228,16 @@ One known source of change: the "recent" life period is relative to today, so a 
 
 ---
 
-## Models
+## Schema overview
 
-All model IDs come from environment variables and are recorded on every pipeline run (`pipeline_runs.models`, shown in the app footer).
+`db/init.sql`: plain relational tables form the graph. Every table with family data has a `family_id` and an index on it.
 
-| Step | Model (pinned) | Settings | Why |
-|---|---|---|---|
-| Transcription | OpenAI `whisper-1` | `verbose_json`, word + segment timestamps, filler-word prompt | Word timestamps give us pauses and speech rate; the prompt keeps "um" and "uh" |
-| Photo description | OpenAI `gpt-5-mini-2025-08-07` | minimal reasoning, `detail="high"`, Structured Outputs | Cheap vision model; the strict schema allows scene fields only |
-| Event extraction | OpenAI `gpt-5-mini-2025-08-07` | low reasoning, Structured Outputs | Reliable JSON with a claimed source per field |
-| Embeddings | `BAAI/bge-small-en-v1.5` via fastembed | 384-d, cosine, local ONNX | Strong small retrieval model; runs on CPU with no torch, network or cost |
-| Synthetic family text | OpenAI `gpt-5-mini-2025-08-07` (`GENERATOR_MODEL`) | low reasoning, Structured Outputs, prose only | Code fixes every fact; runs once per dataset, cached by content hash and versioned in DVC |
-| Synthetic photos | OpenAI `gpt-image-2-2026-04-21` (seed set: `gpt-image-1`, now retired) | 1024², medium quality | Seed photos were generated once and committed; generated datasets go to DVC |
-| Synthetic voices | OpenAI `gpt-4o-mini-tts-2025-12-15` | one distinct voice per speaker, scripts with fillers and pauses | Seed voices committed; generated ones go to DVC |
+- Graph: `families`, `people` (aliases, `needs_confirmation`), `memory_events`, `event_people`, `event_media`, `media_items` (family notes stored verbatim)
+- Provenance: `facts(field, value, source, verified, conflict_group)`. Only `family_upload` facts may be verified; a CHECK constraint enforces it.
+- Model outputs: `transcripts` (raw Whisper JSON + voice features), `scene_descriptions`
+- Retrieval: `memory_chunks(event_id, embedding vector(384))` with an HNSW cosine index
+- Sessions (training data for the recall model): `sessions`, `recall_attempts(hint_level, outcome, resonance)`
+- Lineage: `pipeline_runs(data_version, git_commit, models, counts)`
 
 ---
 
@@ -249,11 +251,11 @@ All model IDs come from environment variables and are recorded on every pipeline
 
 Each seed family has a focal person (healthy baseline, mild decline, moderate decline) and 3–4 relatives. The seed data includes two hard cases on purpose: two relatives in `fam-okafor` upload the same citizenship ceremony as 1992 and 1993 (conflict detection), and in `fam-russo` the same person appears as "Grandpa Joe" and "Joseph Russo" (entity resolution).
 
-Generated datasets add diversity and labeled hard cases at scale: same-event pairs (some with a conflicting year or place), aliases, near-miss pairs (different memories with the same people and place) and sparse items, plus single-uploader and friends-only families. The `v2` numbers above are from the real run (gpt-5-mini text, gpt-image-2 photos, gpt-4o-mini-tts voices; about $14.43); how generation and validation work is in [`docs/synthetic_data.md`](docs/synthetic_data.md).
+Generated datasets add diversity and labeled hard cases at scale: same-event pairs (some with a conflicting year or place), aliases, near-miss pairs (different memories with the same people and place) and sparse items, plus single-uploader and friends-only families. The `v2` numbers above are from its real-model run (gpt-5-mini text, gpt-image-2 photos, gpt-4o-mini-tts voices; about $14.43); how generation and validation work is in [`docs/synthetic_data.md`](docs/synthetic_data.md).
 
 The real pilot follows [`docs/real_data_protocol.md`](docs/real_data_protocol.md): each of us told the story behind our own photos, and the other uploaded them as the "family member." Both of us consented. Photos were converted to JPEG with all metadata stripped.
 
-Hidden ground truth (`data/ground_truth/`, and `data/ground_truth/generated/` for generated data) holds each simulated person's memory strength and forgetting rule for Milestone 3 evaluation. No pipeline or app container mounts it and no service reads it, so the system cannot learn its own simulator's assumptions. The simulator supports three rules (exponential, power law, retrograde gradient); two seed families and most generated ones forget by rules the recall model does not assume.
+Hidden ground truth (`data/ground_truth/`, and `data/ground_truth/generated/` for generated data) holds each simulated person's memory strength and forgetting rule, for evaluating the recall model. No pipeline or app container mounts it and no service reads it, so the system cannot learn its own simulator's assumptions. The simulator supports three rules (exponential, power law, retrograde gradient); two seed families and most generated ones forget by rules the recall model does not assume.
 
 ### Which data version each container uses
 
@@ -269,16 +271,19 @@ Any memory can be traced back to the data version and model versions that produc
 
 ---
 
-## Schema overview
+## Models
 
-`db/init.sql`: plain relational tables form the graph. Every table with family data has a `family_id` and an index on it.
+All model IDs come from environment variables and are recorded on every pipeline run (`pipeline_runs.models`, shown in the app footer).
 
-- Graph: `families`, `people` (aliases, `needs_confirmation`), `memory_events`, `event_people`, `event_media`, `media_items` (family notes stored verbatim)
-- Provenance: `facts(field, value, source, verified, conflict_group)`. Only `family_upload` facts may be verified; a CHECK constraint enforces it.
-- Model outputs: `transcripts` (raw Whisper JSON + voice features), `scene_descriptions`
-- Retrieval: `memory_chunks(event_id, embedding vector(384))` with an HNSW cosine index
-- Sessions (M3 training data): `sessions`, `recall_attempts(hint_level, outcome, resonance)`
-- Lineage: `pipeline_runs(data_version, git_commit, models, counts)`
+| Step | Model (pinned) | Settings | Why |
+|---|---|---|---|
+| Transcription | OpenAI `whisper-1` | `verbose_json`, word + segment timestamps, filler-word prompt | Word timestamps give us pauses and speech rate; the prompt keeps "um" and "uh" |
+| Photo description | OpenAI `gpt-5-mini-2025-08-07` | minimal reasoning, `detail="high"`, Structured Outputs | Cheap vision model; the strict schema allows scene fields only |
+| Event extraction | OpenAI `gpt-5-mini-2025-08-07` | low reasoning, Structured Outputs | Reliable JSON with a claimed source per field |
+| Embeddings | `BAAI/bge-small-en-v1.5` via fastembed | 384-d, cosine, local ONNX | Strong small retrieval model; runs on CPU with no torch, network or cost |
+| Synthetic family text | OpenAI `gpt-5-mini-2025-08-07` (`GENERATOR_MODEL`) | low reasoning, Structured Outputs, prose only | Code fixes every fact; runs once per dataset, cached by content hash and versioned in DVC |
+| Synthetic photos | OpenAI `gpt-image-2-2026-04-21` (seed set: `gpt-image-1`, now retired) | 1024², medium quality | Seed photos were generated once and committed; generated datasets go to DVC |
+| Synthetic voices | OpenAI `gpt-4o-mini-tts-2025-12-15` | one distinct voice per speaker, scripts with fillers and pauses | Seed voices committed; generated ones go to DVC |
 
 ---
 
@@ -307,7 +312,7 @@ Any memory can be traced back to the data version and model versions that produc
 - OpenAI key: only needed with `MOCK_MODELS=false`. It reaches containers as an environment variable from `.env` or your shell and is never baked into an image.
 - GCP: the service-account key lives outside the repo (e.g. `~/.config/reminisce/gcp-key.json`). DVC on the host reads it through `GOOGLE_APPLICATION_CREDENTIALS`. The service account can only access our one bucket.
 - Containers get no key in the default local run. With `docker-compose.gcp.yml`, the key is mounted read-only at `/secrets/gcp-key.json` and `STORAGE_BACKEND=gcs` sends uploads to the bucket.
-- Cloud Run (M3): no key file at all. The service account attached to the service provides credentials automatically, and the code is unchanged.
+- Cloud Run (next step in M3): no key file at all. The service account attached to the service provides credentials automatically, and the code is unchanged.
 
 ### Security
 
@@ -317,28 +322,7 @@ Any memory can be traced back to the data version and model versions that produc
 
 ---
 
-## Evidence for Milestone 2
-
-| Requirement | Where |
-|---|---|
-| Python containers, each with uv `pyproject.toml` + `uv.lock` | `src/{data-collector,data-processor,api-service,synthetic-generator}/` (`Dockerfile`, `pyproject.toml`, `uv.lock`) |
-| One-command pipeline | `make run` (`docker-compose.yml`) |
-| Data versioning | DVC (`data/raw/real.dvc`, `data/cache/real.dvc`), [`docs/data_versioning.md`](docs/data_versioning.md) |
-| RAG: collection → chunking → embedding → vector DB | collector → processor `steps/` → `memory_chunks` (pgvector) |
-| Retrieval example, input → output | [`docs/examples/retrieval_example.json`](docs/examples/retrieval_example.json) |
-| Sample input → output artifact | [`docs/examples/sample_ingestion/`](docs/examples/sample_ingestion/) |
-| Pipeline logs | [`docs/examples/logs/`](docs/examples/logs/) (JSON lines from a full run); live logs in `logs/<service>.jsonl` |
-| Mock-up + working app skeleton | [`docs/mockups/`](docs/mockups/), `src/frontend` ↔ `src/api-service` |
-| Running instances | [`docs/screenshots/`](docs/screenshots/) |
-| Tests + CI | `make test` (132 tests, 90–96% line coverage per service), `.github/workflows/ci.yml` |
-
-## Milestone 1 feedback addressed
-
-- Broader framing: brain health across the cognitive spectrum, with healthy users as the baseline and first real data. Dementia remains the motivation.
-- Explicit evaluation, with targets and dataset sizes: [`docs/evaluation_plan.md`](docs/evaluation_plan.md).
-- TF guidance: photos and voice only (no video); voice features from word timestamps; a high / medium / low resonance rating recorded on every baseline attempt; 9 distinct synthetic voices; model names and owners in the diagram; pre- vs post-processing explained above.
-
-## Next steps (Milestones 3–5)
+## Next steps (rest of Milestone 3 to Milestone 5)
 
 - Recall model: half-life regression on `recall_attempts`, trained on Vertex AI and tracked in Weights & Biases; method validated on the Duolingo spaced-repetition dataset.
 - Simulated patients from `data/ground_truth`, including forgetting rules the model does not assume.
@@ -349,3 +333,33 @@ Any memory can be traced back to the data version and model versions that produc
 - Linking in three bands (M4): auto-link when certain, ask the family in the middle band, keep separate below it, switched on once the review UI exists. Links never overwrite facts and can be undone; family decisions on `duplicate_candidates` recalibrate the bands.
 - Synthetic v3: vary the gap between near-miss memories from 0 to 3 years (v2 always uses 2, which flatters the 1-year date rule).
 - M4–M5: design doc, ≥ 70% coverage, Kubernetes with manual scaling, CI/CD on merge to `main`, and retraining gated on the evaluation targets.
+
+---
+
+## Appendix: Milestone 2 requirements and where to find them
+
+| Requirement | Where |
+|---|---|
+| Python containers, each with uv `pyproject.toml` + `uv.lock` | `src/{data-collector,data-processor,api-service,synthetic-generator}/` (`Dockerfile`, `pyproject.toml`, `uv.lock`) |
+| One-command pipeline | `make run` (`docker-compose.yml`) |
+| Data versioning | DVC (`data/raw/real.dvc`, `data/cache/real.dvc`, `data/{synthetic,ground_truth,cache}/generated.dvc`; tag `data-v2.1`), [`docs/data_versioning.md`](docs/data_versioning.md) |
+| RAG: collection → chunking → embedding → vector DB | collector → processor `steps/` → `memory_chunks` (pgvector) |
+| Retrieval example, input → output | [`docs/examples/retrieval_example.json`](docs/examples/retrieval_example.json) |
+| Sample input → output artifact | [`docs/examples/sample_ingestion/`](docs/examples/sample_ingestion/) |
+| Pipeline logs | [`docs/examples/logs/`](docs/examples/logs/) (JSON lines from a full run); live logs in `logs/<service>.jsonl` |
+| Mock-up + working app skeleton | [`docs/mockups/`](docs/mockups/), `src/frontend` ↔ `src/api-service` |
+| Running instances | [`docs/screenshots/`](docs/screenshots/) |
+| Tests + CI | `make test` (150 tests, 88–97% line coverage per service), `.github/workflows/ci.yml` |
+
+---
+
+## Appendix: Milestone 1 feedback addressed
+
+- Broader framing: brain health across the cognitive spectrum, with healthy users as the baseline and first real data. Dementia remains the motivation.
+- Explicit evaluation, with targets and dataset sizes: [`docs/evaluation_plan.md`](docs/evaluation_plan.md).
+- TF guidance:
+  - photos and voice only (no video);
+  - voice features from word timestamps;
+  - a high / medium / low resonance rating recorded on every baseline attempt;
+  - 9 distinct synthetic voices in the seed set;
+  - model names and owners in the diagram, and pre- vs post-processing explained above.

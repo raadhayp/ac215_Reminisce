@@ -15,6 +15,7 @@ Shared Python package used by `data-collector`, `data-processor`, `api-service` 
 | `validation.py` | Cross-field checks on a `CollectedFamily` (people exist, dates inside lifetimes, plausible ages, files exist). |
 | `dates.py` | Date parsing and the life-period rule (childhood / young adult / midlife / recent). |
 | `storage.py` | `save()` / `open()` for `local` and `gcs` backends (`STORAGE_BACKEND`). |
+| `envfile.py` | Reads `.env.example` and `.env` (layered like docker compose) for host-side tests and scripts. |
 | `testing.py` | Test settings (defaults from `.env.example`) and a reset helper for the `*_test` database. |
 
 Extras: `[embeddings]` (fastembed) and `[gcs]` (google-cloud-storage), so the collector

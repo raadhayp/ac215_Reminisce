@@ -242,7 +242,8 @@ def interpretation(pos: list[float], near: list[float], found: list[dict], curre
         f"{candidate_min:.2f} that share a person, and the same photo with dates too far apart, "
         "go to `duplicate_candidates`. Family decisions on them (same / different / unsure) "
         "become labeled data to recalibrate linking on real families. The edge was chosen "
-        "from candidate counts per family (docs/architecture.md).",
+        "from candidate counts per family, in "
+        "[docs/architecture.md](../architecture.md#borderline-pairs-logged-not-acted-on).",
         "- **M4 plan: three bands,** switched on once the review UI exists: auto-link when "
         "certain, ask the family in the middle band, keep separate below it. A link never "
         "overwrites facts and can be undone.",
@@ -327,9 +328,9 @@ def main() -> int:
         f"Dataset `{args.dataset.name}` (writer: {report.get('writer', '?')}), "
         f"{len(pos)} same-event pairs (should merge), {len(near)} near-miss pairs and "
         f"{len(other)} other same-family pairs (must not merge). Each pair's draft chunks are "
-        "built with the processor's own steps; a pair merges when `link.choose_event` accepts "
-        "it (similarity at or above the threshold, a shared person, compatible dates: within 1 "
-        "year when both dates are a year or finer, else within 2).",
+        "built with the processor's own steps. A pair merges when `link.choose_event` accepts "
+        "it: similarity at or above the threshold, a shared person, and compatible dates "
+        "(within 1 year when both dates are a year or finer, else within 2).",
         "",
         "| Similarity | min | median | max |",
         "|---|---|---|---|",
