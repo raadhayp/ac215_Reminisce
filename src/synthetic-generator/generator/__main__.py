@@ -99,7 +99,13 @@ def cmd_media(args, config, settings) -> int:
     limit = config.max_cost_usd if config else args.max_cost_usd
     counts = make_media(args.out, settings, prices, limit, yes=args.yes, workers=args.workers)
     if (args.out / "specs.json").exists():  # a generated dataset: keep the log for the report
-        (args.out / "media_log.json").write_text(json.dumps(counts, indent=2) + "\n")
+        # Add to an earlier run's log, so filling a few missing files later keeps the
+        # dataset's full media cost. `failed` is this run's only: earlier failures were redone.
+        log_path = args.out / "media_log.json"
+        total = json.loads(log_path.read_text()) if log_path.exists() else {}
+        for key, value in counts.items():
+            total[key] = value if key == "failed" else round(total.get(key, 0) + value, 4)
+        log_path.write_text(json.dumps(total, indent=2) + "\n")
     print(f"media: {counts}")
     if counts["failed"]:
         print(f"{counts['failed']} media calls failed; re-run `media` to fill the missing files")
