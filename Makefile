@@ -103,7 +103,7 @@ synth-push:  ## dvc add + dvc push the generated data, then print the git comman
 	@$(REQUIRE_GCS); mkdir -p $(GENERATED_DIRS) && \
 	$(DVC) add $(GENERATED_DIRS) && $(DVC) push && \
 	echo "" && echo "Now record the pointers in git:" && \
-	echo "  git add $(addsuffix .dvc,$(GENERATED_DIRS)) data/synthetic/.gitignore data/ground_truth/.gitignore data/cache/.gitignore" && \
+	echo "  git add $(addsuffix .dvc,$(GENERATED_DIRS))   # the folders are already in .gitignore" && \
 	echo "  git commit -m 'Add generated dataset $(DATASET)'" && \
 	echo "  git tag data-vN   # the next free data-v number"
 
