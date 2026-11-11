@@ -17,6 +17,8 @@ Harvard AC215 (Productionizing AI) · Milestone 3 · LLM track (RAG pipeline) ·
 - **Shared validator**: the file formats, consistency checks and life-period rule moved into `reminisce_common`, so the collector and the generator validate data the same way.
 - **Schema**: `media_items.source` allows `generated`, and generated data has its own model-response cache (`data/cache/generated/`). Run `make clean` once to recreate the database.
 - **CI**: the generator is in the test matrix, and a new job generates a small dataset and ingests it end to end with the real containers.
+- **Reproducibility check** (`make repro-check`): ingests the seed set twice from scratch and fails if any chunk or embedding drifts. See [Reproducible ingestion](#reproducible-ingestion).
+- **Threshold calibration** (`make calibrate`): precision and recall of the event-match threshold on labeled same-event and near-miss pairs, in [`docs/examples/threshold_calibration.md`](docs/examples/threshold_calibration.md). The threshold itself is unchanged.
 
 ## Milestone 2 feedback addressed
 
@@ -30,6 +32,8 @@ Harvard AC215 (Productionizing AI) · Milestone 3 · LLM track (RAG pipeline) ·
 | TF: git is not the data repository | Only the 3 seed families (CI fixtures) stay in git; everything generated goes to DVC | `.gitignore`, `make synth-push` |
 | TF: scale synthetic data now, line up ~10 real people | v2 config with 30 families (300 is one number); Ed post, participant guide and consent script; `make intake ARGS=status` tracks progress to 10 | `configs/synthetic/`, [`docs/collection/`](docs/collection/) |
 | Q&A: "what if someone has no family?" | Generated data includes single-uploader and friends-only families | `structures` in `configs/synthetic/v2.yaml` |
+| Q&A: "if you re-ingest, how do I know embeddings don't change?" | `make repro-check` ingests twice from an empty database and compares every chunk's text hash and embedding, and checks a committed baseline | `scripts/repro_check.py`, [`docs/examples/repro/`](docs/examples/repro/) |
+| Q&A: "biggest weakness?" (threshold set from ~6 scores) | Generated data labels same-event and near-miss pairs; `make calibrate` measures precision and recall at 0.85–0.99 with the processor's own code | `scripts/calibrate_threshold.py`, [`docs/examples/threshold_calibration.md`](docs/examples/threshold_calibration.md) |
 | Q&A: concise answers on scaling | A short crib of likely questions with two-sentence answers | [`docs/synthetic_data.md`](docs/synthetic_data.md#qa-notes-two-sentences-each) |
 
 ## Quick start (no API key needed)
@@ -54,6 +58,8 @@ open http://localhost:3000
 | `make synth-validate` / `make synth-push` | re-check a generated dataset / `dvc add` + `dvc push` it |
 | `SYNTHETIC_SETS=seed,generated make run` | run the app on the seed families plus every generated dataset on disk |
 | `make e2e-generated` | generate the ci dataset, ingest it with the real containers, check the API serves it |
+| `make repro-check` | ingest the seed set twice from scratch (separate database on port 5434); fail on any drift |
+| `make calibrate DATASET=v2` | event-match threshold precision/recall on a generated dataset's labeled pairs |
 | `make intake ARGS="status"` | real-memory intake CLI (see [`docs/real_data_protocol.md`](docs/real_data_protocol.md)) |
 | `make data-pull` / `make data-push` | DVC pull / push every tracked dataset (needs GCS credentials) |
 | `make logs` / `make down` / `make clean` | follow logs / stop / stop and delete the database |
@@ -200,6 +206,17 @@ Example from the app, Okafor family, query "the day she became an American citiz
 | 3 | Grace's nursing graduation | 0.600 |
 
 Full input → output for every family: [`docs/examples/retrieval_example.json`](docs/examples/retrieval_example.json).
+
+### Reproducible ingestion
+
+`make repro-check` ingests the seed set twice, each time into an empty database, with the real containers in mock mode. For all 24 memories, the chunk text is byte-identical and the embedding cosine is 1.000000 (the bar is 0.9999), and the text matches the committed baseline in [`docs/examples/repro/chunk_hashes.json`](docs/examples/repro/chunk_hashes.json). It holds because:
+
+- **The chunk template is deterministic.** `steps/chunk.py` sorts facts, people and scenes, so input order never changes the text. Its version (`CHUNK_STRATEGY_VERSION`, now `event-v2`) is stored with every chunk; changing the template means bumping it and refreshing the baseline (`make repro-check ARGS=--update-baseline`).
+- **The embedding model is pinned and runs locally.** `BAAI/bge-small-en-v1.5` on ONNX via fastembed is baked into the image at build time, with no network call and no provider-side model update.
+- **Model responses are cached by content hash.** Transcripts, scene descriptions and extractions are keyed by sha256 of the input plus the model ID, so re-ingesting replays the same outputs instead of sampling new ones.
+- **Processing order is fixed.** Items are processed in registration order, and linking takes a per-family lock.
+
+One known source of change: the "recent" life period is relative to today, so a memory can move from "recent" to "midlife" when a year passes, which changes its chunk. The check would flag it, and the fix is a baseline refresh.
 
 ---
 

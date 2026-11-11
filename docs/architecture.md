@@ -130,6 +130,22 @@ mock mode the real chunks share a placeholder scene line, which inflates these n
 slightly.) This is a small sample (one true duplicate), so the threshold
 is configurable and should be re-checked as more real data arrives (M3).
 
+### Re-checking it with labeled pairs (Milestone 3)
+
+Generated datasets label same-event pairs (should merge) and near-miss pairs (two different
+memories with the same people and place, 1–2 years apart: must not merge).
+`make calibrate` builds both uploads' draft chunks with the processor's own steps and asks
+`link.choose_event` whether they merge at each threshold from 0.85 to 0.99
+([`docs/examples/threshold_calibration.md`](examples/threshold_calibration.md)).
+
+On the mock-mode `v2` dataset (9 same-event pairs, 9 near-miss pairs, 945 other pairs):
+0.94 merges 6 of 9 same-event pairs, but also 5 of 9 near-miss pairs, and no other pairs. No
+threshold separates the two groups. Their template-written notes are nearly identical, and
+the date rule (years within 2) lets near-misses through by design. Ordinary pairs are safe
+from 0.92 up. The threshold is unchanged. The next step is to re-run this on gpt-5-mini-written
+data, then decide whether a stricter date rule (for year-precise dates) or a same-place
+requirement is needed.
+
 ## What happens when something fails
 
 | Failure | Behaviour |
