@@ -6,8 +6,8 @@
   "severity": 0.35,
   "decline_rate_per_month": 0.008,
   "day_to_day_variability": 0.12,
-  "forgetting_rule": "exponential_with_daily_noise",
-  "forgetting_rule_note": "Exponential forgetting (matches the model family) but with large day-to-day variability, so single sessions are noisy.",
+  "forgetting_rule": "exponential",
+  "forgetting_rule_note": "Exponential forgetting (matches the model family). The large day_to_day_variability makes single sessions noisy.",
   "hint_benefit_per_level": 0.15,
   "memories": {
     "r01": {

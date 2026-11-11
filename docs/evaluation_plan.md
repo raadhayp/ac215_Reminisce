@@ -41,9 +41,10 @@ systems are compared on the same memory set. A run that breaks this does not cou
 
 ### Robustness
 - All of the above on simulated patients whose forgetting follows **different rules than the
-  model assumes** (`data/ground_truth/`: power-law forgetting, a retrograde gradient where
-  recent memories fade first, and exponential forgetting with heavy day-to-day noise). The
-  system must not win only by learning its own simulator.
+  model assumes** (`data/ground_truth/`: power-law forgetting, and a retrograde gradient where
+  recent memories fade first), plus exponential forgetting with heavy day-to-day noise. The
+  simulator supports exactly these three rules: `exponential`, `power_law` and
+  `retrograde_gradient`. The system must not win only by learning its own simulator.
 
 ## Targets
 
