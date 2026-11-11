@@ -15,8 +15,6 @@ period comes from reminisce_common.dates.life_period, which the synthetic genera
 
 from dataclasses import dataclass, field
 
-from reminisce_common.dates import date_precision  # noqa: F401 (used as chunk.date_precision)
-
 # Stored with every chunk; bump it whenever the template below changes.
 CHUNK_STRATEGY_VERSION = "event-v2"
 FIELD_ORDER = {"date": 0, "place": 1, "person": 2, "detail": 3}

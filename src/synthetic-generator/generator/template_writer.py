@@ -85,6 +85,7 @@ def _slot_names(template: str) -> list[str]:
 
 
 def _era(year: int | None) -> str:
+    """Photo-style phrase for the year ("a 1970s faded color")."""
     if year is None:
         return "an undated"
     if year < 1960:

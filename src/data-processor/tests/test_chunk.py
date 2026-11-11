@@ -2,7 +2,8 @@
 
 import random
 
-from steps.chunk import ChunkFact, ChunkInput, build_chunk_text, date_precision
+from reminisce_common.dates import date_precision
+from steps.chunk import ChunkFact, ChunkInput, build_chunk_text
 
 
 def sample(facts):

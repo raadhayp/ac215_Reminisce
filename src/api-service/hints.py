@@ -53,6 +53,7 @@ def date_text(value: str) -> str:
 
 
 def _sentence(fact: dict) -> str:
+    """One verified fact as a short hint sentence."""
     value = fact["value"].rstrip(".")
     if fact["field"] == "place":
         return f"This was at {value}."

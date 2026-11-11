@@ -16,7 +16,7 @@ from pgvector import Vector
 
 from reminisce_common import db
 from reminisce_common.config import get_settings
-from reminisce_common.dates import life_period
+from reminisce_common.dates import date_precision, life_period
 from reminisce_common.embeddings import embed
 from reminisce_common.logging import log, log_step
 from reminisce_common.schemas import Fact, FamilyNotes, SceneDescription, Transcript
@@ -25,6 +25,7 @@ from steps import chunk, describe, extract, link, photo_hash, resolve, transcrib
 
 
 def _family_people(conn: psycopg.Connection, family_id: str) -> list[resolve.Candidate]:
+    """This family's people as resolver candidates."""
     rows = db.fetch_all(
         conn,
         """SELECT id, canonical_name, aliases, relationship_to_focal FROM people
@@ -40,6 +41,7 @@ def _family_people(conn: psycopg.Connection, family_id: str) -> list[resolve.Can
 
 
 def _focal_birth_year(conn: psycopg.Connection, family_id: str) -> int | None:
+    """Birth year of the family's focal person, or None."""
     row = db.fetch_one(
         conn,
         "SELECT birth_year FROM people WHERE family_id = %(family_id)s AND is_focal",
@@ -51,6 +53,7 @@ def _focal_birth_year(conn: psycopg.Connection, family_id: str) -> int | None:
 def _set_status(
     conn: psycopg.Connection, family_id: str, ids: list[str], status: str, error: str | None = None
 ) -> None:
+    """Set the processing status (and error text) of media items."""
     db.execute(
         conn,
         """UPDATE media_items SET status = %(status)s, error = %(error)s, updated_at = now()
@@ -655,7 +658,7 @@ def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger)
             title=extracted.title,
             summary=extracted.summary,
             date=approx_date,
-            precision=chunk.date_precision(approx_date),
+            precision=date_precision(approx_date),
             place=place,
             period=period,
             weight=notes.emotional_weight or extracted.emotional_weight,

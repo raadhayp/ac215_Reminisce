@@ -31,14 +31,14 @@ sys.path.insert(0, str(ROOT / "src" / "data-processor"))
 
 
 def configure_env() -> None:
-    """Settings for running the processor's code on the host, in mock mode."""
-    for name in (".env.example", ".env"):
-        path = ROOT / name
-        if path.exists():
-            for line in path.read_text().splitlines():
-                key, sep, value = line.partition("=")
-                if sep and not line.lstrip().startswith("#") and value.strip():
-                    os.environ.setdefault(key.strip(), value.strip())
+    """Settings for running the processor's code on the host, in mock mode.
+
+    Shell variables win, then .env, then .env.example (the same layering as docker compose).
+    """
+    from reminisce_common.envfile import read_env_files
+
+    for key, value in read_env_files(ROOT).items():
+        os.environ.setdefault(key, value)
     os.environ["MOCK_MODELS"] = "true"
     os.environ["CACHE_DIR"] = str(ROOT / "data" / "cache")
     os.environ["POSTGRES_HOST"] = "unused"  # no database is touched
@@ -46,7 +46,7 @@ def configure_env() -> None:
 
 configure_env()
 
-from reminisce_common.dates import life_period, year_of  # noqa: E402
+from reminisce_common.dates import date_precision, life_period, year_of  # noqa: E402
 from reminisce_common.embeddings import embed  # noqa: E402
 from reminisce_common.schemas import FamilyNotes  # noqa: E402
 from steps import chunk, describe, extract, link, resolve, transcribe  # noqa: E402
@@ -178,13 +178,15 @@ def date_rule_whatif(found: list[dict], threshold: float) -> list[str]:
     from reminisce_common.dates import year_of
 
     def allows(a: str | None, b: str | None, tolerance: int) -> bool:
+        """Whether two dates pass a date rule with this tolerance."""
         ya, yb = year_of(a), year_of(b)
         if ya is None or yb is None:
             return True
-        precise = all(chunk.date_precision(d) in ("year", "month", "day") for d in (a, b))
+        precise = all(date_precision(d) in ("year", "month", "day") for d in (a, b))
         return abs(ya - yb) <= (tolerance if precise else link.VAGUE_DATE_TOLERANCE_YEARS)
 
     def merges(p: dict, tolerance: int) -> bool:
+        """Whether the pair would merge at the threshold under this rule."""
         return bool(
             p["similarity"] >= threshold
             and p["a"]["people"] & p["b"]["people"]
@@ -298,6 +300,7 @@ def recommend(rows: list[dict]) -> str:
 
 
 def main() -> int:
+    """Build every pair, score it, and write the calibration report."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dataset", type=Path, default=ROOT / "data/synthetic/generated/v2")
     parser.add_argument("--out", type=Path, default=ROOT / "docs/examples/threshold_calibration.md")

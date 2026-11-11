@@ -96,6 +96,7 @@ def json_hash(payload: dict) -> str:
 
 
 def _client():
+    """An OpenAI client; only reached when a call may go out."""
     from openai import OpenAI
 
     settings = get_settings()
@@ -192,6 +193,7 @@ def transcribe(audio_path: Path, scope: Scope, allow_external: bool = False) -> 
 
 
 def _stub_scene() -> dict:
+    """A fixed scene description for mock mode with no recorded response."""
     return {
         "setting": "a family photo",
         "activities": ["people spending time together"],

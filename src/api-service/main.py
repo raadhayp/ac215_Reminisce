@@ -93,6 +93,7 @@ def memory(
     family_id: str = Depends(require_family),
     conn: psycopg.Connection = Depends(get_conn),
 ):
+    """One memory event with its people, media and facts (404 if not this family's)."""
     found = queries.memories(conn, family_id, parse_uuid(event_id, "memory"))
     if not found:
         raise HTTPException(status_code=404, detail="memory not found")

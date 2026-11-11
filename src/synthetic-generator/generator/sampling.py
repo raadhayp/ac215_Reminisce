@@ -29,9 +29,3 @@ def allocate(shares: dict[str, float], n: int, rng: random.Random) -> list[str]:
     labels = [k for k in keys for _ in range(counts[k])]
     rng.shuffle(labels)
     return labels
-
-
-def weighted_choice(rng: random.Random, weights: dict[str, float]) -> str:
-    """One key, drawn with probability proportional to its weight (sorted for stability)."""
-    keys = sorted(k for k, w in weights.items() if w > 0)
-    return rng.choices(keys, weights=[weights[k] for k in keys])[0]

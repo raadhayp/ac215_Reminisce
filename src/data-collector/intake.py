@@ -222,6 +222,7 @@ def run_validation(real_dir: Path) -> list[str]:
 
 
 def cmd_validate(args) -> int:
+    """Run the collector's validator on every real family; exit 1 on problems."""
     problems = run_validation(args.real_dir)
     for problem in problems:
         print(f"problem: {problem}")
@@ -289,6 +290,7 @@ COMMANDS = {
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
+    """Command-line arguments for every subcommand."""
     parser = argparse.ArgumentParser(prog="intake", description=__doc__.splitlines()[0])
     parser.add_argument("--real-dir", type=Path, default=Path("data/raw/real"))
     sub = parser.add_subparsers(dest="command", required=True)
@@ -321,6 +323,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run one subcommand; operator errors print a message and exit 2."""
     args = parse_args(sys.argv[1:] if argv is None else argv)
     try:
         return COMMANDS[args.command](args)

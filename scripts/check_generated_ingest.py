@@ -26,6 +26,7 @@ def get(path: str):
 
 
 def main() -> int:
+    """Check the API; print the problems and exit 1 if there are any."""
     problems = []
     version = get("/runs/latest")["data_version"]
     if "+gen-none+" in version:

@@ -14,6 +14,7 @@ import pytest
 from psycopg import sql
 
 from reminisce_common.config import Settings
+from reminisce_common.envfile import parse_env_file
 
 
 def repo_root() -> Path:
@@ -26,13 +27,11 @@ def repo_root() -> Path:
 
 
 def env_example() -> dict[str, str]:
-    """KEY=VALUE pairs from .env.example, the one place default settings are written down."""
-    values = {}
-    for line in (repo_root() / ".env.example").read_text().splitlines():
-        key, sep, value = line.partition("=")
-        if sep and not line.lstrip().startswith("#"):
-            values[key.strip()] = value.strip()
-    return values
+    """KEY=VALUE pairs from .env.example, the one place default settings are written down.
+
+    Tests read only .env.example, never your .env, so they behave the same on every machine.
+    """
+    return parse_env_file(repo_root() / ".env.example")
 
 
 def apply_test_env(tmp_dir: Path) -> None:

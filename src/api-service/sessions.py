@@ -90,6 +90,7 @@ def start_session(
     family_id: str = Depends(require_family),
     conn: psycopg.Connection = Depends(get_conn),
 ):
+    """Start a recall session for this family."""
     row = db.execute(
         conn,
         """INSERT INTO sessions (family_id, kind) VALUES (%(family_id)s, %(kind)s)
@@ -101,6 +102,7 @@ def start_session(
 
 
 def _require_session(conn, family_id: str, session_id: str) -> dict:
+    """The session row, or 404 if it does not exist in this family."""
     row = db.fetch_one(
         conn,
         "SELECT * FROM sessions WHERE family_id = %(family_id)s AND id = %(id)s::uuid",
@@ -159,6 +161,7 @@ def end_session(
     family_id: str = Depends(require_family),
     conn: psycopg.Connection = Depends(get_conn),
 ):
+    """Mark a session as ended with a stop reason."""
     _require_session(conn, family_id, session_id)
     row = db.execute(
         conn,

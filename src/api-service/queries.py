@@ -48,6 +48,7 @@ def list_people(conn: psycopg.Connection, family_id: str) -> list[dict]:
 
 
 def focal_name(conn: psycopg.Connection, family_id: str) -> str | None:
+    """The family's focal person's name, or None."""
     row = db.fetch_one(
         conn,
         "SELECT canonical_name FROM people WHERE family_id = %(family_id)s AND is_focal",
@@ -57,6 +58,7 @@ def focal_name(conn: psycopg.Connection, family_id: str) -> str | None:
 
 
 def _group_facts(facts: list[dict]) -> dict:
+    """Split facts into verified, unverified and conflict groups for the UI."""
     verified, unverified, groups = [], [], defaultdict(list)
     for f in facts:
         fact = {

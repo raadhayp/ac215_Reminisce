@@ -90,6 +90,7 @@ def cosine(a: list[float], b: list[float]) -> float:
 
 
 def main() -> int:
+    """Ingest twice, compare with each other and the baseline, write the report."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--update-baseline", action="store_true")
     parser.add_argument("--port", default=os.environ.get("REPRO_PG_PORT", "5434"))

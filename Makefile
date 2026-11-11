@@ -105,17 +105,17 @@ synth-push:  ## dvc add + dvc push the generated data, then print the git comman
 	echo "" && echo "Now record the pointers in git:" && \
 	echo "  git add $(addsuffix .dvc,$(GENERATED_DIRS))   # the folders are already in .gitignore" && \
 	echo "  git commit -m 'Add generated dataset $(DATASET)'" && \
-	echo "  git tag data-vN   # the next free data-v number"
+	echo "  git tag data-vN   # next free number; data-vN.M if only reports/logs changed"
 
 e2e-generated:  ## Generate the ci dataset, ingest it with the seed set, check the API serves it
 	$(MAKE) synth CONFIG=configs/synthetic/ci.yaml
 	SYNTHETIC_SETS=seed,generated docker compose up --build -d --wait api-service
 	API_URL=http://localhost:$(API_HOST_PORT) uv run --script scripts/check_generated_ingest.py
 
-repro-check:  ## Ingest the seed set twice from scratch; fail if chunks or embeddings drift
+repro-check:  ## Ingest the seed set twice; fail on drift (ARGS=--update-baseline after a template change)
 	uv run --script scripts/repro_check.py $(ARGS)
 
-calibrate:  ## Precision/recall of the event-match threshold on a generated dataset's labeled pairs
+calibrate:  ## Event-match threshold on a generated dataset's labeled pairs: make calibrate DATASET=v2
 	uv run --project src/data-processor --frozen python scripts/calibrate_threshold.py \
 	  --dataset data/synthetic/generated/$(DATASET)
 

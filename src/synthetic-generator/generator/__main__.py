@@ -151,6 +151,7 @@ COMMANDS = {
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
+    """Command-line arguments; each step checks it has the paths it needs."""
     parser = argparse.ArgumentParser(prog="generator", description=__doc__.splitlines()[0])
     parser.add_argument("step", choices=list(COMMANDS))
     parser.add_argument("--config", type=Path, help="configs/synthetic/<name>.yaml")
@@ -188,6 +189,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Run one step; a cost-guard stop exits 2."""
     args = parse_args(sys.argv[1:] if argv is None else argv)
     config = load_config(args.config) if args.config else None
     settings = GeneratorSettings()
