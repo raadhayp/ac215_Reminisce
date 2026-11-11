@@ -9,14 +9,12 @@ The chunk text uses a fixed template so the same event always produces the same 
     Title, Verified facts, Summary (model-written, unverified), Place, Life period, People,
     then every scene description labelled "Scene (unverified):"
 
-Re-chunking happens whenever an event changes (a new upload is linked to it).
+Re-chunking happens whenever an event changes (a new upload is linked to it). The life
+period comes from reminisce_common.dates.life_period, which the synthetic generator shares.
 """
 
 import re
 from dataclasses import dataclass, field
-from datetime import date
-
-from steps.extract import year_of
 
 # Stored with every chunk; bump it whenever the template below changes.
 CHUNK_STRATEGY_VERSION = "event-v2"
@@ -58,27 +56,6 @@ def date_precision(approx_date: str | None) -> str:
     if re.fullmatch(r"\d{4}", value):
         return "year"
     return "unknown"
-
-
-def life_period(
-    approx_date: str | None, focal_birth_year: int | None, today: date | None = None
-) -> str:
-    """Which part of the focal person's life an event falls in.
-
-    By age at the event: <18 childhood, <35 young adult, otherwise midlife — except that
-    midlife events from the last 10 years are "recent". (Checking age first matters for
-    young focal people: for a 20-year-old, everything is within the last 10 years.)
-    """
-    year = year_of(approx_date)
-    if year is None or focal_birth_year is None:
-        return "unknown"
-    today = today or date.today()
-    age = year - focal_birth_year
-    if age < 18:
-        return "childhood"
-    if age < 35:
-        return "young_adult"
-    return "recent" if year >= today.year - 10 else "midlife"
 
 
 def build_chunk_text(chunk: ChunkInput) -> str:

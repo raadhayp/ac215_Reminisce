@@ -54,10 +54,10 @@ def test_generated_set_loads_only_when_requested(settings, generated_dataset, mo
 
 def test_validation_failure_exits_1(settings, monkeypatch):
     import main
-    import validate
+    from reminisce_common import validation
 
     def fail(_):
-        raise validate.DataValidationError("bad data")
+        raise validation.DataValidationError("bad data")
 
     monkeypatch.setattr(main, "validate_all", fail)
     assert main.run() == 1

@@ -11,8 +11,8 @@ from pathlib import Path
 
 import psycopg
 
-from models import CollectedFamily, CollectedPerson
 from reminisce_common import db
+from reminisce_common.family_data import CollectedFamily, CollectedPerson
 from reminisce_common.storage import path_to_uri, sha256_bytes
 
 

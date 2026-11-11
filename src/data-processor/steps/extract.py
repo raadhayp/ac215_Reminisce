@@ -17,6 +17,7 @@ verified facts directly, without going through the LLM at all.
 import re
 
 import models
+from reminisce_common.dates import year_of
 from reminisce_common.schemas import (
     ExtractedEvent,
     Fact,
@@ -66,12 +67,6 @@ def supported_by(value: str, text: str) -> bool:
         return True
     tokens = content_tokens(value)
     return bool(tokens) and tokens <= set(text_n.split())
-
-
-def year_of(approx_date: str | None) -> int | None:
-    """Leading 4-digit year of a date string, if any."""
-    match = re.match(r"\s*(\d{4})", approx_date or "")
-    return int(match.group(1)) if match else None
 
 
 def family_text(notes: FamilyNotes) -> str:

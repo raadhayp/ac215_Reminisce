@@ -20,7 +20,7 @@ from register import register_family
 from reminisce_common import db
 from reminisce_common.config import get_settings
 from reminisce_common.logging import log, log_step, setup_logging
-from validate import DataValidationError, validate_all
+from reminisce_common.validation import DataValidationError, validate_all
 from versioning import data_version_id
 
 SERVICE = "data-collector"

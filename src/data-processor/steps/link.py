@@ -19,8 +19,9 @@ to the family and never resolved automatically.
 
 from dataclasses import dataclass
 
+from reminisce_common.dates import year_of
 from reminisce_common.schemas import Fact
-from steps.extract import supported_by, year_of
+from steps.extract import supported_by
 
 DATE_TOLERANCE_YEARS = 2
 CONFLICT_FIELDS = ("date", "place")

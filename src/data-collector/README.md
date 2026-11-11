@@ -6,11 +6,13 @@ registers every photo and voice note in Postgres as a `pending` media item.
 | File | Role |
 |---|---|
 | `main.py` | The job: load → validate → upsert → register → record `pipeline_runs`. |
-| `models.py` | Input formats: synthetic `family.json`, real `manifest.yaml`, normalized form. |
-| `loaders.py` | Reads both formats; drops real items without `consent: true`. |
-| `validate.py` | Cross-field checks (people exist, dates inside lifetimes, plausible ages, files exist). |
+| `loaders.py` | Reads seed and generated `family.json` files (per `SYNTHETIC_SETS`) and real `manifest.yaml` files; drops real items without `consent: true`. |
 | `register.py` | Idempotent upserts (`families`, `people`, `media_items` unique on sha256). |
-| `versioning.py` | Data version ID: `syn-<hash>+real-<dvc md5|none>`. |
+| `versioning.py` | Data version ID: `syn-<hash>+gen-<hash|none>+real-<dvc md5|none>`. |
+
+The input formats (`reminisce_common.family_data`) and the consistency checks
+(`reminisce_common.validation`) live in the shared package, because the synthetic-generator
+writes the same formats and runs the same validator.
 
 Run alone (Postgres must be up):
 

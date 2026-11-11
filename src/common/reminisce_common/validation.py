@@ -1,14 +1,16 @@
-"""Consistency checks run before anything is written to the database.
+"""Consistency checks on family data, shared by the collector and the synthetic-generator.
 
 Schema checks (types, required fields) already happened in pydantic. These are the
-cross-field rules a schema cannot express. Every problem is collected, then the collector
-stops with the full list, so one run shows everything that needs fixing.
+cross-field rules a schema cannot express. Every problem is collected, so one run shows
+everything that needs fixing: the collector stops with the full list, and the generator
+feeds it back into a retry.
 """
 
 import re
 from datetime import date
 
-from models import CollectedFamily, CollectedPerson
+from reminisce_common.dates import parse_year
+from reminisce_common.family_data import CollectedFamily, CollectedPerson
 
 MIN_YEAR = 1900
 CHILD_RELATIONSHIPS = {"son", "daughter", "grandson", "granddaughter", "grandchild"}
@@ -20,18 +22,6 @@ HONORIFICS = set(
 
 class DataValidationError(Exception):
     """Raised with every problem found, one per line."""
-
-
-def parse_year(approx_date: str | None) -> int | None:
-    """Year from 'YYYY', 'YYYY-MM', 'YYYY-MM-DD' or 'YYYYs'; None if absent."""
-    if not approx_date:
-        return None
-    match = re.fullmatch(r"(\d{4})(s|-\d{2}|-\d{2}-\d{2})?", approx_date.strip())
-    if not match:
-        raise ValueError(
-            f"unrecognised date {approx_date!r} (use YYYY, YYYY-MM, YYYY-MM-DD or YYYYs)"
-        )
-    return int(match.group(1))
 
 
 def find_person(family: CollectedFamily, mention: str) -> CollectedPerson | None:

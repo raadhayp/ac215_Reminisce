@@ -1,9 +1,8 @@
 """Chunk text is deterministic and keeps unverified scene text labelled."""
 
 import random
-from datetime import date
 
-from steps.chunk import ChunkFact, ChunkInput, build_chunk_text, date_precision, life_period
+from steps.chunk import ChunkFact, ChunkInput, build_chunk_text, date_precision
 
 
 def sample(facts):
@@ -36,7 +35,7 @@ def test_chunk_text_is_deterministic_regardless_of_order():
     assert "Scene (unverified): setting: church steps" in first
 
 
-def test_precision_and_life_period():
+def test_date_precision():
     assert [date_precision(d) for d in ["1970-10-10", "1970-10", "1970", "1970s", None, "x"]] == [
         "day",
         "month",
@@ -45,12 +44,3 @@ def test_precision_and_life_period():
         "unknown",
         "unknown",
     ]
-    today = date(2026, 10, 20)
-    assert life_period("1956", 1948, today) == "childhood"
-    assert life_period("1970", 1948, today) == "young_adult"
-    assert life_period("1990", 1948, today) == "midlife"
-    assert life_period("2019-12", 1951, today) == "recent"
-    assert life_period(None, 1951, today) == "unknown"
-    # young focal person: age decides, even for events in the last 10 years
-    assert life_period("2016-07-26", 2004, today) == "childhood"
-    assert life_period("2025-11", 2004, today) == "young_adult"

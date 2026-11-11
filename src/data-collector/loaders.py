@@ -6,7 +6,7 @@ from pathlib import Path
 
 import yaml
 
-from models import (
+from reminisce_common.family_data import (
     CollectedFamily,
     CollectedPerson,
     CollectedUpload,

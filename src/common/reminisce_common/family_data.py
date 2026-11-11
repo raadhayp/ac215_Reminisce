@@ -1,11 +1,12 @@
-"""Input formats the collector accepts, as pydantic models.
+"""Family data formats, as pydantic models.
 
 - Synthetic families: data/synthetic/families/<family_id>/family.json (the seed set, in git)
   and data/synthetic/generated/<dataset>/families/<family_id>/family.json (generated, DVC).
 - Real families: data/raw/real/<family_id>/manifest.yaml (DVC-tracked, never in git).
 
 Both are converted into the same `CollectedFamily` so validation and registration have
-one code path.
+one code path. These models live in reminisce_common because the collector and the
+synthetic-generator read and write the same formats and run the same validator.
 """
 
 from pathlib import Path

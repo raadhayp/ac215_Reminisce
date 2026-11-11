@@ -1,0 +1,31 @@
+"""Shared date helpers: strict parsing for family input and the life-period rule."""
+
+from datetime import date
+
+import pytest
+
+from reminisce_common.dates import life_period, parse_year, year_of
+
+
+def test_year_of_is_lenient():
+    assert year_of("1985-09-14") == 1985
+    assert year_of(" 1970s") == 1970
+    assert year_of("around then") is None
+
+
+def test_parse_year_is_strict():
+    assert parse_year("1970s") == 1970
+    with pytest.raises(ValueError):
+        parse_year("Sept 1985")
+
+
+def test_life_period():
+    today = date(2026, 10, 20)
+    assert life_period("1956", 1948, today) == "childhood"
+    assert life_period("1970", 1948, today) == "young_adult"
+    assert life_period("1990", 1948, today) == "midlife"
+    assert life_period("2019-12", 1951, today) == "recent"
+    assert life_period(None, 1951, today) == "unknown"
+    # young focal person: age decides, even for events in the last 10 years
+    assert life_period("2016-07-26", 2004, today) == "childhood"
+    assert life_period("2025-11", 2004, today) == "young_adult"

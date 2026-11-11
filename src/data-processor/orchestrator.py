@@ -16,6 +16,7 @@ from pgvector import Vector
 
 from reminisce_common import db
 from reminisce_common.config import get_settings
+from reminisce_common.dates import life_period
 from reminisce_common.embeddings import embed
 from reminisce_common.logging import log, log_step
 from reminisce_common.schemas import Fact, FamilyNotes, SceneDescription, Transcript
@@ -536,7 +537,7 @@ def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger)
     place = next((f.value for f in facts if f.field == "place" and f.verified), None) or (
         extracted.place.value if extracted.place else None
     )
-    period = chunk.life_period(approx_date, _focal_birth_year(conn, family_id))
+    period = life_period(approx_date, _focal_birth_year(conn, family_id))
     draft = chunk.build_chunk_text(
         chunk.ChunkInput(
             title=extracted.title,
