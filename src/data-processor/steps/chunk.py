@@ -13,8 +13,9 @@ Re-chunking happens whenever an event changes (a new upload is linked to it). Th
 period comes from reminisce_common.dates.life_period, which the synthetic generator shares.
 """
 
-import re
 from dataclasses import dataclass, field
+
+from reminisce_common.dates import date_precision  # noqa: F401 (used as chunk.date_precision)
 
 # Stored with every chunk; bump it whenever the template below changes.
 CHUNK_STRATEGY_VERSION = "event-v2"
@@ -40,22 +41,6 @@ class ChunkInput:
     people: list[str]
     facts: list[ChunkFact]
     scenes: list[str] = field(default_factory=list)
-
-
-def date_precision(approx_date: str | None) -> str:
-    """'day' | 'month' | 'year' | 'decade' | 'unknown' from the date string's shape."""
-    if not approx_date:
-        return "unknown"
-    value = approx_date.strip()
-    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
-        return "day"
-    if re.fullmatch(r"\d{4}-\d{2}", value):
-        return "month"
-    if re.fullmatch(r"\d{4}s", value):
-        return "decade"
-    if re.fullmatch(r"\d{4}", value):
-        return "year"
-    return "unknown"
 
 
 def build_chunk_text(chunk: ChunkInput) -> str:

@@ -16,7 +16,12 @@ def cand(sim, date="1992", people=("grace",)):
 
 
 def test_dates_compatible():
-    assert dates_compatible("1992", "1993")
+    assert dates_compatible("1992", "1993")  # relatives disagree by a year: same event
+    assert dates_compatible("1992-05", "1993-01-14")
+    assert not dates_compatible("1992", "1994")  # precise dates 2 years apart: different events
+    assert not dates_compatible("2007-12", "2009")
+    assert dates_compatible("1970s", "1972")  # a decade keeps the 2-year tolerance
+    assert not dates_compatible("1970s", "1973")
     assert not dates_compatible("1992", "1999-06")
     assert dates_compatible(None, "1992")
 

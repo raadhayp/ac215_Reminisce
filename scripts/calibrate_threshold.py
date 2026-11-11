@@ -172,8 +172,8 @@ def merged(pair: dict, threshold: float) -> bool:
 def date_rule_whatif(found: list[dict], threshold: float) -> list[str]:
     """Markdown rows: the same pairs and similarities under stricter date rules.
 
-    Analysis only: the processor keeps its rule (years within 2). The stricter rules apply
-    only when both dates are a year or finer; decades and missing dates keep the 2-year rule.
+    Each rule applies only when both dates are a year or finer; decades and missing dates keep
+    the 2-year tolerance. The middle row is the processor's rule (steps/link.py).
     """
     from reminisce_common.dates import year_of
 
@@ -182,7 +182,7 @@ def date_rule_whatif(found: list[dict], threshold: float) -> list[str]:
         if ya is None or yb is None:
             return True
         precise = all(chunk.date_precision(d) in ("year", "month", "day") for d in (a, b))
-        return abs(ya - yb) <= (tolerance if precise else link.DATE_TOLERANCE_YEARS)
+        return abs(ya - yb) <= (tolerance if precise else link.VAGUE_DATE_TOLERANCE_YEARS)
 
     def merges(p: dict, tolerance: int) -> bool:
         return bool(
@@ -193,8 +193,8 @@ def date_rule_whatif(found: list[dict], threshold: float) -> list[str]:
 
     rows = []
     for name, tolerance in (
-        ("years within 2 (current)", 2),
-        ("within 1 if precise", 1),
+        ("years within 2 (before M3)", 2),
+        ("within 1 if precise (current)", 1),
         ("same year if precise", 0),
     ):
         counts = {
@@ -254,9 +254,8 @@ def recommend(rows: list[dict]) -> str:
         f"{f1(best):.2f}) is at **{best['threshold']:.2f}**: {best['tp']} of "
         f"{best['tp'] + best['fn']} same-event pairs merged, {best['fp_near_miss']} near-miss "
         f"and {best['fp_other']} other false merges. Similarity alone cannot tell a near-miss "
-        "from the same event when the text is this alike, and the date rule (years within 2) "
-        "lets near-misses through by design. Options to discuss: a tighter date rule when both "
-        "dates are year-precise or better, or requiring the same place."
+        "from the same event when the text is this alike; the date rule does the separating "
+        "(see the table above)."
     )
 
 
@@ -288,7 +287,8 @@ def main() -> int:
         f"{len(pos)} same-event pairs (should merge), {len(near)} near-miss pairs and "
         f"{len(other)} other same-family pairs (must not merge). Each pair's draft chunks are "
         "built with the processor's own steps; a pair merges when `link.choose_event` accepts "
-        "it (similarity at or above the threshold, a shared person, years within 2).",
+        "it (similarity at or above the threshold, a shared person, compatible dates: within 1 "
+        "year when both dates are a year or finer, else within 2).",
         "",
         "| Similarity | min | median | max |",
         "|---|---|---|---|",
@@ -312,7 +312,7 @@ def main() -> int:
         )
     lines += [
         "",
-        f"## What if the date rule were stricter? (at {current:.2f}, analysis only)",
+        f"## Date rules compared (at {current:.2f})",
         "",
         "| Date rule | Same-event merged | Near-miss false merges | Other false merges |",
         "|---|---|---|---|",

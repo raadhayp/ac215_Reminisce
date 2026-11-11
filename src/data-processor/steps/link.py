@@ -6,7 +6,13 @@ all four hold:
     same family                         (the candidate query is family-scoped)
     AND overlapping people              (at least one resolved person in common)
     AND cosine(draft chunk, event chunk) >= EVENT_MATCH_THRESHOLD   (default 0.94)
-    AND compatible dates                (years within 2 of each other, or one unknown)
+    AND compatible dates                (see dates_compatible)
+
+Dates: when both are a year or finer, the years may differ by at most 1 (relatives misremember
+a year, as in the 1992/1993 citizenship case, but two summers at the lake 2 years apart are
+two memories). A decade ("1970s") is too vague for that, so it keeps the older 2-year
+tolerance; an unknown date is compatible with anything. Calibrated on labeled pairs, see
+docs/examples/threshold_calibration.md.
 
 The 0.94 default was calibrated on the synthetic data (see docs/architecture.md): our
 templated chunks make unrelated events of one family score up to ~0.92.
@@ -19,11 +25,13 @@ to the family and never resolved automatically.
 
 from dataclasses import dataclass
 
-from reminisce_common.dates import year_of
+from reminisce_common.dates import date_precision, year_of
 from reminisce_common.schemas import Fact
 from steps.extract import supported_by
 
-DATE_TOLERANCE_YEARS = 2
+PRECISE_DATE_TOLERANCE_YEARS = 1  # both dates a year, month or day
+VAGUE_DATE_TOLERANCE_YEARS = 2  # either date only a decade
+PRECISE = ("year", "month", "day")
 CONFLICT_FIELDS = ("date", "place")
 
 
@@ -48,11 +56,13 @@ class ExistingFact:
 
 
 def dates_compatible(a: str | None, b: str | None) -> bool:
-    """Unknown dates are compatible with anything; otherwise years within tolerance."""
+    """Unknown dates are compatible with anything; precise dates within 1 year; else 2."""
     ya, yb = year_of(a), year_of(b)
     if ya is None or yb is None:
         return True
-    return abs(ya - yb) <= DATE_TOLERANCE_YEARS
+    precise = date_precision(a) in PRECISE and date_precision(b) in PRECISE
+    tolerance = PRECISE_DATE_TOLERANCE_YEARS if precise else VAGUE_DATE_TOLERANCE_YEARS
+    return abs(ya - yb) <= tolerance
 
 
 def choose_event(

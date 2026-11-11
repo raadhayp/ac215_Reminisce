@@ -30,6 +30,22 @@ def parse_year(approx_date: str | None) -> int | None:
     return int(match.group(1))
 
 
+def date_precision(approx_date: str | None) -> str:
+    """'day' | 'month' | 'year' | 'decade' | 'unknown' from the date string's shape."""
+    if not approx_date:
+        return "unknown"
+    value = approx_date.strip()
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return "day"
+    if re.fullmatch(r"\d{4}-\d{2}", value):
+        return "month"
+    if re.fullmatch(r"\d{4}s", value):
+        return "decade"
+    if re.fullmatch(r"\d{4}", value):
+        return "year"
+    return "unknown"
+
+
 def life_period(
     approx_date: str | None, focal_birth_year: int | None, today: date | None = None
 ) -> str:
