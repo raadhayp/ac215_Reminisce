@@ -169,6 +169,46 @@ def merged(pair: dict, threshold: float) -> bool:
     )
 
 
+def date_rule_whatif(found: list[dict], threshold: float) -> list[str]:
+    """Markdown rows: the same pairs and similarities under stricter date rules.
+
+    Analysis only: the processor keeps its rule (years within 2). The stricter rules apply
+    only when both dates are a year or finer; decades and missing dates keep the 2-year rule.
+    """
+    from reminisce_common.dates import year_of
+
+    def allows(a: str | None, b: str | None, tolerance: int) -> bool:
+        ya, yb = year_of(a), year_of(b)
+        if ya is None or yb is None:
+            return True
+        precise = all(chunk.date_precision(d) in ("year", "month", "day") for d in (a, b))
+        return abs(ya - yb) <= (tolerance if precise else link.DATE_TOLERANCE_YEARS)
+
+    def merges(p: dict, tolerance: int) -> bool:
+        return bool(
+            p["similarity"] >= threshold
+            and p["a"]["people"] & p["b"]["people"]
+            and allows(p["a"]["date"], p["b"]["date"], tolerance)
+        )
+
+    rows = []
+    for name, tolerance in (
+        ("years within 2 (current)", 2),
+        ("within 1 if precise", 1),
+        ("same year if precise", 0),
+    ):
+        counts = {
+            k: sum(merges(p, tolerance) for p in found if p["kind"] == k)
+            for k in ("same_event", "near_miss", "other")
+        }
+        total = {k: sum(p["kind"] == k for p in found) for k in counts}
+        rows.append(
+            f"| {name} | {counts['same_event']} / {total['same_event']} | "
+            f"{counts['near_miss']} / {total['near_miss']} | {counts['other']} |"
+        )
+    return rows
+
+
 def table(found: list[dict]) -> list[dict]:
     """Merges, false merges, precision and recall at every threshold."""
     rows = []
@@ -195,7 +235,7 @@ def table(found: list[dict]) -> list[dict]:
 def recommend(rows: list[dict]) -> str:
     """Prefer the lowest threshold with no false merge that still merges something;
     if none exists, say so and give the threshold with the best F1."""
-    safe = [r for r in rows if r["fp_near_miss"] + r["fp_other"] == 0 and r["recall"] > 0]
+    safe = [r for r in rows if r["fp_near_miss"] + r["fp_other"] == 0 and r["recall"] >= 0.5]
     if safe:
         best = max(safe, key=lambda r: (r["recall"], -r["threshold"]))
         return (
@@ -209,8 +249,8 @@ def recommend(rows: list[dict]) -> str:
 
     best = max(rows, key=lambda r: (f1(r), r["threshold"]))
     return (
-        "**No threshold separates the pairs**: every threshold that still merges a same-event "
-        "pair also merges at least one pair that must stay apart. The best balance (F1 "
+        "**No usable threshold separates the pairs**: every threshold that merges at least half "
+        "of the same-event pairs also merges a pair that must stay apart. The best balance (F1 "
         f"{f1(best):.2f}) is at **{best['threshold']:.2f}**: {best['tp']} of "
         f"{best['tp'] + best['fn']} same-event pairs merged, {best['fp_near_miss']} near-miss "
         f"and {best['fp_other']} other false merges. Similarity alone cannot tell a near-miss "
@@ -272,12 +312,25 @@ def main() -> int:
         )
     lines += [
         "",
+        f"## What if the date rule were stricter? (at {current:.2f}, analysis only)",
+        "",
+        "| Date rule | Same-event merged | Near-miss false merges | Other false merges |",
+        "|---|---|---|---|",
+        *date_rule_whatif(found, current),
+        "",
         "## Recommendation",
         "",
         recommend(rows) + f" Current setting: {current:.2f}.",
         "",
-        "This report does not change `EVENT_MATCH_THRESHOLD`. Mock-mode text is templated, so "
-        "the numbers move once the dataset is written by gpt-5-mini; re-run this script then.",
+        "This report does not change `EVENT_MATCH_THRESHOLD`. The processor steps run in mock "
+        "mode here: extraction is built from the family's notes and the scene line is a stub, "
+        "so a real-model processor run would give somewhat different chunk text."
+        + (
+            " The dataset's text comes from the template writer, which makes pairs look more "
+            "alike than real text does."
+            if report.get("writer") == "template"
+            else ""
+        ),
         "",
     ]
     args.out.write_text("\n".join(lines))
