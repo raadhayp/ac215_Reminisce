@@ -8,6 +8,139 @@ Harvard AC215 (Productionizing AI) · Milestone 3 · LLM track (RAG pipeline) ·
 
 ---
 
+## What's new in Milestone 3
+
+Everything in this section was added since Milestone 2. Part 1 of the milestone (the M2
+feedback fixes) is listed further down under [Changes since Milestone 2](#changes-since-milestone-2).
+
+- **NEW: a recall model.** Predicts how likely a person is to recall a memory unaided right now.
+  Six model families (constant, per-memory rate, logistic regression, LightGBM, MLP, half-life
+  regression written out in numpy), one feature function shared by training and serving
+  (`reminisce_common/features.py`), split by family. Selected: **logistic regression**, by a rule
+  written down before the experiments ran ([`docs/model_selection.md`](docs/model_selection.md)).
+- **NEW: experiments in Weights & Biases.** E1–E5 (model family, features, tuning sweeps, wrong
+  forgetting assumptions, data size): 73 runs in
+  [`raadhaypatel-work/reminisce-recall`](https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall).
+  Results: [`docs/examples/experiments.md`](docs/examples/experiments.md).
+- **NEW: a session simulator** (`src/session-simulator`): simulated people built from the hidden
+  ground truth (three forgetting rules, decline, day-to-day noise, a spacing effect, hint
+  benefits). It and the evaluator are the only code that reads ground truth.
+- **NEW: an evaluation framework** that scores one session (a report card) and scores overall
+  (model quality; adaptive vs. fixed-hint vs. random policy on the same simulated people, with
+  bootstrap CIs and a weighting sensitivity check). [`docs/evaluation_plan.md`](docs/evaluation_plan.md).
+- **NEW: adaptive sessions.** `recall-service` (`src/model-deploy`) serves the model;
+  the API adds `GET /families/{id}/adaptive/next-cue`, `GET /families/{id}/recall-predictions`
+  and `kind: "adaptive"` sessions, and falls back to the baseline if recall-service is down.
+  The Session tab has a baseline/adaptive switch. [`docs/api.md`](docs/api.md).
+- **NEW: Vertex AI.** A custom training job (`make train-vertex`) and a pipeline
+  `simulate → featurize → train → evaluate → register` (`src/ml-workflow`, `make pipeline-run`),
+  which promotes a model to the W&B `production` alias only if it passes the evaluation gate.
+  The same steps run locally with no credentials (`make pipeline-local`).
+- **NEW: Google Cloud deployment.** Four Cloud Run services, three Cloud Run jobs, Cloud SQL
+  (Postgres 17 + pgvector), synthetic data mounted from GCS, secrets in Secret Manager.
+  [`docs/deployment.md`](docs/deployment.md).
+- **NEW: monitoring.** Cloud-Logging-native JSON logs, request logs, four log-based metrics
+  (errors, prediction latency, predicted-p distribution, fallbacks), a dashboard and a 5xx alert.
+  [`docs/monitoring.md`](docs/monitoring.md).
+- **NEW: real data.** 10 participants, 50 memories with photo, description and voice
+  (`data-v3`), ingested with real models; aggregates in
+  [`docs/examples/pilot_summary.md`](docs/examples/pilot_summary.md). Not deployed to the cloud.
+- Results for the presentation on one page: [`docs/m3_results.md`](docs/m3_results.md).
+
+### Milestone 3 requirements and where to find them
+
+| Requirement | Where |
+|---|---|
+| Experiment tracking with W&B | W&B project above; every run logs config, data version, git commit, metrics, calibration plot, feature weights and the model artifact (`src/model-training/trainer/tracking.py`) |
+| Serverless training on Vertex AI, reproducible | `make train-vertex`, job config [`src/model-training/vertex/job.yaml`](src/model-training/vertex/job.yaml); multi-GPU is not applicable (a linear model on ~40k rows trains in seconds on one CPU) |
+| Model registry | W&B Model Registry: artifact `recall-logistic` with `candidate` / `production` aliases; `GET /model` on recall-service reports the registered version |
+| Model and API on Cloud Run | `make deploy`; URLs below; [`docs/deployment.md`](docs/deployment.md) |
+| Vertex AI Pipeline (preprocess, train, evaluate) | [`src/ml-workflow/`](src/ml-workflow/), `make pipeline-run`, compiled `src/ml-workflow/pipeline.yaml` |
+| Monitoring | `make gcp-monitoring`, [`docs/monitoring.md`](docs/monitoring.md) |
+| API exposing predictions, documented and tested | [`docs/api.md`](docs/api.md); tests in `src/model-deploy/tests` and `src/api-service/tests`; OpenAPI at `/docs` |
+| Evidence screenshots | [`docs/screenshots/README.md`](docs/screenshots/README.md) lists each one with its command |
+
+### Deployed services
+
+| Service | URL |
+|---|---|
+| App (frontend) | https://frontend-xrfclq4icq-ue.a.run.app |
+| API (OpenAPI docs at `/docs`) | https://api-service-xrfclq4icq-ue.a.run.app |
+| recall-service | https://recall-service-xrfclq4icq-ue.a.run.app |
+
+Public for the teaching staff; only synthetic data is in the cloud. Uploads are switched off
+there (`PUBLIC_DEMO=true`). The database is paused between grading sessions with
+`make cloud-pause`; if a page loads but shows no families, it is paused.
+
+### How to reproduce training
+
+1. **W&B setup** (optional; without a key everything runs with `WANDB_MODE=offline`): in `.env`
+   set `WANDB_API_KEY`, `WANDB_ENTITY` and `WANDB_BASE_URL` (our W&B runs on CoreWeave:
+   `https://api.forge.coreweave.com`).
+2. **Simulate sessions** from the ground truth: `make simulate` (writes
+   `data/simulated/current/`, data version `sim-…`).
+3. **Train one model**: `make train` (the selected config, `src/model-training/configs/recall.yaml`)
+   or `make train MODEL=hlr`. The run appears in W&B with the model as an artifact.
+4. **All experiments**: `make experiments` (E1–E5, selection, the single test evaluation, the
+   policy comparison), then `make experiments-report`.
+5. **On Vertex AI**: `make train-iam` once, then `make train-vertex`. It builds and pushes the
+   training image, uploads the simulated dataset, and creates a CPU custom job from
+   `src/model-training/vertex/job.yaml`. The W&B key comes from Secret Manager. Follow it in the
+   Console (Vertex AI → Training → Custom jobs) or with
+   `gcloud ai custom-jobs list --region us-east1`.
+
+### How to run the pipeline
+
+```bash
+make pipeline-local     # simulate → featurize → train → evaluate → register, locally, W&B offline
+make pipeline-compile   # rewrite src/ml-workflow/pipeline.yaml (CI checks it compiles)
+make pipeline-run       # submit to Vertex AI Pipelines (root gs://$GCS_BUCKET/pipeline-root)
+```
+
+The register step promotes to `production` only if the model beats the per-memory baseline on
+validation AUC and its ECE is within 0.05; otherwise it registers `candidate` and says why.
+
+### How to deploy and redeploy
+
+```bash
+make gcp-bootstrap && make gcp-db   # once: APIs, service accounts, secrets, Cloud SQL + schema
+make deploy                         # build, push, upload data, jobs, ingest, services
+make deploy STEP=services           # redeploy only the services (e.g. after a new production model)
+make gcp-monitoring                 # metrics, dashboard, alert
+make smoke-cloud                    # curl every deployed service
+make cloud-pause / make cloud-resume
+```
+
+### How to call the API
+
+```bash
+API=https://api-service-xrfclq4icq-ue.a.run.app            # or http://localhost:8000 locally
+RECALL=https://recall-service-xrfclq4icq-ue.a.run.app      # or http://localhost:8200 locally
+
+curl -s $RECALL/model                                      # version, W&B run, alias, metrics
+curl -s -X POST $RECALL/predict -H 'Content-Type: application/json' \
+  -d '{"features": {"bias": 1, "sqrt_unaided": 1, "sqrt_hinted": 1, "sqrt_missed": 0,
+       "memory_age_decades": 5.5, "lp_childhood": 0, "lp_young_adult": 0, "lp_midlife": 1,
+       "lp_recent": 0, "emotional_weight": 1, "sqrt_verified_facts": 2, "has_conflict": 0,
+       "n_people": 2, "has_voice_note": 1, "connectivity": 3, "last_hint_level": 1,
+       "log_delta_days": 2.079, "delta_days": 7}}'
+curl -s $API/families/fam-russo/recall-predictions          # p for every memory
+curl -s -X POST $API/families/fam-russo/sessions -H 'Content-Type: application/json' \
+  -d '{"kind": "adaptive"}'                                 # -> session id
+curl -s "$API/families/fam-russo/adaptive/next-cue?session_id=<id>"   # memory, start hint, p, ladder
+```
+
+Every endpoint, with request and response examples: [`docs/api.md`](docs/api.md).
+
+### Logs and dashboards
+
+- Logs: Cloud Console → Logging → Logs Explorer; ready-made queries in
+  [`docs/monitoring.md`](docs/monitoring.md). Locally: `make logs` and `logs/<service>.jsonl`.
+- Dashboard: Cloud Console → Monitoring → Dashboards → "Reminisce (M3)".
+- Experiments: the W&B project above.
+
+---
+
 ## Quick start (no API key needed)
 
 Prerequisites: Docker Desktop (running), `make`, `git`, and [uv](https://docs.astral.sh/uv/).
@@ -138,7 +271,26 @@ flowchart LR
     API -->|family-scoped SQL + vector search| PG
     API -->|query embedding| E
     API -->|new upload| PROC
+
+    subgraph ml["Recall model (Milestone 3)"]
+        GT["data/ground_truth<br/>hidden, DVC"]
+        SIM["session-simulator<br/>simulated sessions"]
+        TR["model-training<br/>trainer · experiments · evaluate"]
+        WB["W&B<br/>runs + Model Registry"]
+        VX["Vertex AI<br/>custom job + pipeline"]
+        RS["recall-service :8200<br/>/predict · /model"]
+    end
+    GT --> SIM --> TR
+    TR --> WB
+    VX -->|runs| TR
+    TR -->|production model| RS
+    API -->|features → p| RS
 ```
+
+In the cloud the same containers run on Cloud Run (services: `frontend`, `api-service`,
+`recall-service`, `data-processor`; jobs: `data-collector`, `data-processor-batch`, `db-init`),
+with Cloud SQL for Postgres and the synthetic data mounted from GCS. See
+[`docs/deployment.md`](docs/deployment.md).
 
 ### Ownership
 
@@ -157,6 +309,13 @@ flowchart LR
 | `api-service` | 8000 (127.0.0.1 only) | service | REST API for the app; OpenAPI docs at http://localhost:8000/docs |
 | `frontend` | 3000 (127.0.0.1 only) | service | React app served by nginx; `/api/*` is proxied to api-service |
 | `synthetic-generator` | — | CLI (compose profile `generate`, not in `make run`) | generate, validate and label synthetic datasets; usually run on the host with `make synth` |
+| `recall-service` | 8200 (127.0.0.1 only) | service (new in M3) | serves the recall model: `/health`, `/model`, `/predict` |
+| `session-simulator` | — | CLI (new in M3) | simulated sessions from hidden ground truth (`make simulate`, `make simulate-to-db`) |
+| `model-training` | — | CLI + image (new in M3) | trainer, experiments, evaluation; the Vertex AI job and pipeline steps run this image |
+| `ml-workflow` | — | CLI (new in M3) | compiles and submits the Vertex AI pipeline |
+
+Cloud Run names: `frontend`, `api-service`, `recall-service`, `data-processor` (services) and
+`data-collector`, `data-processor-batch`, `db-init` (jobs), all listening on 8080 in the cloud.
 
 Compose health checks enforce the startup order: postgres healthy → collector exits 0 → processor healthy (after its batch) → api healthy → frontend.
 
@@ -171,7 +330,12 @@ configs/synthetic/           generator configs: v2.yaml (30 families), ci.yaml (
 src/data-processor/          models.py + steps/{transcribe,describe,extract,resolve,link,photo_hash,chunk}.py
 src/api-service/             FastAPI app
 src/frontend/                React + Vite + nginx
-src/{model-training,model-deploy,ml-workflow,deployment}/   placeholders, planned for M3–M5
+src/session-simulator/       simulated sessions from ground truth (M3)
+src/model-training/          recall model trainer, experiments, evaluation, Vertex job (M3)
+src/model-deploy/            recall-service (M3)
+src/ml-workflow/             Vertex AI pipeline (M3)
+src/deployment/              GCP scripts: bootstrap, Cloud SQL, Cloud Run deploy, monitoring (M3)
+models/release/recall/       a small committed copy of the selected model (served locally)
 data/                        seed set, ground truth, caches, real_template (generated + real data via DVC)
 scripts/                     retrieval demo, sample export, repro check, threshold calibration,
                              duplicate-candidate report, CI helpers (generated-ingest check, batch wait)
@@ -286,6 +450,7 @@ All model IDs come from environment variables and are recorded on every pipeline
 | Synthetic family text | OpenAI `gpt-5-mini-2025-08-07` (`GENERATOR_MODEL`) | low reasoning, Structured Outputs, prose only | Code fixes every fact; runs once per dataset, cached by content hash and versioned in DVC |
 | Synthetic photos | OpenAI `gpt-image-2-2026-04-21` (seed set: `gpt-image-1`, now retired) | 1024², medium quality | Seed photos were generated once and committed; generated datasets go to DVC |
 | Synthetic voices | OpenAI `gpt-4o-mini-tts-2025-12-15` | one distinct voice per speaker, scripts with fillers and pauses | Seed voices committed; generated ones go to DVC |
+| Recall model (M3) | logistic regression (scikit-learn), C = 0.001 | 17 features from `reminisce_common/features.py`, trained on simulated sessions | Selected by a pre-stated rule over six model families; calibrated (test ECE 0.041) and simple. See [`docs/model_selection.md`](docs/model_selection.md) |
 
 ---
 
@@ -314,7 +479,7 @@ All model IDs come from environment variables and are recorded on every pipeline
 - OpenAI key: only needed with `MOCK_MODELS=false`. It reaches containers as an environment variable from `.env` or your shell and is never baked into an image.
 - GCP: the service-account key lives outside the repo (e.g. `~/.config/reminisce/gcp-key.json`). DVC on the host reads it through `GOOGLE_APPLICATION_CREDENTIALS`. The service account can only access our one bucket.
 - Containers get no key in the default local run. With `docker-compose.gcp.yml`, the key is mounted read-only at `/secrets/gcp-key.json` and `STORAGE_BACKEND=gcs` sends uploads to the bucket.
-- Cloud Run (next step in M3): no key file at all. The service account attached to the service provides credentials automatically, and the code is unchanged.
+- Cloud Run and Vertex AI: no key file at all. Each service, job and pipeline runs as its own service account (`reminisce-run`, `reminisce-train`) with least privilege, and secrets (`db-password`, `wandb-api-key`) come from Secret Manager. The cloud runs in mock mode and holds no OpenAI key.
 
 ### Security
 
@@ -327,17 +492,15 @@ All model IDs come from environment variables and are recorded on every pipeline
 
 ---
 
-## Next steps (rest of Milestone 3 to Milestone 5)
+## Next steps (Milestones 4 and 5)
 
-- Recall model: half-life regression on `recall_attempts`, trained on Vertex AI and tracked in Weights & Biases; method validated on the Duolingo spaced-repetition dataset.
-- Simulated patients from `data/ground_truth`, including forgetting rules the model does not assume.
-- Adaptive session: pick the memory and hint level from predicted recall. Each LLM step sees only the target memory's verified facts plus a short summary of the last session.
-- Cloud: Cloud Run for the API and processor, Vertex AI Pipelines reusing `steps/`, Cloud SQL for Postgres, GCS for uploads, Cloud Logging for the JSON logs.
+- Milestone 4 (frontend): remote collection through the deployed app (participants upload their own photos and voice notes, with the same consent questions and metadata stripping on the server); a family verification flow for unverified facts and duplicate candidates; the adaptive session as the main screen.
+- The pilot follow-up session ([`docs/collection/followup_session.md`](docs/collection/followup_session.md)): the first real recall attempts, as a check on the simulator and the model.
+- Choose the adaptive start-hint rule: the spec rule cuts failed attempts but loses on recall credit; starting at hint 0 with the model's memory choice wins slightly ([`docs/m3_results.md`](docs/m3_results.md)).
+- Model migration (M4): `gpt-5-mini-2025-08-07` shuts down on December 11, 2026. Move the processor's photo description and extraction (`VLM_MODEL`, `EXTRACTION_MODEL`) to a supported model, then re-warm the recorded-response cache (`make warm-cache`).
 - Privacy: local `faster-whisper` so real voice notes never leave our infrastructure.
-- Model migration (M4): `gpt-5-mini-2025-08-07` shuts down on December 11, 2026. Move the processor's photo description and extraction (`VLM_MODEL`, `EXTRACTION_MODEL`) to a supported model, then re-warm the recorded-response cache (`make warm-cache`) so mock mode replays the new model's outputs. The generator keeps its own `GENERATOR_MODEL`, so generated datasets are not affected.
-- Linking in three bands (M4): auto-link when certain, ask the family in the middle band, keep separate below it, switched on once the review UI exists. Links never overwrite facts and can be undone; family decisions on `duplicate_candidates` recalibrate the bands.
-- Synthetic v3: vary the gap between near-miss memories from 0 to 3 years (v2 always uses 2, which flatters the 1-year date rule).
-- M4–M5: design doc, ≥ 70% coverage, Kubernetes with manual scaling, CI/CD on merge to `main`, and retraining gated on the evaluation targets.
+- Linking in three bands (M4): auto-link when certain, ask the family in the middle band, keep separate below it.
+- Milestone 5: drift monitoring against the training distribution, Kubernetes with manual scaling, CI/CD on merge to `main`, and retraining gated on the same evaluation rule.
 
 ---
 
