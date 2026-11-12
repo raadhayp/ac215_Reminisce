@@ -1,7 +1,7 @@
 # Reminisce: one-command entry points. Run `make help` for the list.
 
 SHELL := /bin/bash
-SERVICES := common data-collector data-processor api-service synthetic-generator session-simulator model-training model-deploy
+SERVICES := common data-collector data-processor api-service synthetic-generator session-simulator model-training model-deploy ml-workflow
 RUFF := uvx ruff@0.17.1
 DVC := uvx --from 'dvc[gs]==3.67.1' dvc
 GIT_COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
@@ -186,3 +186,29 @@ cloud-resume:  ## Start Cloud SQL again
 
 cloud-teardown:  ## Delete every cloud resource except the bucket (asks first)
 	$(GCP_SCRIPTS)/teardown.sh
+
+# --- Vertex AI: training job and pipeline (src/model-training/vertex, src/ml-workflow) ------
+
+.PHONY: train-iam train-image train-vertex pipeline-compile pipeline-run pipeline-local
+train-iam:  ## One-time: Artifact Registry repo, reminisce-train service account, wandb-api-key secret
+	@$(LOAD_ENV); bash src/deployment/iam_train.sh
+
+train-image:  ## Build the model-training image (linux/amd64) and push it to Artifact Registry
+	@$(LOAD_ENV); bash src/model-training/vertex/push_image.sh
+
+train-vertex:  ## Vertex AI custom training job (CPU, W&B online via Secret Manager)
+	@$(LOAD_ENV); bash src/model-training/vertex/train_vertex.sh
+
+pipeline-compile:  ## Compile the Vertex AI pipeline to src/ml-workflow/pipeline.yaml (no GCP settings)
+	env -u GCP_PROJECT -u TRAINER_IMAGE -u WANDB_ENTITY -u WANDB_BASE_URL \
+	  uv run --project src/ml-workflow --frozen python src/ml-workflow/run.py compile
+
+pipeline-run:  ## Submit simulate -> featurize -> train -> evaluate -> register to Vertex AI Pipelines
+	@$(LOAD_ENV); bash src/ml-workflow/run_vertex.sh
+
+pipeline-local:  ## The same five pipeline steps locally: no GCP, no key, W&B offline
+	bash src/ml-workflow/run_local.sh
+
+.PHONY: gcp-monitoring
+gcp-monitoring:  ## Log-based metrics, the Cloud Monitoring dashboard and the 5xx alert
+	$(GCP_SCRIPTS)/monitoring.sh

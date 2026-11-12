@@ -1,0 +1,34 @@
+# Vertex AI custom training job (CustomJobSpec), rendered by `make train-vertex` with envsubst.
+#
+# One CPU worker, no accelerators. Multi-GPU (or any GPU) is not applicable: the selected
+# model is logistic regression on ~40,000 rows x 17 features, which trains in seconds on one
+# CPU core, and none of our model families (numpy HLR, scikit-learn, LightGBM) uses a GPU.
+#
+# The W&B key is never in this file or in the job's env: WANDB_API_KEY_SECRET names the Secret
+# Manager secret, and the trainer reads it at startup as the reminisce-train service account.
+workerPoolSpecs:
+  - machineSpec:
+      machineType: e2-standard-4
+    replicaCount: 1
+    containerSpec:
+      imageUri: ${IMAGE}
+      args:
+        - train
+        - --data
+        - ${DATA_URI}
+        - --config
+        - configs/recall.yaml
+        - --out
+        - ${OUT_URI}
+        - --alias
+        - candidate
+      env:
+        - name: WANDB_API_KEY_SECRET
+          value: projects/${GCP_PROJECT}/secrets/wandb-api-key/versions/latest
+        - name: WANDB_ENTITY
+          value: ${WANDB_ENTITY}
+        - name: WANDB_BASE_URL
+          value: ${WANDB_BASE_URL}
+        - name: WANDB_PROJECT
+          value: reminisce-recall
+serviceAccount: reminisce-train@${GCP_PROJECT}.iam.gserviceaccount.com

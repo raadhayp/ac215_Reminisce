@@ -1,0 +1,334 @@
+# PIPELINE DEFINITION
+# Name: reminisce-recall
+# Description: Simulate sessions, featurize, train, evaluate and register the recall model.
+# Inputs:
+#    config: str [Default: 'configs/recall.yaml']
+#    data_version: str [Default: '']
+#    generated: str [Default: 'v2']
+#    inputs_uri: str
+#    models_root: str
+#    seeds: str [Default: '1,2,3']
+#    sessions: int [Default: 30.0]
+components:
+  comp-evaluate:
+    executorLabel: exec-evaluate
+    inputDefinitions:
+      artifacts:
+        features:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+        model:
+          artifactType:
+            schemaTitle: system.Model
+            schemaVersion: 0.0.1
+    outputDefinitions:
+      artifacts:
+        evaluation:
+          artifactType:
+            schemaTitle: system.Artifact
+            schemaVersion: 0.0.1
+  comp-featurize:
+    executorLabel: exec-featurize
+    inputDefinitions:
+      artifacts:
+        dataset:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+    outputDefinitions:
+      artifacts:
+        features:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+  comp-register:
+    executorLabel: exec-register
+    inputDefinitions:
+      artifacts:
+        evaluation:
+          artifactType:
+            schemaTitle: system.Artifact
+            schemaVersion: 0.0.1
+        model:
+          artifactType:
+            schemaTitle: system.Model
+            schemaVersion: 0.0.1
+      parameters:
+        models_root:
+          parameterType: STRING
+  comp-simulate:
+    executorLabel: exec-simulate
+    inputDefinitions:
+      parameters:
+        generated:
+          parameterType: STRING
+        inputs_uri:
+          parameterType: STRING
+        seeds:
+          parameterType: STRING
+        sessions:
+          parameterType: NUMBER_INTEGER
+    outputDefinitions:
+      artifacts:
+        dataset:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+  comp-train:
+    executorLabel: exec-train
+    inputDefinitions:
+      artifacts:
+        features:
+          artifactType:
+            schemaTitle: system.Dataset
+            schemaVersion: 0.0.1
+      parameters:
+        config:
+          parameterType: STRING
+    outputDefinitions:
+      artifacts:
+        model:
+          artifactType:
+            schemaTitle: system.Model
+            schemaVersion: 0.0.1
+deploymentSpec:
+  executors:
+    exec-evaluate:
+      container:
+        args:
+        - evaluate
+        - --data
+        - '{{$.inputs.artifacts[''features''].path}}'
+        - --model
+        - '{{$.inputs.artifacts[''model''].path}}'
+        - --out
+        - '{{$.outputs.artifacts[''evaluation''].path}}'
+        command:
+        - python
+        - -m
+        - trainer
+        image: reminisce-model-training:local
+        resources:
+          cpuLimit: 4.0
+          memoryLimit: 16.0
+          resourceCpuLimit: '4'
+          resourceMemoryLimit: 16G
+    exec-featurize:
+      container:
+        args:
+        - featurize
+        - --data
+        - '{{$.inputs.artifacts[''dataset''].path}}'
+        - --out
+        - '{{$.outputs.artifacts[''features''].path}}'
+        command:
+        - python
+        - -m
+        - trainer
+        image: reminisce-model-training:local
+        resources:
+          cpuLimit: 4.0
+          memoryLimit: 16.0
+          resourceCpuLimit: '4'
+          resourceMemoryLimit: 16G
+    exec-register:
+      container:
+        args:
+        - register
+        - --model
+        - '{{$.inputs.artifacts[''model''].path}}'
+        - --evaluation
+        - '{{$.inputs.artifacts[''evaluation''].path}}'
+        - --models-root
+        - '{{$.inputs.parameters[''models_root'']}}'
+        command:
+        - python
+        - -m
+        - trainer
+        env:
+        - name: WANDB_MODE
+          value: offline
+        image: reminisce-model-training:local
+        resources:
+          cpuLimit: 4.0
+          memoryLimit: 16.0
+          resourceCpuLimit: '4'
+          resourceMemoryLimit: 16G
+    exec-simulate:
+      container:
+        args:
+        - simulate
+        - --inputs
+        - '{{$.inputs.parameters[''inputs_uri'']}}'
+        - --out
+        - '{{$.outputs.artifacts[''dataset''].path}}'
+        - --generated
+        - '{{$.inputs.parameters[''generated'']}}'
+        - --seeds
+        - '{{$.inputs.parameters[''seeds'']}}'
+        - --sessions
+        - '{{$.inputs.parameters[''sessions'']}}'
+        command:
+        - python
+        - -m
+        - trainer
+        image: reminisce-model-training:local
+        resources:
+          cpuLimit: 4.0
+          memoryLimit: 16.0
+          resourceCpuLimit: '4'
+          resourceMemoryLimit: 16G
+    exec-train:
+      container:
+        args:
+        - train
+        - --data
+        - '{{$.inputs.artifacts[''features''].path}}'
+        - --config
+        - '{{$.inputs.parameters[''config'']}}'
+        - --out
+        - '{{$.outputs.artifacts[''model''].path}}'
+        - --alias
+        - candidate
+        command:
+        - python
+        - -m
+        - trainer
+        env:
+        - name: WANDB_MODE
+          value: offline
+        image: reminisce-model-training:local
+        resources:
+          cpuLimit: 4.0
+          memoryLimit: 16.0
+          resourceCpuLimit: '4'
+          resourceMemoryLimit: 16G
+pipelineInfo:
+  description: Simulate sessions, featurize, train, evaluate and register the recall
+    model.
+  name: reminisce-recall
+root:
+  dag:
+    tasks:
+      evaluate:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-evaluate
+        dependentTasks:
+        - featurize
+        - train
+        inputs:
+          artifacts:
+            features:
+              taskOutputArtifact:
+                outputArtifactKey: features
+                producerTask: featurize
+            model:
+              taskOutputArtifact:
+                outputArtifactKey: model
+                producerTask: train
+        taskInfo:
+          name: evaluate
+      featurize:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-featurize
+        dependentTasks:
+        - simulate
+        inputs:
+          artifacts:
+            dataset:
+              taskOutputArtifact:
+                outputArtifactKey: dataset
+                producerTask: simulate
+        taskInfo:
+          name: featurize
+      register:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-register
+        dependentTasks:
+        - evaluate
+        - train
+        inputs:
+          artifacts:
+            evaluation:
+              taskOutputArtifact:
+                outputArtifactKey: evaluation
+                producerTask: evaluate
+            model:
+              taskOutputArtifact:
+                outputArtifactKey: model
+                producerTask: train
+          parameters:
+            models_root:
+              componentInputParameter: models_root
+        taskInfo:
+          name: register
+      simulate:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-simulate
+        inputs:
+          parameters:
+            generated:
+              componentInputParameter: generated
+            inputs_uri:
+              componentInputParameter: inputs_uri
+            seeds:
+              componentInputParameter: seeds
+            sessions:
+              componentInputParameter: sessions
+        taskInfo:
+          name: simulate
+      train:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-train
+        dependentTasks:
+        - featurize
+        inputs:
+          artifacts:
+            features:
+              taskOutputArtifact:
+                outputArtifactKey: features
+                producerTask: featurize
+          parameters:
+            config:
+              componentInputParameter: config
+        taskInfo:
+          name: train
+  inputDefinitions:
+    parameters:
+      config:
+        defaultValue: configs/recall.yaml
+        isOptional: true
+        parameterType: STRING
+      data_version:
+        defaultValue: ''
+        isOptional: true
+        parameterType: STRING
+      generated:
+        defaultValue: v2
+        isOptional: true
+        parameterType: STRING
+      inputs_uri:
+        parameterType: STRING
+      models_root:
+        parameterType: STRING
+      seeds:
+        defaultValue: 1,2,3
+        isOptional: true
+        parameterType: STRING
+      sessions:
+        defaultValue: 30.0
+        isOptional: true
+        parameterType: NUMBER_INTEGER
+schemaVersion: 2.1.0
+sdkVersion: kfp-2.18.0
