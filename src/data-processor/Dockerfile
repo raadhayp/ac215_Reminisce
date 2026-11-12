@@ -27,4 +27,6 @@ COPY data-processor/steps ./steps
 RUN useradd --create-home --uid 1000 app
 USER app
 
-CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PROCESSOR_PORT}"]
+# PROCESSOR_MODE=batch (the Cloud Run Job) processes pending items and exits; the default
+# ("serve") runs the same batch at startup and then serves POST /process/{id}.
+CMD ["sh", "-c", "if [ \"${PROCESSOR_MODE:-serve}\" = batch ]; then exec python batch.py; else exec uvicorn main:app --host 0.0.0.0 --port ${PROCESSOR_PORT}; fi"]

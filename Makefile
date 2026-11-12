@@ -161,3 +161,28 @@ experiments:  ## Run E1-E5, model selection, the one test evaluation and the pol
 
 experiments-report:  ## Regenerate docs/examples/experiments.md from the saved results
 	$(TRAINER) report
+
+# --- Google Cloud deployment (src/deployment/; settings in .env + src/deployment/config.env) ---
+GCP_SCRIPTS := bash src/deployment/scripts
+
+.PHONY: gcp-bootstrap gcp-db deploy smoke-cloud cloud-pause cloud-resume cloud-teardown
+gcp-bootstrap:  ## One-time GCP setup: APIs, Artifact Registry, service accounts, secrets
+	$(GCP_SCRIPTS)/bootstrap.sh
+
+gcp-db:  ## Cloud SQL Postgres 17 + pgvector, then the schema (Cloud Run Job db-init)
+	$(GCP_SCRIPTS)/db.sh
+
+deploy:  ## Build, push, upload synthetic data, deploy Cloud Run services + jobs: [STEP=build|data|services|jobs|ingest]
+	$(GCP_SCRIPTS)/deploy.sh $(or $(STEP),all)
+
+smoke-cloud:  ## curl the deployed recall-service and api-service and print the responses
+	$(GCP_SCRIPTS)/smoke.sh
+
+cloud-pause:  ## Stop Cloud SQL (Cloud Run already scales to zero)
+	$(GCP_SCRIPTS)/pause.sh pause
+
+cloud-resume:  ## Start Cloud SQL again
+	$(GCP_SCRIPTS)/pause.sh resume
+
+cloud-teardown:  ## Delete every cloud resource except the bucket (asks first)
+	$(GCP_SCRIPTS)/teardown.sh

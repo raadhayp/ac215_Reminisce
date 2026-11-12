@@ -1,0 +1,186 @@
+#!/usr/bin/env bash
+# make deploy: build and push every image, upload the runtime data, deploy the Cloud Run
+# services and jobs, run the ingestion jobs, print the URLs. Safe to re-run (redeploy).
+#
+#   deploy.sh [all|build|data|services|jobs|ingest]   (default: all)
+#
+# Cloud Run services: recall-service, api-service, data-processor, frontend
+# Cloud Run jobs:     data-collector, data-processor-batch (PROCESSOR_MODE=batch), db-init (db.sh)
+#
+# Data: only synthetic data (seed + generated) and its recorded model responses are uploaded to
+# gs://$GCS_BUCKET/$RUNTIME_PREFIX/ and mounted with Cloud Storage FUSE at the same paths the
+# containers use locally. Ground truth is never uploaded or mounted. Real families are uploaded
+# only if REAL_IN_CLOUD=true (off by default).
+source "$(dirname "$0")/common.sh"
+STEP="${1:-all}"
+TAG="$GIT_COMMIT"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+image() { echo "$REGISTRY/$1:$TAG"; }
+
+build() {
+  say "build and push images (linux/amd64, tag $TAG)"
+  gcloud auth configure-docker "$GCP_REGION-docker.pkg.dev" --quiet >/dev/null
+  local name dockerfile context
+  for spec in data-collector:data-collector/Dockerfile:src data-processor:data-processor/Dockerfile:src \
+              api-service:api-service/Dockerfile:src recall-service:model-deploy/Dockerfile:src \
+              frontend:Dockerfile:src/frontend; do
+    IFS=: read -r name dockerfile context <<<"$spec"
+    docker buildx build --platform linux/amd64 --provenance=false --push \
+      --build-arg "EMBEDDING_MODEL=$EMBEDDING_MODEL" \
+      --label "app=reminisce" -f "$ROOT/$context/$dockerfile" -t "$(image "$name")" \
+      "$ROOT/$context"
+  done
+}
+
+upload_data() {
+  say "upload runtime data to gs://$GCS_BUCKET/$RUNTIME_PREFIX/ (synthetic only)"
+  local dest="gs://$GCS_BUCKET/$RUNTIME_PREFIX"
+  gcloud storage rsync "$ROOT/data/synthetic" "$dest/synthetic" --recursive \
+    --exclude '.*\.dvc$|.*\.gitignore$' --quiet
+  for scope in synthetic generated; do
+    [ -d "$ROOT/data/cache/$scope" ] &&
+      gcloud storage rsync "$ROOT/data/cache/$scope" "$dest/cache/$scope" --recursive --quiet
+  done
+  if [ "$REAL_IN_CLOUD" = true ]; then
+    echo "REAL_IN_CLOUD=true: uploading real families to the private bucket"
+    gcloud storage rsync "$ROOT/data/raw/real" "$dest/real" --recursive --quiet
+  fi
+}
+
+# Environment shared by the Python services (reminisce_common.config.Settings), as YAML.
+settings_env() {
+  cat <<EOF
+POSTGRES_USER: "$DB_USER"
+POSTGRES_DB: "$DB_NAME"
+POSTGRES_HOST: "/cloudsql/$SQL_CONN"
+POSTGRES_PORT: "5432"
+MOCK_MODELS: "$MOCK_MODELS"
+TRANSCRIBE_MODEL: "whisper-1"
+VLM_MODEL: "gpt-5-mini-2025-08-07"
+EXTRACTION_MODEL: "gpt-5-mini-2025-08-07"
+EMBEDDING_MODEL: "$EMBEDDING_MODEL"
+SYNTHETIC_DIR: "/data/synthetic"
+SYNTHETIC_SETS: "$SYNTHETIC_SETS"
+GENERATED_DIR: "/data/synthetic/generated"
+REAL_DIR: "/data/raw/real"
+REAL_DVC_FILE: "/data/raw/real.dvc"
+CACHE_DIR: "/data/cache"
+UPLOAD_DIR: "/tmp/uploads"
+LOG_DIR: "/tmp/logs"
+LOG_LEVEL: "INFO"
+STORAGE_BACKEND: "local"
+GCS_BUCKET: "$GCS_BUCKET"
+GIT_COMMIT: "$TAG"
+PUBLIC_DEMO: "$PUBLIC_DEMO"
+EOF
+}
+
+# --add-volume/--add-volume-mount flags: runtime data mounted read-only at the local paths.
+mounts() {
+  local flags=()
+  for spec in "$@"; do
+    local name="${spec%%=*}" path="${spec#*=}"
+    flags+=(--add-volume "name=$name,type=cloud-storage,bucket=$GCS_BUCKET,readonly=true,mount-options=only-dir=$RUNTIME_PREFIX/$name;implicit-dirs")
+    flags+=(--add-volume-mount "volume=$name,mount-path=$path")
+  done
+  printf '%s\n' "${flags[@]}"
+}
+
+data_mounts() {
+  local specs=(synthetic=/data/synthetic cache=/data/cache)
+  [ "$REAL_IN_CLOUD" = true ] && specs+=(real=/data/raw/real)
+  mounts "${specs[@]}"
+}
+
+COMMON_RUN=(--region "$GCP_REGION" --service-account "$RUN_SA_EMAIL" --labels "$LABELS"
+            --execution-environment gen2)
+
+deploy_services() {
+  local vols=()
+  while IFS= read -r line; do vols+=("$line"); done < <(data_mounts)
+
+  say "recall-service"
+  cat >"$TMP/recall.yaml" <<EOF
+RECALL_PORT: "8080"
+MODEL_URI: "$MODEL_URI"
+RECALL_ARTIFACT: "recall-logistic"
+RECALL_MODEL_ALIAS: "production"
+WANDB_PROJECT: "reminisce-recall"
+WANDB_ENTITY: "${WANDB_ENTITY:-}"
+WANDB_BASE_URL: "${WANDB_BASE_URL:-}"
+LOG_LEVEL: "INFO"
+LOG_DIR: "/tmp/logs"
+GIT_COMMIT: "$TAG"
+EOF
+  "${G[@]}" run deploy recall-service "${COMMON_RUN[@]}" --image "$(image recall-service)" \
+    --port 8080 --memory 1Gi --cpu 1 --min-instances 0 --max-instances "$MAX_INSTANCES" \
+    --env-vars-file "$TMP/recall.yaml" --set-secrets WANDB_API_KEY=wandb-api-key:latest \
+    --allow-unauthenticated
+  local recall_url; recall_url="$(service_url recall-service)"
+
+  say "data-processor (service; internal callers only)"
+  { settings_env; echo 'PROCESSOR_PORT: "8080"'; } >"$TMP/processor.yaml"
+  "${G[@]}" run deploy data-processor "${COMMON_RUN[@]}" --image "$(image data-processor)" \
+    --port 8080 --memory 2Gi --cpu 1 --min-instances 0 --max-instances "$MAX_INSTANCES" \
+    --env-vars-file "$TMP/processor.yaml" --set-secrets POSTGRES_PASSWORD=db-password:latest \
+    --set-cloudsql-instances "$SQL_CONN" "${vols[@]}" --no-allow-unauthenticated
+
+  say "api-service"
+  { settings_env
+    echo 'API_PORT: "8080"'
+    echo "PROCESSOR_URL: \"$(service_url data-processor)\""
+    echo "RECALL_SERVICE_URL: \"$recall_url\""
+    echo 'RECALL_TIMEOUT_S: "10"'
+  } >"$TMP/api.yaml"
+  "${G[@]}" run deploy api-service "${COMMON_RUN[@]}" --image "$(image api-service)" \
+    --port 8080 --memory 2Gi --cpu 1 --min-instances 0 --max-instances "$MAX_INSTANCES" \
+    --env-vars-file "$TMP/api.yaml" --set-secrets POSTGRES_PASSWORD=db-password:latest \
+    --set-cloudsql-instances "$SQL_CONN" "${vols[@]}" --allow-unauthenticated
+
+  say "frontend"
+  "${G[@]}" run deploy frontend "${COMMON_RUN[@]}" --image "$(image frontend)" \
+    --port 8080 --memory 256Mi --cpu 1 --min-instances 0 --max-instances "$MAX_INSTANCES" \
+    --set-env-vars "API_UPSTREAM=$(service_url api-service)" --allow-unauthenticated
+}
+
+deploy_jobs() {
+  local vols=()
+  while IFS= read -r line; do vols+=("$line"); done < <(data_mounts)
+  settings_env >"$TMP/job.yaml"
+  { settings_env; echo 'PROCESSOR_MODE: "batch"'; echo 'PROCESSOR_PORT: "8080"'; } >"$TMP/batch.yaml"
+
+  say "jobs: data-collector, data-processor-batch"
+  "${G[@]}" run jobs deploy data-collector "${COMMON_RUN[@]}" --image "$(image data-collector)" \
+    --memory 1Gi --cpu 1 --max-retries 0 --task-timeout 900 \
+    --env-vars-file "$TMP/job.yaml" --set-secrets POSTGRES_PASSWORD=db-password:latest \
+    --set-cloudsql-instances "$SQL_CONN" "${vols[@]}"
+  "${G[@]}" run jobs deploy data-processor-batch "${COMMON_RUN[@]}" \
+    --image "$(image data-processor)" --memory 2Gi --cpu 2 --max-retries 0 --task-timeout 3600 \
+    --env-vars-file "$TMP/batch.yaml" --set-secrets POSTGRES_PASSWORD=db-password:latest \
+    --set-cloudsql-instances "$SQL_CONN" "${vols[@]}"
+}
+
+ingest() {
+  say "run ingestion: data-collector, then data-processor-batch"
+  "${G[@]}" run jobs execute data-collector --region "$GCP_REGION" --wait
+  "${G[@]}" run jobs execute data-processor-batch --region "$GCP_REGION" --wait
+}
+
+urls() {
+  say "URLs"
+  for s in frontend api-service recall-service data-processor; do
+    printf '  %-16s %s\n' "$s" "$(service_url "$s")"
+  done
+}
+
+case "$STEP" in
+  build) build ;;
+  data) upload_data ;;
+  services) deploy_services; urls ;;
+  jobs) deploy_jobs ;;
+  ingest) ingest ;;
+  all) build; upload_data; deploy_jobs; ingest; deploy_services; urls ;;
+  *) echo "usage: deploy.sh [all|build|data|services|jobs|ingest]"; exit 2 ;;
+esac
