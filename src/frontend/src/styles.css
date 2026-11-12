@@ -1173,6 +1173,17 @@ textarea {
   font-size: 0.78rem;
 }
 
+/* Adaptive cue: what the recall model predicted (for the observer) */
+.model-note {
+  margin: 0 0 14px;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.model-note code {
+  font-size: 0.76rem;
+}
+
 .session__bar {
   display: flex;
   justify-content: space-between;

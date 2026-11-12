@@ -37,8 +37,14 @@ export const api = {
   upload: (familyId, formData) =>
     request(`/families/${familyId}/uploads`, { method: 'POST', body: formData }),
   mediaStatus: (familyId, mediaId) => request(`/families/${familyId}/media/${mediaId}/status`),
-  nextCue: (familyId) => request(`/families/${familyId}/baseline/next-cue`),
-  startSession: (familyId) => request(`/families/${familyId}/sessions`, json({ kind: 'baseline' })),
+  // mode: 'baseline' (fixed order and ladder) or 'adaptive' (recall model + policy)
+  nextCue: (familyId, mode = 'baseline', sessionId = null) =>
+    request(
+      mode === 'adaptive'
+        ? `/families/${familyId}/adaptive/next-cue${sessionId ? `?session_id=${sessionId}` : ''}`
+        : `/families/${familyId}/baseline/next-cue`,
+    ),
+  startSession: (familyId, kind = 'baseline') => request(`/families/${familyId}/sessions`, json({ kind })),
   recordAttempt: (familyId, sessionId, attempt) =>
     request(`/families/${familyId}/sessions/${sessionId}/attempts`, json(attempt)),
   endSession: (familyId, sessionId) =>

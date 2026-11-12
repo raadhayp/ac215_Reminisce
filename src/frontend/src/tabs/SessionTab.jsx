@@ -10,8 +10,28 @@ const OUTCOMES = [
 ]
 const RESONANCE = ['high', 'medium', 'low']
 
+const MODES = [
+  { value: 'baseline', label: 'Baseline', note: 'fixed order, every memory starts at the open prompt' },
+  { value: 'adaptive', label: 'Adaptive', note: 'the recall model picks the memory and the starting hint' },
+]
+
+// What the adaptive policy decided, for the observer: predicted p, start hint, model version.
+function ModelNote({ cue }) {
+  if (cue.mode !== 'adaptive') return null
+  if (cue.policy === 'baseline_fallback') {
+    return <p className="model-note">Recall model unavailable: this cue comes from the baseline order.</p>
+  }
+  return (
+    <p className="model-note">
+      Predicted chance of remembering unaided: <strong>{Math.round(cue.p * 100)}%</strong> · starts at{' '}
+      {cue.start_hint_level === 0 ? 'the open prompt' : `hint ${cue.start_hint_level}`} · model{' '}
+      <code>{cue.model_version}</code>
+    </p>
+  )
+}
+
 function CueCard({ cue, familyId, session, onRecorded }) {
-  const [revealed, setRevealed] = useState(0)
+  const [revealed, setRevealed] = useState(cue.start_hint_level ?? 0)
   const [outcome, setOutcome] = useState(null)
   const [resonance, setResonance] = useState(null)
   const [saving, setSaving] = useState({ status: 'idle' })
@@ -43,6 +63,7 @@ function CueCard({ cue, familyId, session, onRecorded }) {
           Memory {cue.position} of {cue.total}
           <span className="observer-only"> · observer note: {cue.title}</span>
         </p>
+        <ModelNote cue={cue} />
         <ol className="ladder">
           {cue.hints.map((h) => (
             <li key={h.level} className={h.level <= revealed ? 'is-shown' : ''} aria-hidden={h.level > revealed}>
@@ -92,17 +113,23 @@ export default function SessionTab({ familyId }) {
   const [session, setSession] = useState(null)
   const [count, setCount] = useState(0)
   const [starting, setStarting] = useState({ status: 'idle' })
-  // A 404 means the family has no memories with verified facts yet: show the empty state.
+  const [mode, setMode] = useState('baseline')
+  const sessionId = session ? session.id : null
+  // 404: no memories with verified facts yet. 409: every memory was cued this session.
+  // Both show the empty state.
   const loadCue = useCallback(
-    () => api.nextCue(familyId).catch((e) => (e.status === 404 ? null : Promise.reject(e))),
-    [familyId],
+    () =>
+      api
+        .nextCue(familyId, mode, sessionId)
+        .catch((e) => ([404, 409].includes(e.status) ? null : Promise.reject(e))),
+    [familyId, mode, sessionId],
   )
   const cue = useApi(loadCue)
 
   async function start() {
     setStarting({ status: 'starting' })
     try {
-      setSession(await api.startSession(familyId))
+      setSession(await api.startSession(familyId, mode))
       setStarting({ status: 'idle' })
     } catch (error) {
       setStarting({ status: 'error', error })
@@ -116,10 +143,10 @@ export default function SessionTab({ familyId }) {
   }
 
   return (
-    <section className="session" aria-label="Baseline recall session">
+    <section className="session" aria-label="Recall session">
       <div className="baseline-banner">
-        <strong>Baseline preview</strong> — a fixed hint ladder built only from verified family facts, with memories in
-        a fixed order. This is the comparison point for the adaptive session coming in Milestone 3.
+        Hints are built only from verified family facts.{' '}
+        <strong>{MODES.find((m) => m.value === mode).label}</strong>: {MODES.find((m) => m.value === mode).note}.
       </div>
       <div className="section-head">
         <h2>Remember together</h2>
@@ -130,6 +157,21 @@ export default function SessionTab({ familyId }) {
       </div>
       {!session ? (
         <div className="session__start">
+          <fieldset className="choice choice--row">
+            <legend>Session type</legend>
+            {MODES.map((m) => (
+              <label key={m.value} className={`choice__option ${mode === m.value ? 'is-on' : ''}`}>
+                <input
+                  type="radio"
+                  name="mode"
+                  value={m.value}
+                  checked={mode === m.value}
+                  onChange={() => setMode(m.value)}
+                />
+                {m.label}
+              </label>
+            ))}
+          </fieldset>
           {starting.status === 'error' && <ErrorState error={starting.error} />}
           <button type="button" className="btn btn--primary" onClick={start} disabled={starting.status === 'starting'}>
             Start a session
@@ -148,8 +190,8 @@ export default function SessionTab({ familyId }) {
           <Async
             result={cue}
             loadingLabel="Choosing a memory…"
-            emptyTitle="No memories to revisit yet"
-            empty="Add a memory with a few details first."
+            emptyTitle="Nothing more to revisit in this session"
+            empty="Every memory has been cued, or none has details yet. End the session and start another later."
           >
             {(c) => (
               <CueCard
