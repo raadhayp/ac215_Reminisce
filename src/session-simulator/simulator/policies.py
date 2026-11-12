@@ -90,8 +90,12 @@ class AdaptivePolicy:
 
     name = "adaptive"
 
-    def __init__(self, predict: Predictor):
+    def __init__(self, predict: Predictor, start_levels: bool = True):
         self.predict = predict
+        # start_levels=False is an ablation: the same memory choice, always starting at hint 0.
+        self.start_levels = start_levels
+        if not start_levels:
+            self.name = "adaptive_select"
 
     def candidates(self, state: CueState) -> list[shared_policy.Candidate]:
         """Every memory with its predicted p and sessions since it was last cued."""
@@ -116,4 +120,4 @@ class AdaptivePolicy:
         if choice is None:
             return None
         candidate, level = choice
-        return candidate.memory_id, level
+        return candidate.memory_id, level if self.start_levels else 0

@@ -54,10 +54,13 @@ def day_noise(patient: Patient, seed: int, day: float) -> float:
     )
 
 
-def _resonance(rng: random.Random, weight: int | None, recalled: bool, level: int) -> str:
-    """high / medium / low, more often high for emotional memories recalled easily."""
+def _resonance(
+    rng: random.Random, weight: int | None, recalled: bool, level: int, failed: int
+) -> str:
+    """high / medium / low: more often high for emotional memories recalled easily, lower after
+    each failed attempt (failing to retrieve is discouraging; the errorless-learning idea)."""
     score = 0.8 * ((weight or 3) - 3) / 2 + (0.6 * (1 - level / 3) if recalled else -0.8) - 0.2
-    score += rng.gauss(0.0, 0.5)
+    score += -0.35 * failed + rng.gauss(0.0, 0.5)
     return "high" if score > 0.5 else "low" if score < -0.5 else "medium"
 
 
@@ -190,7 +193,7 @@ def _run_cue(patient, mem_state, memory_id, year, weight, start, now, noise, see
         "hint_level": level,
         "start_hint_level": start,
         "outcome": outcome,
-        "resonance": _resonance(rng, weight, recalled, level),
+        "resonance": _resonance(rng, weight, recalled, level, level - start),
         "response_latency_ms": _latency_ms(rng, p_level, level - start, recalled),
         "true_p": p0,
     }
