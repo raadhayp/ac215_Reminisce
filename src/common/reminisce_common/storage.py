@@ -13,6 +13,7 @@ account on Cloud Run. No key is ever passed in code.
 
 import hashlib
 import io
+import re
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -39,9 +40,44 @@ def _gcs_client():
     return gcs.Client()
 
 
+FAMILY_ID = re.compile(r"[a-z0-9][a-z0-9-]{1,63}")
+
+
+class OutsideDataFolders(ValueError):
+    """A stored URI points outside the folders (or bucket) Reminisce keeps media in."""
+
+
+def check_uri(uri: str, settings: Settings | None = None) -> None:
+    """Refuse URIs outside the data folders (or another bucket) before reading them.
+
+    Media URIs come from the database, written by our own code; this is a second line of
+    defence so a bad row can never make the API serve an arbitrary file.
+    """
+    settings = settings or get_settings()
+    parsed = urlparse(uri)
+    if parsed.scheme == "file":
+        path = Path(unquote(parsed.path)).resolve()
+        roots = [
+            settings.upload_dir,
+            settings.synthetic_dir,
+            settings.generated_dir,
+            settings.real_dir,
+        ]
+        if not any(path.is_relative_to(root.resolve()) for root in roots):
+            raise OutsideDataFolders(f"file outside the data folders: {uri}")
+        return
+    if parsed.scheme == "gs":
+        if not settings.gcs_bucket or parsed.netloc != settings.gcs_bucket:
+            raise OutsideDataFolders(f"object outside the configured bucket: {uri}")
+        return
+    raise ValueError(f"Unsupported storage URI: {uri}")
+
+
 def save(data: bytes, *, family_id: str, filename: str, settings: Settings | None = None) -> str:
     """Store an uploaded file and return its URI. Content-addressed, so re-saving is a no-op."""
     settings = settings or get_settings()
+    if not FAMILY_ID.fullmatch(family_id):  # it becomes part of a path below
+        raise ValueError(f"invalid family id: {family_id!r}")
     ext = Path(filename).suffix.lower()
     name = f"{family_id}/{sha256_bytes(data)}{ext}"
     if settings.storage_backend == "gcs":
@@ -57,8 +93,9 @@ def save(data: bytes, *, family_id: str, filename: str, settings: Settings | Non
     return path_to_uri(dest)
 
 
-def read_bytes(uri: str) -> bytes:
-    """Return the full contents of a stored file."""
+def read_bytes(uri: str, settings: Settings | None = None) -> bytes:
+    """Return the full contents of a stored file (inside the data folders or our bucket)."""
+    check_uri(uri, settings)
     parsed = urlparse(uri)
     if parsed.scheme == "file":
         return Path(unquote(parsed.path)).read_bytes()
@@ -67,20 +104,21 @@ def read_bytes(uri: str) -> bytes:
     raise ValueError(f"Unsupported storage URI: {uri}")
 
 
-def open(uri: str) -> BinaryIO:
+def open(uri: str, settings: Settings | None = None) -> BinaryIO:
     """Open a stored file for reading (binary)."""
-    return io.BytesIO(read_bytes(uri))
+    return io.BytesIO(read_bytes(uri, settings))
 
 
 @contextmanager
-def local_path(uri: str) -> Iterator[Path]:
+def local_path(uri: str, settings: Settings | None = None) -> Iterator[Path]:
     """Give a real filesystem path for a URI (downloads GCS objects to a temp file)."""
+    check_uri(uri, settings)
     parsed = urlparse(uri)
     if parsed.scheme == "file":
         yield Path(unquote(parsed.path))
         return
     suffix = Path(parsed.path).suffix
     with tempfile.NamedTemporaryFile(suffix=suffix) as tmp:
-        tmp.write(read_bytes(uri))
+        tmp.write(read_bytes(uri, settings))
         tmp.flush()
         yield Path(tmp.name)

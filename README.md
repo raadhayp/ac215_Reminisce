@@ -317,7 +317,9 @@ All model IDs come from environment variables and are recorded on every pipeline
 ### Security
 
 - Every host port (app 3000, API 8000, Postgres 5433, processor 8100) is published on `127.0.0.1` only. The app has no login yet, and the API would otherwise let anyone on the same network read every family's memories. To demo from another device, use an SSH tunnel rather than opening the ports.
-- Uploads must be JPG, PNG or WebP photos (≤ 15 MB) or MP3, M4A, WAV, WebM or OGG voice notes (≤ 25 MB), checked by extension and content type. Files are stored as `<family>/<sha256>.<ext>`, never under the uploaded file name.
+- Uploads must be JPG, PNG or WebP photos (≤ 15 MB) or MP3, M4A, WAV, WebM or OGG voice notes (≤ 25 MB), checked by extension and content type. Photo bytes must also decode as JPEG, PNG or WebP (no other Pillow decoder ever runs on family photos), and they are re-encoded from pixels only, so EXIF data such as GPS is never stored. Files are stored as `<family>/<sha256>.<ext>`, never under the uploaded file name.
+- Media is only read from the data folders (`UPLOAD_DIR`, `SYNTHETIC_DIR`, `GENERATED_DIR`, `REAL_DIR`) or our own bucket; any other stored path returns 404. The upload status endpoint reports "processing failed" without the processor's error text, which stays in the logs.
+- nginx hides its version and sends `X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy` headers.
 - Containers run as non-root: the Python services as uid 1000, nginx from the unprivileged image, and Postgres as its own `postgres` user.
 
 ---

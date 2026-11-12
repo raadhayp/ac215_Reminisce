@@ -241,9 +241,10 @@ def test_bad_item_fails_without_stopping_batch(test_db, pool, logger):
         bad = db.execute(
             conn,
             """INSERT INTO media_items (family_id, kind, uri, sha256, family_notes, source)
-               VALUES (%(family_id)s, 'photo', 'file:///nope/missing.jpg', 'x',
+               VALUES (%(family_id)s, 'photo', %(uri)s, 'x',
                        %(notes)s, 'upload') RETURNING id""",
             family_id="fam-marsh",
+            uri=(test_db.synthetic_dir / "nope" / "missing.jpg").as_uri(),
             notes=json.dumps({"uploader_name": "Kate Marsh", "notes": "Missing file."}),
         )
     pending = orchestrator.pending_uploads(pool)

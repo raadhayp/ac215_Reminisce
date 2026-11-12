@@ -38,7 +38,10 @@ def _event(conn, family_id, title, place, date, people, facts, tmp_path):
         d=date,
         p=place,
     )
-    photo = tmp_path / f"{family_id}-{title[:5]}.jpg"
+    from reminisce_common.config import get_settings
+
+    photo = get_settings().upload_dir / family_id / f"{title[:5]}.jpg"  # media must live here
+    photo.parent.mkdir(parents=True, exist_ok=True)
     photo.write_bytes(b"\xff\xd8 fake jpeg " + title.encode())
     media = db.execute(
         conn,

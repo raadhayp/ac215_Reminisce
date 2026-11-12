@@ -7,7 +7,6 @@ in its next startup batch, so no upload is lost.
 """
 
 import json
-import re
 from pathlib import Path
 
 import httpx
@@ -19,6 +18,7 @@ import queries
 from deps import get_conn, parse_uuid, require_family
 from reminisce_common import db, storage
 from reminisce_common.config import get_settings
+from reminisce_common.dates import parse_year
 from reminisce_common.images import NotAPhoto, clean_photo
 from reminisce_common.schemas import FamilyNotes
 
@@ -26,7 +26,6 @@ router = APIRouter(tags=["uploads"])
 
 MAX_PHOTO_BYTES = 15 * 1024 * 1024
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
-DATE_RE = re.compile(r"\d{4}(s|-\d{2}|-\d{2}-\d{2})?")
 PHOTO_TYPES = {
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
@@ -126,10 +125,10 @@ async def upload(
     conn: psycopg.Connection = Depends(get_conn),
 ):
     """Save a photo (+ optional voice note) with the uploader's notes and start processing."""
-    if approx_date and not DATE_RE.fullmatch(approx_date.strip()):
-        raise HTTPException(
-            status_code=422, detail="approx_date must be YYYY, YYYY-MM, YYYY-MM-DD or YYYYs"
-        )
+    try:
+        parse_year(approx_date.strip() or None)  # the same rule the collector applies
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     family_notes = FamilyNotes(
         uploader_name=uploader_name.strip(),
         uploader_relationship=uploader_relationship.strip() or None,
@@ -192,6 +191,10 @@ def get_media(
         raise HTTPException(status_code=404, detail="media not found")
     suffix = "." + item["uri"].rsplit(".", 1)[-1].lower()
     media_type = MEDIA_TYPES.get(suffix, "application/octet-stream")
+    try:
+        storage.check_uri(item["uri"])
+    except storage.OutsideDataFolders as exc:
+        raise HTTPException(status_code=404, detail="media not found") from exc
     if item["uri"].startswith("file://"):
         with storage.local_path(item["uri"]) as path:
             if not path.is_file():
@@ -215,6 +218,9 @@ def media_status(
     return {
         "media_item_id": str(item["id"]),
         "status": item["status"],
-        "error": item["error"],
+        # The processor's error text can contain paths; it stays in the DB and the logs.
+        "error": "processing failed; the details are in the processor logs"
+        if item["status"] == "failed"
+        else None,
         "event_id": str(item["event_id"]) if item["event_id"] else None,
     }

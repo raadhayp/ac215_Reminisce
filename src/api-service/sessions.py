@@ -33,7 +33,7 @@ class AttemptCreate(BaseModel):
     hint_level: int = Field(ge=0, le=3)
     outcome: Literal["unaided", "hinted", "missed", "incorrect"] | None = None
     resonance: Literal["high", "medium", "low"] | None = None
-    response_latency_ms: int | None = Field(default=None, ge=0)
+    response_latency_ms: int | None = Field(default=None, ge=0, le=3_600_000)  # at most 1 hour
 
 
 class SessionEnd(BaseModel):

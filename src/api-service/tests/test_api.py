@@ -207,3 +207,33 @@ def test_baseline_session_flow(client, seeded):
         == 409
     )
     assert client.post("/families/fam-a/sessions/x/end", json={}).status_code == 404
+
+
+def test_status_never_returns_the_raw_processor_error(client, monkeypatch, settings):
+    from reminisce_common import db
+
+    monkeypatch.setattr(uploads, "notify_processor", lambda mid: True)
+    files = {"photo": ("z.jpg", photo_bytes("purple"), "image/jpeg")}
+    body = client.post(
+        "/families/fam-a/uploads", data={"notes": "n", "uploader_name": "u"}, files=files
+    ).json()
+    with db.connect(settings) as conn:
+        db.execute(
+            conn,
+            """UPDATE media_items SET status = 'failed',
+                   error = 'FileNotFoundError: /app/secret/path.jpg'
+               WHERE family_id = %(family_id)s AND id = %(id)s RETURNING id""",
+            family_id="fam-a",
+            id=body["media_item_id"],
+        )
+    status = client.get(f"/families/fam-a/media/{body['media_item_id']}/status").json()
+    assert status["status"] == "failed"
+    assert "/app/secret" not in status["error"] and "logs" in status["error"]
+
+
+def test_response_latency_is_bounded(client, seeded):
+    session = client.post("/families/fam-a/sessions", json={"kind": "baseline"}).json()
+    event_id = seeded["fam-a"]["beach"][0]
+    url = f"/families/fam-a/sessions/{session['id']}/attempts"
+    too_long = {"event_id": event_id, "hint_level": 0, "response_latency_ms": 10**10}
+    assert client.post(url, json=too_long).status_code == 422
