@@ -73,6 +73,7 @@ LOG_LEVEL: "INFO"
 STORAGE_BACKEND: "local"
 GCS_BUCKET: "$GCS_BUCKET"
 GIT_COMMIT: "$TAG"
+GCP_PROJECT: "$GCP_PROJECT"
 PUBLIC_DEMO: "$PUBLIC_DEMO"
 EOF
 }
@@ -113,6 +114,7 @@ WANDB_BASE_URL: "${WANDB_BASE_URL:-}"
 LOG_LEVEL: "INFO"
 LOG_DIR: "/tmp/logs"
 GIT_COMMIT: "$TAG"
+GCP_PROJECT: "$GCP_PROJECT"
 EOF
   "${G[@]}" run deploy recall-service "${COMMON_RUN[@]}" --image "$(image recall-service)" \
     --port 8080 --memory 1Gi --cpu 1 --min-instances 0 --max-instances "$MAX_INSTANCES" \

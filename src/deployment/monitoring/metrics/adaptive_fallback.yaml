@@ -1,0 +1,8 @@
+# api-service: adaptive next-cue answered by the baseline because recall-service failed.
+description: Adaptive cues that fell back to the baseline policy
+filter: >-
+  resource.type="cloud_run_revision" AND resource.labels.service_name="api-service"
+  AND jsonPayload.step="adaptive_fallback"
+metricDescriptor:
+  metricKind: DELTA
+  valueType: INT64

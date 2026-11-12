@@ -1,0 +1,13 @@
+# Count of ERROR (and worse) log lines from any Reminisce service or job, by service.
+description: Reminisce error log lines per service
+filter: >-
+  (resource.type="cloud_run_revision" OR resource.type="cloud_run_job")
+  AND severity>=ERROR AND jsonPayload.service:*
+labelExtractors:
+  service: EXTRACT(jsonPayload.service)
+metricDescriptor:
+  metricKind: DELTA
+  valueType: INT64
+  labels:
+    - key: service
+      valueType: STRING

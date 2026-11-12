@@ -1,0 +1,15 @@
+# recall-service: model latency per /predict call (milliseconds), from the "prediction" lines.
+description: recall-service prediction latency (ms)
+filter: >-
+  resource.type="cloud_run_revision" AND resource.labels.service_name="recall-service"
+  AND jsonPayload.step="predict"
+valueExtractor: EXTRACT(jsonPayload.latency_ms)
+metricDescriptor:
+  metricKind: DELTA
+  valueType: DISTRIBUTION
+  unit: ms
+bucketOptions:
+  exponentialBuckets:
+    numFiniteBuckets: 20
+    growthFactor: 2
+    scale: 0.05

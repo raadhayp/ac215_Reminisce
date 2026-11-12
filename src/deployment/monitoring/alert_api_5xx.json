@@ -1,0 +1,25 @@
+{
+  "displayName": "Reminisce api-service 5xx responses",
+  "documentation": {
+    "content": "api-service returned more than 5 server errors in 5 minutes. Open the Logs Explorer query 'api-service errors' in docs/monitoring.md.",
+    "mimeType": "text/markdown"
+  },
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "api-service 5xx count > 5 in 5 min",
+      "conditionThreshold": {
+        "filter": "resource.type = \"cloud_run_revision\" AND resource.labels.service_name = \"api-service\" AND metric.type = \"run.googleapis.com/request_count\" AND metric.labels.response_code_class = \"5xx\"",
+        "aggregations": [
+          {"alignmentPeriod": "300s", "perSeriesAligner": "ALIGN_SUM", "crossSeriesReducer": "REDUCE_SUM"}
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 5,
+        "duration": "0s",
+        "trigger": {"count": 1}
+      }
+    }
+  ],
+  "userLabels": {"app": "reminisce"},
+  "enabled": true
+}
