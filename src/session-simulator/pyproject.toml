@@ -1,0 +1,36 @@
+[project]
+name = "session-simulator"
+version = "0.1.0"
+description = "Simulated reminiscence sessions for training and evaluating the Reminisce recall model"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "reminisce-common",
+    "numpy>=2.5,<3",
+    "pandas>=3.1,<4",
+    "pyarrow>=26.0,<27",
+]
+
+[project.scripts]
+simulator = "simulator.__main__:main"
+
+[tool.uv.sources]
+reminisce-common = { path = "../common", editable = true }
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["simulator"]
+
+[dependency-groups]
+dev = ["pytest>=9.1", "pytest-cov>=7.1"]
+
+[tool.pytest.ini_options]
+addopts = "--cov=simulator --cov-report=term-missing --cov-report=xml"
+testpaths = ["tests"]
+markers = ["integration: needs a running Postgres (skipped if unreachable)"]
+
+[tool.coverage.run]
+omit = ["tests/*"]

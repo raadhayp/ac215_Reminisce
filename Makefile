@@ -1,7 +1,7 @@
 # Reminisce: one-command entry points. Run `make help` for the list.
 
 SHELL := /bin/bash
-SERVICES := common data-collector data-processor api-service synthetic-generator
+SERVICES := common data-collector data-processor api-service synthetic-generator session-simulator
 RUFF := uvx ruff@0.17.1
 DVC := uvx --from 'dvc[gs]==3.67.1' dvc
 GIT_COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
@@ -30,7 +30,8 @@ REQUIRE_GCS := $(LOAD_ENV); if [ -z "$$GCS_BUCKET" ] || [ ! -f "$$GOOGLE_APPLICA
   exit 0; fi
 
 .PHONY: help setup run down clean logs test lint lock demo export-sample warm-cache \
-        synthetic-media synth synth-validate synth-push e2e-generated repro-check calibrate intake data-pull data-push
+        synthetic-media synth synth-validate synth-push e2e-generated repro-check calibrate intake data-pull data-push \
+        simulate simulate-to-db feature-parity
 
 help:  ## Show available targets
 	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -111,6 +112,7 @@ e2e-generated:  ## Generate the ci dataset, ingest it with the seed set, check t
 	$(MAKE) synth CONFIG=configs/synthetic/ci.yaml
 	SYNTHETIC_SETS=seed,generated docker compose up --build -d --wait api-service
 	API_URL=http://localhost:$(API_HOST_PORT) uv run --script scripts/check_generated_ingest.py
+	$(MAKE) feature-parity
 
 repro-check:  ## Ingest the seed set twice; fail on drift (ARGS=--update-baseline after a template change)
 	uv run --script scripts/repro_check.py $(ARGS)
@@ -127,3 +129,17 @@ data-pull:  ## dvc pull every DVC-tracked dataset (real + generated) from GCS; s
 
 data-push:  ## dvc push every DVC-tracked dataset (real + generated) to GCS; skips without credentials
 	@$(REQUIRE_GCS); $(DVC) push
+
+# --- Milestone 3: simulated sessions and the recall model --------------------------------
+
+SIM := uv run --project src/session-simulator --frozen simulator
+SIM_DIR ?= data/simulated/current
+
+simulate:  ## Simulate sessions for every seed + generated family (ground truth is read here only)
+	$(SIM) dataset --out $(SIM_DIR)
+
+simulate-to-db:  ## Baseline session history for the seed families in local Postgres (after make run)
+	@$(LOAD_GEN_ENV); POSTGRES_HOST=localhost POSTGRES_PORT=$(PG_HOST_PORT) $(SIM) to-db
+
+feature-parity:  ## Recall-model features from files vs. from the graph agree (needs the seed set ingested)
+	uv run --project src/common --frozen python scripts/feature_parity.py

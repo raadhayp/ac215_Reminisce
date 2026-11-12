@@ -40,3 +40,6 @@ __pycache__/
 node_modules/
 dist/
 .DS_Store
+
+# Simulated sessions (rebuilt with `make simulate`; deterministic per seed)
+/data/simulated/
