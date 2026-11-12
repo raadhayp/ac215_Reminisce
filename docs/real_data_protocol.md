@@ -60,6 +60,47 @@ This mirrors the real product: a relative uploads, the focal person later rememb
 
    Then run the printed `git add data/raw/real.dvc`, `git commit` and `git tag data-vN`.
 
+## The November 2026 pilot batch (data-v3)
+
+Ten friends of a team member each sent 5 photos, a text file with a short written description
+of each photo, and **one** recording in which they talk through all 5 memories. Description and
+recording were made on the same day, with no prompts or hints from us. Everyone consented to
+storage in our private bucket and to processing by external models
+(`allow_external_models: true`).
+
+How this differs from the session above:
+
+| Protocol above | Pilot batch |
+|---|---|
+| Person A tells, Person B writes the notes | **Person A and Person B are the same person.** Each participant wrote their own descriptions, so the uploader is the focal person with relationship `self` |
+| One voice note per photo | One recording per person, cut into 5 per-memory clips (below) |
+| Date, place, people typed by Person B | Taken from the participant's own labelled lines (`Date/Time:`, `Location:`, `People involved:`, `Age:`). Two participants wrote free text with no labels; for them only a year that appears in the text is used as the date |
+| Birth year asked directly | Not collected. Estimated as (year of memory − stated age), median over the person's memories. For the two participants with no ages, the median of the other eight is used. It only affects the life-period label |
+
+Preparation steps, run by the operator on a laptop before `make intake`:
+
+1. **Pairing photos and descriptions.** Photos and descriptions are numbered 1 to 5 by the
+   participant. Each pair was checked with one gpt-5-mini call (photo + description: match or
+   not, with a confidence). If any pair scored below 0.8, all 25 photo/description pairs for
+   that person were scored and the assignment with the highest total was used.
+2. **Splitting the recording.** whisper-1 transcribed each recording with segment and word
+   timestamps. gpt-5-mini assigned transcript segments to the 5 written memories (the
+   recording does not have to follow the written order). ffmpeg cut one clip per memory
+   (mono, 16 kHz AAC, metadata removed). Talk before the first memory and between memories
+   that belongs to no memory is left out of the clips.
+3. **The full recording is kept** next to the clips, with its metadata removed, under
+   `data/raw/real/<family_id>/originals/`. It is versioned with the rest of the batch but not
+   loaded by the collector.
+4. Every pairing and cut, with its confidence, is written to a review file kept outside the
+   repository. Anything below 0.8 is listed first so a team member can check it. A wrong cut
+   is fixed by re-cutting the clip and running the intake again.
+5. The written description is stored word for word as the item's notes. The labelled fields
+   are copied without rewording; dates are reduced to `YYYY` or `YYYY-MM` by a fixed rule.
+   No model output is ever written into the notes or the labelled fields.
+
+Family ids are `pilot-01` … `pilot-10`. The mapping from id to person is kept only in the
+review file, never in the repository.
+
 ## What the tool does to every item
 
 | Step | Why |
