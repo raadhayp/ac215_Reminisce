@@ -840,6 +840,7 @@ dev = [
     { name = "pillow" },
     { name = "pytest" },
     { name = "pytest-cov" },
+    { name = "pyyaml" },
 ]
 
 [package.metadata]
@@ -862,6 +863,7 @@ dev = [
     { name = "pillow", specifier = ">=13.0,<14" },
     { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-cov", specifier = ">=7.1" },
+    { name = "pyyaml", specifier = ">=6.0,<7" },
 ]
 
 [[package]]

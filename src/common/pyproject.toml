@@ -25,6 +25,7 @@ dev = [
     "pytest-cov>=7.1",
     "fastembed>=0.9.1,<0.10",
     "pillow>=13.0,<14",
+    "pyyaml>=6.0,<7",  # test_compose_env.py reads docker-compose.yml
     "google-cloud-storage>=3.17,<4",
 ]
 
