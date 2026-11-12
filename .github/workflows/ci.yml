@@ -35,7 +35,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [common, data-collector, data-processor, api-service, synthetic-generator]
+        service: [common, data-collector, data-processor, api-service, synthetic-generator,
+                  session-simulator, model-training]
     services:
       # Throwaway database for this job only, so no password (trust auth). The tests take
       # every other setting from .env.example and create their own `reminisce_test` database.
@@ -50,6 +51,7 @@ jobs:
           --health-interval 3s --health-timeout 3s --health-retries 30
     env:
       MOCK_MODELS: "true"
+      WANDB_MODE: offline  # tests never log to W&B
       REQUIRE_DB: "1"  # integration tests must run, never skip
       FASTEMBED_CACHE_PATH: ${{ github.workspace }}/.fastembed
     steps:

@@ -1,7 +1,7 @@
 # Reminisce: one-command entry points. Run `make help` for the list.
 
 SHELL := /bin/bash
-SERVICES := common data-collector data-processor api-service synthetic-generator session-simulator
+SERVICES := common data-collector data-processor api-service synthetic-generator session-simulator model-training
 RUFF := uvx ruff@0.17.1
 DVC := uvx --from 'dvc[gs]==3.67.1' dvc
 GIT_COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
@@ -31,7 +31,7 @@ REQUIRE_GCS := $(LOAD_ENV); if [ -z "$$GCS_BUCKET" ] || [ ! -f "$$GOOGLE_APPLICA
 
 .PHONY: help setup run down clean logs test lint lock demo export-sample warm-cache \
         synthetic-media synth synth-validate synth-push e2e-generated repro-check calibrate intake data-pull data-push \
-        simulate simulate-to-db feature-parity
+        simulate simulate-to-db feature-parity train experiments experiments-report
 
 help:  ## Show available targets
 	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -143,3 +143,21 @@ simulate-to-db:  ## Baseline session history for the seed families in local Post
 
 feature-parity:  ## Recall-model features from files vs. from the graph agree (needs the seed set ingested)
 	uv run --project src/common --frozen python scripts/feature_parity.py
+
+TRAINER := uv run --project src/model-training --frozen python -m trainer
+MODEL ?= recall
+MODEL_DIR ?= models/recall/local
+
+train:  ## Train one model: make train [MODEL=recall|hlr|logistic] (W&B online if WANDB_API_KEY is set)
+	@[ -f $(SIM_DIR)/manifest.json ] || $(MAKE) simulate
+	@$(LOAD_ENV); $(TRAINER) train --data $(SIM_DIR) \
+	  --config src/model-training/configs/$(MODEL).yaml --out $(MODEL_DIR)
+
+experiments:  ## Run E1-E5, model selection, the one test evaluation and the policy comparison
+	@[ -f $(SIM_DIR)/manifest.json ] || $(MAKE) simulate
+	@$(LOAD_ENV); $(TRAINER) experiments --data $(SIM_DIR) --model-out models/recall/selected \
+	  $(if $(STEPS),--steps $(STEPS))
+	$(MAKE) experiments-report
+
+experiments-report:  ## Regenerate docs/examples/experiments.md from the saved results
+	$(TRAINER) report
