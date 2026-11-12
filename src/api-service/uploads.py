@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 
 import queries
-from deps import get_conn, parse_uuid, require_family
+from deps import get_conn, parse_uuid, refuse_in_public_demo, require_family
 from reminisce_common import db, storage
 from reminisce_common.config import get_settings
 from reminisce_common.dates import parse_year
@@ -109,7 +109,11 @@ def notify_processor(media_id: str) -> bool:
         return False
 
 
-@router.post("/families/{family_id}/uploads", status_code=202)
+@router.post(
+    "/families/{family_id}/uploads",
+    status_code=202,
+    dependencies=[Depends(refuse_in_public_demo)],
+)
 async def upload(
     family_id: str = Depends(require_family),
     photo: UploadFile = File(..., description="The photo (required)"),

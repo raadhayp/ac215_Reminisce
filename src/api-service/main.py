@@ -5,12 +5,14 @@ graph from Postgres, embeds search queries for retrieval, saves uploads to stora
 asks the data-processor to process them. Interactive docs: http://localhost:8000/docs
 """
 
+import logging
 from contextlib import asynccontextmanager
 
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 
+import adaptive
 import duplicates
 import queries
 import retrieval
@@ -20,6 +22,7 @@ from deps import get_conn, parse_uuid, require_family
 from reminisce_common import db
 from reminisce_common.config import get_settings
 from reminisce_common.embeddings import embed
+from reminisce_common.http_logging import request_logger
 from reminisce_common.logging import log, setup_logging
 
 SERVICE = "api-service"
@@ -32,21 +35,34 @@ async def lifespan(app: FastAPI):
     logger = setup_logging(SERVICE, settings.log_dir, settings.log_level)
     app.state.pool = db.make_pool(settings)
     embed(["warm up"])
-    log(logger, "api ready", model=settings.embedding_model, storage=settings.storage_backend)
+    log(
+        logger,
+        "api ready",
+        model=settings.embedding_model,
+        storage=settings.storage_backend,
+        recall_service=bool(settings.recall_service_url),
+        public_demo=settings.public_demo,
+    )
     yield
     app.state.pool.close()
 
 
 app = FastAPI(
     title="Reminisce API",
-    version="0.2.0",
-    description="Family-verified memory graph: memories, uploads, retrieval, baseline sessions.",
+    version="0.3.0",
+    description=(
+        "Family-verified memory graph: memories, uploads, retrieval, and recall sessions "
+        "(fixed-hint baseline and adaptive, driven by the recall model)."
+    ),
     lifespan=lifespan,
 )
+# Logged after setup_logging configures it in lifespan; the handler is looked up per request.
+app.middleware("http")(request_logger(logging.getLogger(SERVICE)))
 app.include_router(uploads.router)
 app.include_router(duplicates.router)
 app.include_router(retrieval.router)
 app.include_router(sessions.router)
+app.include_router(adaptive.router)
 
 
 @app.get("/health", tags=["meta"])

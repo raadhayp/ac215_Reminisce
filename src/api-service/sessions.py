@@ -1,11 +1,12 @@
 """Baseline recall sessions: the fixed-hint static-RAG baseline and recall attempt logging.
 
 GET  /families/{id}/baseline/next-cue        next memory (seeded round-robin) + 4-level hints
-POST /families/{id}/sessions                 start a session (kind = baseline)
+POST /families/{id}/sessions                 start a session (kind = baseline | adaptive)
 POST /families/{id}/sessions/{sid}/attempts  record hint level, outcome, resonance
 POST /families/{id}/sessions/{sid}/end       end a session with a stop reason
 
-Attempts are the training data for the Milestone 3 recall model. `resonance` is the
+The adaptive next cue (Milestone 3) is in adaptive.py; it reuses the helpers here.
+Attempts are the training data for the recall model. `resonance` is the
 high / medium / low engagement rating requested in TF feedback.
 """
 
@@ -25,7 +26,7 @@ router = APIRouter(tags=["sessions"])
 
 
 class SessionCreate(BaseModel):
-    kind: Literal["baseline"] = "baseline"  # "adaptive" arrives in Milestone 3
+    kind: Literal["baseline", "adaptive"] = "baseline"
 
 
 class AttemptCreate(BaseModel):
@@ -40,29 +41,34 @@ class SessionEnd(BaseModel):
     stop_reason: str = Field(default="completed", max_length=200)
 
 
-@router.get("/families/{family_id}/baseline/next-cue")
-def next_cue(
-    family_id: str = Depends(require_family), conn: psycopg.Connection = Depends(get_conn)
-):
-    """Pick the next memory in a fixed seeded order and return its fixed hint ladder."""
-    events = db.fetch_all(
+def cueable_events(conn, family_id: str) -> list[str]:
+    """Ids of the family's memories that have at least one verified fact (hints need one)."""
+    rows = db.fetch_all(
         conn,
         """SELECT e.id FROM memory_events e
            WHERE e.family_id = %(family_id)s
              AND EXISTS (SELECT 1 FROM facts f WHERE f.event_id = e.id AND f.verified)""",
         family_id=family_id,
     )
+    return [str(r["id"]) for r in rows]
+
+
+def baseline_choice(conn, family_id: str) -> tuple[str, int, int]:
+    """(event id, position, total) of the next memory in the fixed seeded order."""
+    events = cueable_events(conn, family_id)
     if not events:
         raise HTTPException(status_code=404, detail="no memories with verified facts yet")
-    order = hints.round_robin_order(
-        [str(e["id"]) for e in events], get_settings().baseline_seed, family_id
-    )
+    order = hints.round_robin_order(events, get_settings().baseline_seed, family_id)
     shown = db.fetch_one(
         conn,
         "SELECT count(*) AS n FROM recall_attempts WHERE family_id = %(family_id)s",
         family_id=family_id,
     )["n"]
-    event_id = order[shown % len(order)]
+    return order[shown % len(order)], shown % len(order) + 1, len(order)
+
+
+def cue_payload(conn, family_id: str, event_id: str) -> dict:
+    """Title, photo and the 4-level hint ladder (verified facts only) for one memory."""
     [memory] = queries.memories(conn, family_id, event_id)
     facts = db.fetch_all(
         conn,
@@ -73,14 +79,28 @@ def next_cue(
     )
     photo = next((m for m in memory["media"] if m["kind"] == "photo"), None)
     return {
-        "mode": "baseline",
-        "label": "Fixed-hint static-RAG baseline (no adaptivity)",
-        "position": shown % len(order) + 1,
-        "total": len(order),
         "event_id": event_id,
         "title": memory["title"],
         "photo_url": photo["url"] if photo else None,
         "hints": hints.build_hint_ladder(facts, queries.focal_name(conn, family_id)),
+    }
+
+
+BASELINE_LABEL = "Fixed-hint static-RAG baseline (no adaptivity)"
+
+
+@router.get("/families/{family_id}/baseline/next-cue")
+def next_cue(
+    family_id: str = Depends(require_family), conn: psycopg.Connection = Depends(get_conn)
+):
+    """Pick the next memory in a fixed seeded order and return its fixed hint ladder."""
+    event_id, position, total = baseline_choice(conn, family_id)
+    return {
+        "mode": "baseline",
+        "label": BASELINE_LABEL,
+        "position": position,
+        "total": total,
+        **cue_payload(conn, family_id, event_id),
     }
 
 

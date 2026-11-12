@@ -16,7 +16,7 @@ import psycopg
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from deps import get_conn, parse_uuid, require_family
+from deps import get_conn, parse_uuid, refuse_in_public_demo, require_family
 from reminisce_common import db
 
 router = APIRouter(tags=["duplicates"])
@@ -71,6 +71,7 @@ def list_candidates(
 @router.post(
     "/families/{family_id}/duplicate-candidates/{candidate_id}/decision",
     response_model=Candidate,
+    dependencies=[Depends(refuse_in_public_demo)],
 )
 def decide(
     candidate_id: str,

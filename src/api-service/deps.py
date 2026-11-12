@@ -7,6 +7,12 @@ import psycopg
 from fastapi import Depends, HTTPException, Request
 
 import queries
+from reminisce_common.config import get_settings
+
+PUBLIC_DEMO_MESSAGE = (
+    "This is the public demo: it shows synthetic families only, and adding or changing data "
+    "is turned off. Run Reminisce locally (make run) to upload."
+)
 
 
 def get_conn(request: Request) -> Iterator[psycopg.Connection]:
@@ -28,3 +34,9 @@ def parse_uuid(value: str, what: str) -> str:
         return str(uuid.UUID(value))
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=f"{what} not found") from exc
+
+
+def refuse_in_public_demo() -> None:
+    """403 when PUBLIC_DEMO=true, so strangers cannot write data into the cloud database."""
+    if get_settings().public_demo:
+        raise HTTPException(status_code=403, detail=PUBLIC_DEMO_MESSAGE)
