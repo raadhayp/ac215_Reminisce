@@ -1,0 +1,45 @@
+[project]
+name = "model-training"
+version = "0.1.0"
+description = "Recall model (half-life regression + comparators), experiments and evaluation for Reminisce"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "reminisce-common",
+    "session-simulator",
+    "numpy>=2.5,<3",
+    "scipy>=1.18,<2",
+    "pandas>=3.1,<4",
+    "pyarrow>=26.0,<27",
+    "scikit-learn>=1.9,<1.10",
+    "lightgbm>=4.7,<5",
+    "wandb>=0.31,<0.32",
+    "matplotlib>=3.11,<4",
+    "pyyaml>=6.0,<7",
+    "joblib>=1.6,<2",
+    "gcsfs>=2026.10.1",
+]
+
+[project.scripts]
+trainer = "trainer.__main__:main"
+
+[tool.uv.sources]
+reminisce-common = { path = "../common", editable = true }
+session-simulator = { path = "../session-simulator", editable = true }
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["trainer"]
+
+[dependency-groups]
+dev = ["pytest>=9.1", "pytest-cov>=7.1"]
+
+[tool.pytest.ini_options]
+addopts = "--cov=trainer --cov-report=term-missing --cov-report=xml"
+testpaths = ["tests"]
+
+[tool.coverage.run]
+omit = ["tests/*"]

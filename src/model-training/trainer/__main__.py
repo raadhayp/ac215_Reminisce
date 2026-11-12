@@ -1,0 +1,177 @@
+"""Recall-model trainer CLI.
+
+    python -m trainer featurize   --data DIR|gs://  --out DIR|gs://
+    python -m trainer train       --data DIR|gs://  --config configs/NAME.yaml --out DIR|gs://
+                                  [--eval-split val|test] [--alias candidate]
+    python -m trainer experiments --data DIR [--steps E1,E2,E3,select,E4,E5,final,policy]
+    python -m trainer report      (results JSON -> docs/examples/experiments.md)
+
+--data is a session-simulator output directory (or a featurize output). W&B settings come
+from WANDB_* environment variables; without a key runs are logged offline.
+"""
+
+import argparse
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+import pandas as pd
+import yaml
+
+from trainer import data, experiments, io, report, train
+
+REPO = Path(__file__).resolve().parents[3]
+
+
+def load_features(path: str) -> tuple[pd.DataFrame, dict]:
+    """Featurized rows with splits, plus the dataset manifest (featurizes if needed)."""
+    try:
+        df = io.read_parquet(path, "features.parquet")
+        manifest = json.loads(io.read_text(path, "manifest.json"))
+        return df, manifest
+    except FileNotFoundError:
+        ds = data.load_dataset(path)
+        return data.with_splits(data.featurize(ds), ds["families"]), ds["manifest"]
+
+
+def cmd_featurize(args) -> int:
+    """Write features.parquet (with splits) and the manifest to --out."""
+    df, manifest = load_features(args.data)
+    with tempfile.TemporaryDirectory() as tmp:
+        df.to_parquet(Path(tmp) / "features.parquet", index=False)
+        (Path(tmp) / "manifest.json").write_text(json.dumps(manifest, indent=2))
+        io.upload_dir(Path(tmp), args.out)
+    print(
+        json.dumps(
+            {
+                "rows": len(df),
+                "by_split": df.groupby("split").size().to_dict(),
+                "data_version": manifest["data_version"],
+            }
+        )
+    )
+    return 0
+
+
+def cmd_train(args) -> int:
+    """Train one model from a YAML config; save it to --out and log it to W&B."""
+    cfg = yaml.safe_load(Path(args.config).read_text())
+    df, manifest = load_features(args.data)
+    result = train.run(
+        df,
+        manifest["data_version"],
+        cfg["family"],
+        cfg.get("feature_set", "full"),
+        cfg.get("params") or {},
+        cfg.get("seed", 0),
+        eval_split=args.eval_split,
+        group=cfg.get("group", "train"),
+        name=cfg.get("name"),
+        out=args.out,
+        aliases=tuple(args.alias),
+    )
+    print(json.dumps({k: result[k] for k in ("name", "family", "metrics", "run_url")}, indent=2))
+    return 0
+
+
+def cmd_experiments(args) -> int:
+    """Run the requested experiment steps in order, saving each step's results."""
+    df, manifest = load_features(args.data)
+    dv = manifest["data_version"]
+    steps = [s.strip() for s in args.steps.split(",")]
+    if "E1" in steps:
+        experiments.save("E1", experiments.e1(df, dv))
+    if "E2" in steps:
+        experiments.save("E2", experiments.e2(df, dv))
+    if "E3" in steps:
+        experiments.save("E3", experiments.e3(df, dv))
+    if "select" in steps:
+        experiments.save(
+            "selection", experiments.select(experiments.load("E1"), experiments.load("E3"))
+        )
+    selection = (
+        experiments.load("selection")
+        if "select" in steps or any(s in steps for s in ("E4", "E5", "final", "policy"))
+        else None
+    )
+    if "E4" in steps:
+        fams = tuple(
+            dict.fromkeys(("hlr", "per_memory", "logistic", "lightgbm", selection["winner"]))
+        )
+        experiments.save("E4", experiments.e4(df, dv, fams))
+    if "E5" in steps:
+        experiments.save("E5", experiments.e5(df, dv, selection["winner"], selection["params"]))
+    if "final" in steps or "policy" in steps:
+        final, model = experiments.final_test(df, dv, selection, args.model_out)
+        experiments.save("final", {**final, "data_version": dv, "manifest": manifest})
+        if "policy" in steps:
+            from simulator.patient import load_patients
+
+            held = set(df.loc[df["split"].isin(["val", "test"]), "family_id"])
+            patients = [
+                p
+                for p in load_patients(
+                    REPO / "data" / "synthetic",
+                    REPO / "data" / "ground_truth",
+                    manifest["config"]["generated"],
+                )
+                if p.family_id in held
+            ]
+            families = df[["family_id", "forgetting_rule", "profile"]].drop_duplicates()
+            seeds = list(range(101, 101 + args.policy_seeds))
+            experiments.save(
+                "policy",
+                experiments.policy_evaluation(
+                    model, patients, families, seeds, args.policy_sessions
+                ),
+            )
+    return 0
+
+
+def cmd_report(args) -> int:
+    """Regenerate docs/examples/experiments.md from the saved results."""
+    out = report.write(REPO / "docs" / "examples" / "experiments.md")
+    print(f"wrote {out}")
+    return 0
+
+
+def parse_args(argv: list[str]) -> argparse.Namespace:
+    """Command-line arguments."""
+    parser = argparse.ArgumentParser(prog="trainer", description=__doc__.splitlines()[0])
+    sub = parser.add_subparsers(dest="command", required=True)
+    f = sub.add_parser("featurize", help="feature rows with splits")
+    f.add_argument("--data", required=True)
+    f.add_argument("--out", required=True)
+    t = sub.add_parser("train", help="train one model from a config")
+    t.add_argument("--data", required=True)
+    t.add_argument("--config", required=True)
+    t.add_argument("--out", required=True)
+    t.add_argument("--eval-split", default="val", choices=["val", "test"])
+    t.add_argument("--alias", action="append", default=[], help="W&B artifact alias")
+    e = sub.add_parser("experiments", help="run E1-E5, selection, final test, policies")
+    e.add_argument("--data", required=True)
+    e.add_argument("--steps", default="E1,E2,E3,select,E4,E5,final,policy")
+    e.add_argument("--model-out", default=None, help="where to save the selected model")
+    e.add_argument("--policy-seeds", type=int, default=10)
+    e.add_argument("--policy-sessions", type=int, default=30)
+    sub.add_parser("report", help="write docs/examples/experiments.md")
+    return parser.parse_args(argv)
+
+
+COMMANDS = {
+    "featurize": cmd_featurize,
+    "train": cmd_train,
+    "experiments": cmd_experiments,
+    "report": cmd_report,
+}
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run one subcommand."""
+    args = parse_args(sys.argv[1:] if argv is None else argv)
+    return COMMANDS[args.command](args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,8 @@
+# Logistic regression with default settings (experiment E1). `make train MODEL=logistic`
+family: logistic
+feature_set: full
+params:
+  C: 1.0  # inverse L2 strength
+seed: 0
+group: train
+name: train-logistic

@@ -1,0 +1,9 @@
+# Half-life regression with default settings (experiment E1). `make train MODEL=hlr`
+family: hlr
+feature_set: full
+params:
+  alpha: 0.01  # weight of the half-life term in the loss
+  l2: 0.001
+seed: 0
+group: train
+name: train-hlr
