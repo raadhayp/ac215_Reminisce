@@ -33,7 +33,13 @@ def upload_dir(local: Path, dest: str) -> None:
     """Copy a local directory to dest (another local path or gs://bucket/prefix)."""
     if not is_remote(dest):
         if Path(dest).resolve() != Path(local).resolve():
-            shutil.copytree(local, dest, dirs_exist_ok=True)
+            # File contents only: Cloud Storage FUSE (/gcs/ on Vertex) refuses the permission
+            # and timestamp copies that shutil.copytree makes.
+            for f in Path(local).rglob("*"):
+                if f.is_file():
+                    target = Path(dest) / f.relative_to(local)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(f, target)
         return
     fs = fsspec.filesystem("gs")
     for f in Path(local).rglob("*"):
