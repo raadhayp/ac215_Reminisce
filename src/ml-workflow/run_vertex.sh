@@ -24,6 +24,9 @@ fi
 
 export TRAINER_IMAGE="$(bash src/model-training/vertex/push_image.sh | tail -1)"
 DATA_TAG="$(git describe --tags --match 'data-v*' --abbrev=0 2>/dev/null || echo none)"
-uv run --project src/ml-workflow --frozen python src/ml-workflow/run.py submit \
+# Submit as the signed-in gcloud user (application-default credentials), like gcloud itself;
+# the reminisce-dev key in .env only has storage access. The steps run as reminisce-train.
+env -u GOOGLE_APPLICATION_CREDENTIALS \
+  uv run --project src/ml-workflow --frozen python src/ml-workflow/run.py submit \
   --inputs-uri "$INPUTS" --models-root "gs://${GCS_BUCKET}/models/recall" \
   --data-version "${DATA_TAG}+inputs-${HASH}" --generated "$GENERATED"
