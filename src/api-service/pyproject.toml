@@ -5,7 +5,7 @@ description = "FastAPI gateway for the Reminisce frontend: memory graph, uploads
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "reminisce-common[embeddings,gcs]",
+    "reminisce-common[embeddings,gcs,images]",
     "fastapi>=0.156,<0.157",
     "uvicorn>=0.54,<0.55",
     "python-multipart>=0.0.32,<0.1",

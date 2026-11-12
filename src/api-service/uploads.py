@@ -19,6 +19,7 @@ import queries
 from deps import get_conn, parse_uuid, require_family
 from reminisce_common import db, storage
 from reminisce_common.config import get_settings
+from reminisce_common.images import NotAPhoto, open_photo
 from reminisce_common.schemas import FamilyNotes
 
 router = APIRouter(tags=["uploads"])
@@ -141,6 +142,12 @@ async def upload(
     )
     notes_json = json.dumps(family_notes.model_dump(mode="json"))
     photo_bytes, photo_ext = await _read(photo, "image", MAX_PHOTO_BYTES)
+    try:
+        open_photo(photo_bytes).close()  # the bytes, not just the name, must be an allowed image
+    except NotAPhoto as exc:
+        raise HTTPException(
+            status_code=422, detail="photo must be a JPEG, PNG or WebP image"
+        ) from exc
     voice = await _read(audio, "audio", MAX_AUDIO_BYTES) if audio and audio.filename else None
 
     uri = storage.save(photo_bytes, family_id=family_id, filename=f"photo{photo_ext}")

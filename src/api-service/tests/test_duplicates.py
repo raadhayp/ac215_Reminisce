@@ -1,6 +1,7 @@
 """Duplicate candidates: listed and decided per family, never across families."""
 
 import pytest
+from conftest import photo_bytes
 
 import uploads
 
@@ -52,7 +53,7 @@ def test_decision_is_recorded_and_family_scoped(client, candidate):
 
 def test_same_photo_from_another_relative_is_a_new_item(client, monkeypatch):
     monkeypatch.setattr(uploads, "notify_processor", lambda mid: True)
-    files = {"photo": ("lake.jpg", b"\xff\xd8 one shared photo", "image/jpeg")}
+    files = {"photo": ("lake.jpg", photo_bytes("maroon"), "image/jpeg")}
     first = client.post(
         "/families/fam-a/uploads",
         data={"notes": "Mom at the lake.", "uploader_name": "Bob A"},

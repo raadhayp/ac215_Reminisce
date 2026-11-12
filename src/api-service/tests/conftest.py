@@ -175,3 +175,14 @@ def client(seeded):
 
     with TestClient(main.app) as c:
         yield c
+
+
+def photo_bytes(color: str = "white", fmt: str = "JPEG", size=(64, 48)) -> bytes:
+    """A real, tiny image file (uploads must decode as JPEG, PNG or WebP)."""
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", size, color).save(out, fmt)
+    return out.getvalue()

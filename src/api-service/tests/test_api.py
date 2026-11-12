@@ -3,6 +3,7 @@
 import hashlib
 
 import pytest
+from conftest import photo_bytes
 
 import uploads
 
@@ -56,7 +57,7 @@ def test_upload_registers_and_notifies_processor(client, monkeypatch):
     calls = []
     monkeypatch.setattr(uploads, "notify_processor", lambda mid: calls.append(mid) or True)
     files = {
-        "photo": ("lake.jpg", b"\xff\xd8 new photo bytes", "image/jpeg"),
+        "photo": ("lake.jpg", photo_bytes("navy"), "image/jpeg"),
         "audio": ("note.webm", b"voice bytes", "audio/webm"),
     }
     form = {
@@ -81,7 +82,7 @@ def test_upload_validation(client):
     bad_type = {"photo": ("x.txt", b"hello", "text/plain")}
     form = {"notes": "n", "uploader_name": "u"}
     assert client.post("/families/fam-a/uploads", data=form, files=bad_type).status_code == 422
-    photo = {"photo": ("x.jpg", b"\xff\xd8", "image/jpeg")}
+    photo = {"photo": ("x.jpg", photo_bytes(), "image/jpeg")}
     bad_date = {**form, "approx_date": "last summer"}
     assert client.post("/families/fam-a/uploads", data=bad_date, files=photo).status_code == 422
     assert (
@@ -97,9 +98,10 @@ def test_upload_size_limit_and_generated_names(client, monkeypatch, settings):
     monkeypatch.setattr(uploads, "notify_processor", lambda mid: True)
     monkeypatch.setattr(uploads, "MAX_PHOTO_BYTES", 10)
     form = {"notes": "n", "uploader_name": "u"}
-    big = {"photo": ("big.jpg", b"\xff\xd8" + b"x" * 20, "image/jpeg")}
+    big = {"photo": ("big.jpg", photo_bytes(), "image/jpeg")}
     assert client.post("/families/fam-a/uploads", data=form, files=big).status_code == 413
-    data = b"\xff\xd8 tiny"
+    monkeypatch.setattr(uploads, "MAX_PHOTO_BYTES", 15 * 1024 * 1024)
+    data = photo_bytes("olive")
     sneaky = {"photo": ("../../etc/passwd.JPG", data, "image/jpeg")}
     body = client.post("/families/fam-a/uploads", data=form, files=sneaky).json()
     assert (settings.upload_dir / "fam-a" / f"{hashlib.sha256(data).hexdigest()}.jpg").is_file()
@@ -107,9 +109,22 @@ def test_upload_size_limit_and_generated_names(client, monkeypatch, settings):
     assert client.get(f"/families/fam-a/media/{body['media_item_id']}").status_code == 200
 
 
+def test_upload_must_decode_as_an_allowed_image(client, monkeypatch):
+    """The name and content type are not enough: the bytes must be JPEG, PNG or WebP."""
+    monkeypatch.setattr(uploads, "notify_processor", lambda mid: True)
+    form = {"notes": "n", "uploader_name": "u"}
+    gif = {"photo": ("x.jpg", photo_bytes(fmt="GIF"), "image/jpeg")}  # a GIF renamed .jpg
+    junk = {"photo": ("x.jpg", b"\xff\xd8 not really a jpeg", "image/jpeg")}
+    for files in (gif, junk):
+        response = client.post("/families/fam-a/uploads", data=form, files=files)
+        assert response.status_code == 422 and "JPEG, PNG or WebP" in response.text
+    png = {"photo": ("x.png", photo_bytes(fmt="PNG"), "image/png")}
+    assert client.post("/families/fam-a/uploads", data=form, files=png).status_code == 202
+
+
 def test_processor_unreachable_leaves_item_pending(client, monkeypatch, settings):
     monkeypatch.setattr(settings, "processor_url", "http://127.0.0.1:9")
-    files = {"photo": ("y.jpg", b"\xff\xd8 another", "image/jpeg")}
+    files = {"photo": ("y.jpg", photo_bytes("teal"), "image/jpeg")}
     body = client.post(
         "/families/fam-a/uploads", data={"notes": "n", "uploader_name": "u"}, files=files
     ).json()

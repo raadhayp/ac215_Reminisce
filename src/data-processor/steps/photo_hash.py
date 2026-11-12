@@ -9,12 +9,13 @@ bits still count as the same picture.
 from pathlib import Path
 
 import imagehash
-from PIL import Image
+
+from reminisce_common.images import open_photo
 
 
 def phash(path: Path) -> str:
-    """64-bit pHash of an image as 16 hex characters."""
-    with Image.open(path) as image:
+    """64-bit pHash of a JPEG, PNG or WebP photo as 16 hex characters."""
+    with open_photo(path) as image:
         return str(imagehash.phash(image))
 
 
