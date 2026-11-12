@@ -29,6 +29,15 @@ tests) and `make lint` pass locally.
   `make pipeline-run`, `make pipeline-local`, `make deploy [STEP=…]`,
   `make cloud-pause` / `make cloud-resume`.
 
+**Final changes (12 November):**
+- Selection-only adaptive is the default; see decision 1.
+- `make demo-warm` was run: frontend, api-service and recall-service keep one instance each,
+  which costs about $1.40/day idle. `make demo-cold` reverts it, and `make deploy` no longer
+  resets it.
+- The api-service 5xx alert now e-mails raadhaypatelwork@gmail.com (`make gcp-monitoring`).
+- Redeployed images `fa7e6af`. `make smoke-cloud` passes: `/model` reports `production` v18,
+  and the adaptive next-cue answers `policy: adaptive` with `start_levels: zero`, start hint 0.
+
 **Spend this session (estimates):**
 - OpenAI: about $1.56. That is the pilot ($1.37) plus an accidental $0.19 described below.
 - GCP: under $2 so far (Cloud SQL about $0.30 a day, Vertex job and pipeline about $0.40, Cloud
@@ -36,11 +45,15 @@ tests) and `make lint` pass locally.
 - Total: under $4, against the $25 limit.
 
 **Decisions to review** (one line each in `docs/decisions_m3.md`):
-1. **Adaptive policy.** The spec's adaptive policy (start hint set from p) *loses* to the
-   baseline on the spec's own session score (−0.29 [−0.30, −0.28]), because starting at a hint
-   caps the recall credit. It does cut failed attempts from 0.82 to 0.14 per cue. Choosing
-   the memory with the model and starting at hint 0 wins by +0.012 [+0.008, +0.015]. The API
-   defaults to the spec rule; `ADAPTIVE_START_LEVELS=zero` switches it.
+1. **Adaptive policy (post-hoc default switch).** The pre-registered policy (start hint from p)
+   *lost* to the baseline on the session score (−0.291 [−0.300, −0.282]). We traced it to a
+   conflict between the hint-start rule and the credit-based score. Selection only (the model
+   picks the memory, every cue starts at the open prompt) wins, +0.012 [+0.008, +0.015], and is
+   **now the default** in code, `.env.example`, compose and Cloud Run
+   (`ADAPTIVE_START_LEVELS=zero`). This was decided after seeing the results and is marked as
+   post-hoc in the evaluation plan, the results page, the README and the decisions log.
+   `ADAPTIVE_START_LEVELS=spec` keeps the hint-start variant, which cuts failed attempts per
+   cue from 0.82 to 0.14.
 2. **HLR rejected.** Half-life regression failed the calibration gate (ECE about 0.12), so
    logistic regression won on the simplicity tie-break against LightGBM and the MLP.
 3. **No pilot data in the cloud.** Only synthetic data is deployed. The pilot stays in the
@@ -60,12 +73,14 @@ tests) and `make lint` pass locally.
    dashboard, and the Session tab.
 2. Look over the pilot review file.
 3. Submit the commit hash of `milestone3` on Canvas **before 9:00 PM ET, Nov 12**.
-4. Run `make cloud-pause` after grading, which stops Cloud SQL.
+4. After grading, run `make demo-cold`, which scales the services back to zero, and
+   `make cloud-pause`, which stops Cloud SQL.
+5. Expect a Google e-mail asking you to confirm the alert notification channel
+   (raadhaypatelwork@gmail.com).
 
 **Not verified:**
 - The Session tab UI was not clicked through in a browser. Its API calls were tested through
   the frontend proxy.
-- The alert policy has no notification channel, so incidents show only in the Console.
 - The image-size cost of recall-service (1.66 GB, so slower cold starts) is not optimised.
 
 
