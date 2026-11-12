@@ -42,6 +42,17 @@ def test_bad_requests_are_422(client, body):
     assert client.post("/predict", json=body).status_code == 422
 
 
+def test_extra_keys_are_ignored(client, one_row):
+    plain = client.post("/predict", json={"features": one_row}).json()
+    extra = client.post("/predict", json={"features": {**one_row, "unused": 5.0}}).json()
+    assert extra["p"] == plain["p"]
+
+
+def test_too_many_keys_is_422(client, one_row):
+    padded = {**one_row, **{f"x{i}": 0.0 for i in range(64)}}
+    assert client.post("/predict", json={"features": padded}).status_code == 422
+
+
 def test_negative_delay_is_422(client, one_row):
     r = client.post("/predict", json={"features": {**one_row, "delta_days": -1}})
     assert r.status_code == 422 and "delta_days" in r.json()["detail"]

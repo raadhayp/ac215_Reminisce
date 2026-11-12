@@ -88,9 +88,11 @@ def log_step(logger: logging.Logger, step: str, **fields: Any) -> Iterator[dict[
         yield extra
     except Exception as exc:
         duration = round((time.perf_counter() - start) * 1000, 1)
+        # The exception text can quote notes or names, so only its type is logged; it is
+        # re-raised for the caller, which stores the full error on the item.
         log(
             logger,
-            f"{step} failed: {exc}",
+            f"{step} failed: {type(exc).__name__}",
             logging.ERROR,
             step=step,
             duration_ms=duration,

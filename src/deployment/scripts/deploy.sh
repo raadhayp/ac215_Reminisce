@@ -128,9 +128,12 @@ LOG_DIR: "/tmp/logs"
 GIT_COMMIT: "$TAG"
 GCP_PROJECT: "$GCP_PROJECT"
 EOF
+  # The W&B key is mounted only when the model comes from the W&B registry.
+  local wandb_secret=(--remove-secrets WANDB_API_KEY)
+  [ -z "$model_uri" ] && wandb_secret=(--set-secrets WANDB_API_KEY=wandb-api-key:latest)
   "${G[@]}" run deploy recall-service "${COMMON_RUN[@]}" --image "$(image recall-service)" \
     --port 8080 --memory 1Gi --cpu 1 --max-instances "$MAX_INSTANCES" \
-    --env-vars-file "$TMP/recall.yaml" --set-secrets WANDB_API_KEY=wandb-api-key:latest \
+    --env-vars-file "$TMP/recall.yaml" "${wandb_secret[@]}" \
     --allow-unauthenticated
   local recall_url; recall_url="$(service_url recall-service)"
 

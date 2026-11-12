@@ -14,11 +14,12 @@ import logging
 import math
 import time
 from contextlib import asynccontextmanager
+from typing import Annotated
 
 import loader
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Request
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from reminisce_common.features import DELTA
 from reminisce_common.http_logging import request_logger
@@ -54,7 +55,10 @@ app = FastAPI(
 )
 app.middleware("http")(request_logger(logger))
 
-Features = dict[str, float]
+# A row needs 17 inputs; the caps stop one request from building a huge frame.
+MAX_FEATURES_PER_ROW = 64
+FeatureName = Annotated[str, StringConstraints(min_length=1, max_length=64)]
+Features = Annotated[dict[FeatureName, float], Field(max_length=MAX_FEATURES_PER_ROW)]
 
 
 class PredictRequest(BaseModel):
@@ -92,7 +96,9 @@ def to_frame(rows: list[Features], model) -> pd.DataFrame:
             raise HTTPException(422, f"row {i}: non-finite values for {bad}")
         if row[DELTA] < 0:
             raise HTTPException(422, f"row {i}: {DELTA} must be >= 0")
-    df = pd.DataFrame([{"bias": 1.0, **row} for row in rows])
+    # Only the columns the model reads (plus a caller-sent log delta); extra keys are ignored.
+    keep = [*need, "log_delta_days"]
+    df = pd.DataFrame([{"bias": 1.0, **{k: row[k] for k in keep if k in row}} for row in rows])
     if "log_delta_days" not in df:
         df["log_delta_days"] = df[DELTA].clip(lower=0).map(math.log1p)
     return df

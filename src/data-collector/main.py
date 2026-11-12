@@ -43,7 +43,9 @@ def run() -> int:
         with log_step(logger, "validate"):
             validate_all(families)
     except DataValidationError as exc:
-        log(logger, f"validation failed:\n{exc}", logging.ERROR, step="validate")
+        # Problems name people and files, so the log line has the count only (details: stderr).
+        problems = len(str(exc).splitlines())
+        log(logger, f"validation failed: {problems} problem(s)", logging.ERROR, step="validate")
         print(f"\nData validation failed:\n{exc}\n", file=sys.stderr)
         return 1
 

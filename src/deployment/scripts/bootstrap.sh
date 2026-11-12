@@ -26,11 +26,15 @@ for role in roles/cloudsql.client roles/logging.logWriter roles/monitoring.metri
   "${G[@]}" projects add-iam-policy-binding "$GCP_PROJECT" \
     --member "serviceAccount:$RUN_SA_EMAIL" --role "$role" --condition None >/dev/null
 done
-# Our bucket only, read-only: runtime data (mounted with Cloud Storage FUSE) and models.
-for role in roles/storage.objectViewer roles/storage.legacyBucketReader; do
-  "${G[@]}" storage buckets add-iam-policy-binding "gs://$GCS_BUCKET" \
-    --member "serviceAccount:$RUN_SA_EMAIL" --role "$role" >/dev/null
-done
+# Our bucket only, read-only, and only runtime/ and models/: the public services never need
+# the DVC remote (real data, ground truth) or the pipeline inputs. legacyBucketReader lets
+# Cloud Storage FUSE list the bucket.
+PREFIX="projects/_/buckets/$GCS_BUCKET/objects"
+"${G[@]}" storage buckets add-iam-policy-binding "gs://$GCS_BUCKET" \
+  --member "serviceAccount:$RUN_SA_EMAIL" --role roles/storage.objectViewer \
+  --condition "title=runtime-and-models-only,description=Cloud Run reads only runtime data and models,expression=resource.name.startsWith(\"$PREFIX/runtime/\") || resource.name.startsWith(\"$PREFIX/models/\")" >/dev/null
+"${G[@]}" storage buckets add-iam-policy-binding "gs://$GCS_BUCKET" \
+  --member "serviceAccount:$RUN_SA_EMAIL" --role roles/storage.legacyBucketReader >/dev/null
 
 say "secrets"
 if ! "${G[@]}" secrets describe db-password >/dev/null 2>&1; then
