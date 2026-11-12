@@ -1,7 +1,7 @@
 # Reminisce: one-command entry points. Run `make help` for the list.
 
 SHELL := /bin/bash
-SERVICES := common data-collector data-processor api-service synthetic-generator session-simulator model-training
+SERVICES := common data-collector data-processor api-service synthetic-generator session-simulator model-training model-deploy
 RUFF := uvx ruff@0.17.1
 DVC := uvx --from 'dvc[gs]==3.67.1' dvc
 GIT_COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)

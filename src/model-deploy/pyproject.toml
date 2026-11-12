@@ -1,0 +1,33 @@
+[project]
+name = "model-deploy"
+version = "0.1.0"
+description = "recall-service: serves the selected recall model (p of unaided recall) over HTTP"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "reminisce-common",
+    # The trainer's own model classes and load code, so serving loads every family the
+    # trainer can save, with no second copy of the code (docs/decisions_m3.md).
+    "model-training",
+    "fastapi>=0.156,<0.157",
+    "uvicorn>=0.54,<0.55",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+reminisce-common = { path = "../common", editable = true }
+model-training = { path = "../model-training", editable = true }
+session-simulator = { path = "../session-simulator", editable = true }
+
+[dependency-groups]
+dev = ["pytest>=9.1", "pytest-cov>=7.1", "httpx2>=2.15"]
+
+[tool.pytest.ini_options]
+addopts = "--cov=. --cov-report=term-missing --cov-report=xml"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.coverage.run]
+omit = ["tests/*"]

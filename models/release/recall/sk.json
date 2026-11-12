@@ -1,0 +1,1 @@
+{"features": ["bias", "sqrt_unaided", "sqrt_hinted", "sqrt_missed", "memory_age_decades", "lp_childhood", "lp_young_adult", "lp_midlife", "lp_recent", "emotional_weight", "sqrt_verified_facts", "has_conflict", "n_people", "has_voice_note", "connectivity", "last_hint_level"], "C": 0.001, "seed": 0}

@@ -2,7 +2,7 @@
 #
 # Order: postgres (healthy) -> data-collector (one-shot, exits 0)
 #        -> data-processor (batch, then serves; healthy once the batch is done)
-#        -> api-service (healthy) -> frontend.
+#        -> api-service (healthy) -> frontend. recall-service starts alongside.
 #
 # Settings: your shell, then .env (gitignored), then the .env.example defaults below.
 # data/ground_truth is not mounted into any pipeline or app container. Only the optional
@@ -10,7 +10,8 @@
 
 # Every container gets an explicit list of the variables it uses, and nothing else (no
 # env_file): postgres only its credentials, the frontend only API_UPSTREAM, and only the
-# services that call OpenAI (data-processor, synthetic-generator) get OPENAI_API_KEY.
+# services that call OpenAI (data-processor, synthetic-generator) get OPENAI_API_KEY, and only
+# recall-service gets WANDB_API_KEY (to load a registered model when MODEL_URI is empty).
 # Values come from your shell or .env; the defaults after ":-" are the .env.example values
 # (src/common/tests/test_compose_env.py fails if the two drift apart).
 
@@ -114,6 +115,10 @@ services:
       <<: *settings-env
       API_PORT: ${API_PORT:-8000}
       PROCESSOR_URL: ${PROCESSOR_URL:-http://data-processor:8100}
+      RECALL_SERVICE_URL: ${RECALL_SERVICE_URL:-http://recall-service:8200}
+      RECALL_TIMEOUT_S: ${RECALL_TIMEOUT_S:-2.0}
+      ADAPTIVE_START_LEVELS: ${ADAPTIVE_START_LEVELS:-spec}
+      PUBLIC_DEMO: ${PUBLIC_DEMO:-false}
     build:
       context: ./src
       dockerfile: api-service/Dockerfile
@@ -129,12 +134,45 @@ services:
     depends_on:
       data-processor:
         condition: service_healthy
+      # Started first so adaptive sessions work at once; if it is down, the API falls back.
+      recall-service:
+        condition: service_started
     healthcheck:
       test: ["CMD", "python", "-c", "import os,urllib.request; urllib.request.urlopen(f\"http://localhost:{os.environ['API_PORT']}/health\", timeout=3)"]
       interval: 5s
       timeout: 5s
       retries: 10
       start_period: 60s
+      start_interval: 2s
+
+  # Serves the recall model (trained with `make train`, saved under ./models). No database,
+  # no data mounts: it only ever sees feature numbers.
+  recall-service:
+    environment:
+      MODEL_URI: ${MODEL_URI:-/models/release/recall}
+      RECALL_ARTIFACT: ${RECALL_ARTIFACT:-recall-logistic}
+      RECALL_MODEL_ALIAS: ${RECALL_MODEL_ALIAS:-production}
+      RECALL_PORT: ${RECALL_PORT:-8200}
+      WANDB_PROJECT: ${WANDB_PROJECT:-reminisce-recall}
+      WANDB_ENTITY: ${WANDB_ENTITY:-}
+      WANDB_BASE_URL: ${WANDB_BASE_URL:-https://api.wandb.ai}
+      WANDB_API_KEY: ${WANDB_API_KEY:-}  # only used when MODEL_URI is empty
+      LOG_DIR: ${LOG_DIR:-/logs}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    build:
+      context: ./src
+      dockerfile: model-deploy/Dockerfile
+    volumes:
+      - ./models:/models:ro
+      - ./logs:/logs
+    ports:
+      - "127.0.0.1:${RECALL_PORT:-8200}:${RECALL_PORT:-8200}"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,urllib.request; urllib.request.urlopen(f\"http://localhost:{os.environ['RECALL_PORT']}/health\", timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
       start_interval: 2s
 
   frontend:

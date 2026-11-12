@@ -1,0 +1,90 @@
+{
+  "family": "logistic",
+  "features": [
+    "bias",
+    "sqrt_unaided",
+    "sqrt_hinted",
+    "sqrt_missed",
+    "memory_age_decades",
+    "lp_childhood",
+    "lp_young_adult",
+    "lp_midlife",
+    "lp_recent",
+    "emotional_weight",
+    "sqrt_verified_facts",
+    "has_conflict",
+    "n_people",
+    "has_voice_note",
+    "connectivity",
+    "last_hint_level"
+  ],
+  "params": {
+    "C": 0.001,
+    "seed": 0
+  },
+  "model_version": "logistic-sim-61252b2a-da44f9-2510ksjy",
+  "data_version": "sim-61252b2a-da44f9",
+  "git_commit": "ebc684d",
+  "wandb_run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/2510ksjy",
+  "wandb_run_id": "2510ksjy",
+  "trained_at": "2026-11-12T03:51:55+00:00",
+  "feature_set": "full",
+  "metrics": {
+    "test/auc": 0.6326207593626145,
+    "test/log_loss": 0.667438756223083,
+    "test/brier": 0.2374288817242432,
+    "test/ece": 0.041466307923188894,
+    "test/n": 8612,
+    "test/base_rate": 0.5219461216906642
+  },
+  "reliability": [
+    {
+      "bin": 1,
+      "mean_p": 0.17721059539943693,
+      "rate": 0.2727272727272727,
+      "n": 11
+    },
+    {
+      "bin": 2,
+      "mean_p": 0.26509175827071096,
+      "rate": 0.19047619047619047,
+      "n": 168
+    },
+    {
+      "bin": 3,
+      "mean_p": 0.36012233838292945,
+      "rate": 0.3225806451612903,
+      "n": 651
+    },
+    {
+      "bin": 4,
+      "mean_p": 0.45715573682546234,
+      "rate": 0.4231638418079096,
+      "n": 1770
+    },
+    {
+      "bin": 5,
+      "mean_p": 0.5514210104026527,
+      "rate": 0.5179407176287052,
+      "n": 2564
+    },
+    {
+      "bin": 6,
+      "mean_p": 0.6459750111446545,
+      "rate": 0.5897887323943662,
+      "n": 2272
+    },
+    {
+      "bin": 7,
+      "mean_p": 0.7375385177758959,
+      "rate": 0.6987607244995233,
+      "n": 1049
+    },
+    {
+      "bin": 8,
+      "mean_p": 0.8247232077644933,
+      "rate": 0.7874015748031497,
+      "n": 127
+    }
+  ]
+}

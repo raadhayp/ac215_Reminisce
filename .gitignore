@@ -43,5 +43,7 @@ dist/
 
 # Simulated sessions (rebuilt with `make simulate`; deterministic per seed)
 /data/simulated/
-# Trained models (W&B artifacts and gs://<bucket>/models are the record)
-/models/
+# Trained models (W&B artifacts and gs://<bucket>/models are the record), except the small
+# release copy that recall-service serves by default, so a fresh clone works offline.
+/models/*
+!/models/release/
