@@ -6,13 +6,24 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 DEPLOY_DIR="$ROOT/src/deployment"
+# Settings files, without overriding anything already set in the environment
+# (precedence: environment, then config.env, then config.env.example).
+load_defaults() {
+  local line key
+  while IFS= read -r line || [ -n "$line" ]; do
+    line="${line%%#*}"
+    line="$(echo "$line" | xargs)"
+    [ -z "$line" ] && continue
+    key="${line%%=*}"
+    [ -n "${!key+x}" ] || export "$line"
+  done <"$1"
+}
 set -a
-# shellcheck disable=SC1091
-source "$DEPLOY_DIR/config.env.example"
 # eval, not `source <(...)`: macOS bash 3.2 reads nothing from process substitution.
 [ -f "$ROOT/.env" ] && eval "$(grep -E '^(GCP_PROJECT|GCP_REGION|GCS_BUCKET|WANDB_ENTITY|WANDB_BASE_URL|EMBEDDING_MODEL)=' "$ROOT/.env")"
-[ -f "$DEPLOY_DIR/config.env" ] && source "$DEPLOY_DIR/config.env"
 set +a
+[ -f "$DEPLOY_DIR/config.env" ] && load_defaults "$DEPLOY_DIR/config.env"
+load_defaults "$DEPLOY_DIR/config.env.example"
 
 : "${GCP_PROJECT:?set GCP_PROJECT in .env}"
 : "${GCS_BUCKET:?set GCS_BUCKET in .env}"
@@ -22,7 +33,6 @@ REGISTRY="$GCP_REGION-docker.pkg.dev/$GCP_PROJECT/$AR_REPO"
 RUN_SA_EMAIL="$RUN_SA@$GCP_PROJECT.iam.gserviceaccount.com"
 TRAIN_SA_EMAIL="$TRAIN_SA@$GCP_PROJECT.iam.gserviceaccount.com"
 SQL_CONN="$GCP_PROJECT:$GCP_REGION:$SQL_INSTANCE"
-MODEL_URI="${MODEL_URI:-gs://$GCS_BUCKET/models/recall/production/}"
 LABELS="app=reminisce"
 GIT_COMMIT="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 G=(gcloud --project "$GCP_PROJECT" --quiet)

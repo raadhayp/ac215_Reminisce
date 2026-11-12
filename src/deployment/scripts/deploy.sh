@@ -13,7 +13,7 @@
 # only if REAL_IN_CLOUD=true (off by default).
 source "$(dirname "$0")/common.sh"
 STEP="${1:-all}"
-TAG="$GIT_COMMIT"
+TAG="${IMAGE_TAG:-$GIT_COMMIT}"  # IMAGE_TAG=<commit> redeploys images built earlier
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -103,9 +103,18 @@ deploy_services() {
   while IFS= read -r line; do vols+=("$line"); done < <(data_mounts)
 
   say "recall-service"
+  # The model to serve: MODEL_URI if set, else the pipeline's production pointer (written by
+  # the register step only when a model passes the evaluation gate), else empty, which makes
+  # recall-service load the W&B Model Registry `production` alias at startup.
+  local model_uri="$MODEL_URI"
+  if [ -z "$model_uri" ]; then
+    model_uri="$(gcloud storage cat "gs://$GCS_BUCKET/models/recall/production.json" 2>/dev/null |
+      python3 -c 'import json,sys; print(json.load(sys.stdin)["model_uri"])' 2>/dev/null || true)"
+  fi
+  echo "serving model: ${model_uri:-W&B alias production}"
   cat >"$TMP/recall.yaml" <<EOF
 RECALL_PORT: "8080"
-MODEL_URI: "$MODEL_URI"
+MODEL_URI: "$model_uri"
 RECALL_ARTIFACT: "recall-logistic"
 RECALL_MODEL_ALIAS: "production"
 WANDB_PROJECT: "reminisce-recall"
@@ -143,7 +152,7 @@ EOF
 
   say "frontend"
   "${G[@]}" run deploy frontend "${COMMON_RUN[@]}" --image "$(image frontend)" \
-    --port 8080 --memory 256Mi --cpu 1 --min-instances 0 --max-instances "$MAX_INSTANCES" \
+    --port 8080 --memory 512Mi --cpu 1 --min-instances 0 --max-instances "$MAX_INSTANCES" \
     --set-env-vars "API_UPSTREAM=$(service_url api-service)" --allow-unauthenticated
 }
 
