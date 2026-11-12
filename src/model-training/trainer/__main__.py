@@ -183,7 +183,6 @@ def cmd_register(args) -> int:
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
-    """Command-line arguments."""
     parser = argparse.ArgumentParser(prog="trainer", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
     f = sub.add_parser("featurize", help="feature rows with splits")
@@ -232,7 +231,6 @@ COMMANDS = {
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run one subcommand."""
     args = parse_args(sys.argv[1:] if argv is None else argv)
     pipeline_steps.load_wandb_key_from_secret()  # Vertex: key from Secret Manager
     return COMMANDS[args.command](args)

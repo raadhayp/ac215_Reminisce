@@ -5,7 +5,7 @@
 """One complete retrieval flow per synthetic family, saved as evidence (`make demo`).
 
 For each family: a plain-language query goes to POST /retrieve; the API embeds it with
-bge-small-en-v1.5, searches that family's memory chunks in pgvector, and returns the top-k
+EMBEDDING_MODEL, searches that family's memory chunks in pgvector, and returns the top-k
 events with cosine scores and the exact chunk text. Input and output are written to
 docs/examples/retrieval_example.json together with the data version and models used.
 """

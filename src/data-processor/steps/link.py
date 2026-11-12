@@ -10,12 +10,10 @@ all four hold:
 
 Dates: when both are a year or finer, the years may differ by at most 1 (relatives misremember
 a year, as in the 1992/1993 citizenship case, but two summers at the lake 2 years apart are
-two memories). A decade ("1970s") is too vague for that, so it keeps the older 2-year
-tolerance; an unknown date is compatible with anything. Calibrated on labeled pairs, see
-docs/examples/threshold_calibration.md.
-
-The 0.94 default was calibrated on the synthetic data (see docs/architecture.md): our
-templated chunks make unrelated events of one family score up to ~0.92.
+two memories). A decade ("1970s") is too vague for that, so it keeps a tolerance of 2 years;
+an unknown date is compatible with anything. The 0.94 default and the date rules were
+calibrated on labeled synthetic pairs (docs/examples/threshold_calibration.md): our templated
+chunks make unrelated events of one family score up to ~0.92.
 
 A second way to link: the **same photo** (perceptual hashes within PHASH_MAX_DISTANCE) with
 compatible dates. With dates too far apart it is not linked, because one photo can illustrate

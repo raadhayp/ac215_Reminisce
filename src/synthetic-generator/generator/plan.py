@@ -71,7 +71,7 @@ def build_plan(config: GeneratorConfig, config_hash: str) -> tuple[Plan, TruthPl
     return plan, truth, labels
 
 
-# --- People -------------------------------------------------------------------------------
+# People
 
 
 def _new_person(
@@ -174,7 +174,7 @@ def build_people(
     return people
 
 
-# --- Memories ------------------------------------------------------------------------------
+# Memories
 
 
 def feasible_periods(birth_year: int, ref: date) -> list[str]:
@@ -342,7 +342,7 @@ def build_family(
     )
 
 
-# --- Hard cases ----------------------------------------------------------------------------
+# Hard cases
 
 
 def _target(rate: float, n: int) -> int:
@@ -523,7 +523,7 @@ def _near_miss_source(
     return None
 
 
-# --- Hidden truth --------------------------------------------------------------------------
+# Hidden truth
 
 
 def assign_truth(config: GeneratorConfig, families: list[FamilySpec]) -> list[TruthSpec]:

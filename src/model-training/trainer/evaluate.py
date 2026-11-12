@@ -13,7 +13,8 @@ Scoring one session (a report card; components reported separately):
 
 Scoring overall:
 - model quality: AUC, log-loss, ECE and a reliability curve on held-out families.
-- policy quality: adaptive vs. fixed-hint baseline vs. random on the same simulated people
+- policy quality: adaptive (pre-registered, start hint from p), adaptive_select (selection
+  only, the API default), the fixed-hint baseline and random, on the same simulated people
   and seeds, as paired differences with bootstrap 95% CIs, by forgetting rule and profile.
 - trajectory: session score over sessions, per profile.
 
@@ -137,7 +138,7 @@ def compare_policies(
     n_sessions: int,
     profiles: dict[str, tuple[str, str]],
 ) -> pd.DataFrame:
-    """Session report cards for baseline, random and adaptive on the same people and seeds.
+    """Report cards for baseline, random, adaptive and adaptive_select on the same people and seeds.
 
     `profiles` maps family_id -> (forgetting rule, profile) for the breakdowns.
     """

@@ -1,6 +1,6 @@
 """Text embeddings with fastembed (ONNX runtime, no torch).
 
-Model: BAAI/bge-small-en-v1.5 by default (EMBEDDING_MODEL) — 384 dimensions, small enough to
+Model: EMBEDDING_MODEL (BAAI/bge-small-en-v1.5 in .env.example) — 384 dimensions, small enough to
 run on a laptop CPU, and strong on English retrieval benchmarks for its size. The Docker
 images download the model at build time (FASTEMBED_CACHE_PATH), so containers need no
 network access at runtime.

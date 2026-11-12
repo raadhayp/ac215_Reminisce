@@ -39,7 +39,7 @@ G=(gcloud --project "$GCP_PROJECT" --quiet)
 
 say() { printf '\n== %s\n' "$*"; }
 
-# Run Cloud Run URL for a service, or empty if it does not exist yet.
+# Cloud Run URL of a service, or empty if it does not exist yet.
 service_url() {
   "${G[@]}" run services describe "$1" --region "$GCP_REGION" --format 'value(status.url)' 2>/dev/null || true
 }

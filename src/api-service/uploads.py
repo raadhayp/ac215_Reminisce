@@ -2,7 +2,7 @@
 
 POST /families/{id}/uploads saves the files (storage.save -> local disk or GCS), registers
 them as pending media items (source='upload'), and asks the data-processor to process them.
-If the processor is unreachable the item simply stays `pending`; the processor picks it up
+If the processor is unreachable the item stays `pending`; the processor picks it up
 in its next startup batch, so no upload is lost.
 """
 
@@ -155,7 +155,7 @@ async def upload(
         ) from exc
     voice = await _read(audio, "audio", MAX_AUDIO_BYTES) if audio and audio.filename else None
 
-    uri = storage.save(photo_bytes, family_id=family_id, filename="photo.jpg")  # always JPEG now
+    uri = storage.save(photo_bytes, family_id=family_id, filename="photo.jpg")  # cleaned to JPEG
     photo_id, status = _register(
         conn, family_id, "photo", uri, storage.sha256_bytes(photo_bytes), notes_json
     )

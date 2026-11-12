@@ -1,9 +1,9 @@
 """The fixed-hint static-RAG baseline: a 4-level hint ladder built only from verified facts.
 
-This is the Milestone 3 evaluation baseline the adaptive session must beat. It never adapts:
+This is the evaluation baseline the adaptive session must beat. It never adapts:
 every memory gets the same ladder shape, and memories are picked by a seeded round-robin.
 
-    level 0  open prompt, no facts             "What comes to mind when you see this photo?"
+    level 0  open prompt, no facts             "Take a look at this photo. What comes to mind?"
     level 1  where                             "This was at Scarborough Beach."
     level 2  who                               "You were there with Joseph Russo."
     level 3  when + one detail (near-answer)   "It was July 1967. They split clam cakes."

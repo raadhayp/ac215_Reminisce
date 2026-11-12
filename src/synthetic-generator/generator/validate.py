@@ -1,7 +1,6 @@
 """Step 5, validate: every check over the finished dataset, then report.json and report.md.
 
-Returns pass/fail; the CLI exits non-zero on fail, so a pipeline (make, CI, Vertex AI in M3)
-stops on a bad dataset.
+Returns pass/fail; the CLI exits non-zero on fail, so `make` and CI stop on a bad dataset.
 """
 
 import json

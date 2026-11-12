@@ -84,15 +84,8 @@ def write_manifest(real_dir: Path, family_id: str, manifest: dict) -> None:
     path.write_text(yaml.safe_dump(manifest, sort_keys=False, allow_unicode=True))
 
 
-# --- Media ---------------------------------------------------------------------------------
-
-
 def intake_photo(source: Path) -> bytes:
-    """Check a photo's type and size, then clean it like an app upload (HEIC allowed here).
-
-    reminisce_common.images.clean_photo copies only pixels, so no EXIF (camera, time, GPS)
-    survives.
-    """
+    """Check a photo's type and size, then clean it like an app upload (HEIC ok, EXIF dropped)."""
     if source.suffix.lower() not in PHOTO_EXTS:
         raise IntakeError(f"unsupported photo type {source.suffix}; use {sorted(PHOTO_EXTS)}")
     if source.stat().st_size > MAX_PHOTO_BYTES:
@@ -132,9 +125,6 @@ def known_hashes(family_dir: Path, manifest: dict) -> set[str]:
         elif (family_dir / item["media_file"]).is_file():
             hashes.add(hashlib.sha256((family_dir / item["media_file"]).read_bytes()).hexdigest())
     return hashes
-
-
-# --- Commands ------------------------------------------------------------------------------
 
 
 def cmd_new_family(args) -> int:

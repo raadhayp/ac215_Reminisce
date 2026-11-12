@@ -94,7 +94,6 @@ def _csv(value: str) -> list[str]:
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
-    """Command-line arguments."""
     parser = argparse.ArgumentParser(prog="simulator", description=__doc__.splitlines()[0])
     parser.add_argument("--synthetic-dir", type=Path, default=REPO / "data" / "synthetic")
     parser.add_argument("--truth-dir", type=Path, default=REPO / "data" / "ground_truth")
@@ -112,7 +111,6 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run one subcommand."""
     args = parse_args(sys.argv[1:] if argv is None else argv)
     if args.command == "dataset":
         manifest = build_dataset(

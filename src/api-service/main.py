@@ -2,7 +2,7 @@
 
 The browser only ever talks to this service (through nginx at /api). It reads the memory
 graph from Postgres, embeds search queries for retrieval, saves uploads to storage, and
-asks the data-processor to process them. Interactive docs: http://localhost:8000/docs
+asks the data-processor to process them. Interactive docs at /docs.
 """
 
 import logging

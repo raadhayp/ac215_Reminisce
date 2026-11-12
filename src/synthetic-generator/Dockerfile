@@ -1,6 +1,5 @@
 # synthetic-generator: CLI that generates, validates and labels synthetic datasets.
-# Not part of `make run`; started with `docker compose --profile generate run ...`, and in
-# Milestone 3 as the first step of the Vertex AI pipeline.
+# Not part of `make run`; started with `docker compose --profile generate run ...`.
 # Build context is ./src so the shared package (src/common) can be installed.
 FROM python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df
 

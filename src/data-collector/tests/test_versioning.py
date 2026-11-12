@@ -6,7 +6,7 @@ from versioning import GENERATED_PATTERN, data_version_id, families_hash, real_h
 
 
 def family(folder, photo=b"photo", notes="At the lake."):
-    """A minimal family.json with one photo, plus a report and a script that it doesn't use."""
+    """A minimal family.json with one photo, plus a voice-note script file it doesn't reference."""
     folder.mkdir(parents=True)
     (folder / "media").mkdir()
     (folder / "media" / "m01_photo.jpg").write_bytes(photo)

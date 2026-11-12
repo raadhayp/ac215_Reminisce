@@ -1,10 +1,11 @@
 """What every recall model shares: the interface, feature scaling, and save/load by family.
 
-Every model family has the same four methods, so the trainer, the evaluator and the serving
-code treat them identically:
+Every model family implements the same methods, so the trainer, the evaluator and the serving
+code treat them identically; load_model(dir) picks the family from meta.json:
 
     model.fit(df, y)            df has the feature columns and delta_days; y is 0/1
     model.predict_proba(df)     probability of unaided recall, one per row
+    model.params()              hyperparameters, for logging
     model.save(dir)             writes its files plus meta.json
     load_model(dir)             reads meta.json and calls the right family's load()
 """
@@ -83,5 +84,4 @@ def load_model(path: Path) -> RecallModel:
 
 
 def read_meta(path: Path) -> dict:
-    """The meta.json of a saved model."""
     return json.loads((Path(path) / "meta.json").read_text())

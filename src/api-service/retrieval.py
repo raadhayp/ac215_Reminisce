@@ -1,6 +1,6 @@
 """POST /retrieve — the RAG retrieval flow.
 
-query text -> embed with the same model as the chunks (bge-small-en-v1.5)
+query text -> embed with EMBEDDING_MODEL (the same model as the chunks)
            -> cosine search in memory_chunks, ALWAYS filtered by family_id
            -> top-k events with similarity scores and the exact chunk text
 """

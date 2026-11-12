@@ -172,7 +172,7 @@ def _stub_transcribe(audio_path: Path) -> dict:
 
 
 def transcribe(audio_path: Path, scope: Scope, allow_external: bool = False) -> Transcript:
-    """Speech to text with word timestamps (kept fillers), via whisper-1 or the cache."""
+    """Speech to text with word timestamps (fillers kept), via TRANSCRIBE_MODEL or the cache."""
     settings = get_settings()
     model = settings.transcribe_model
     path = cache_path(scope, "transcribe", file_hash(audio_path), model)

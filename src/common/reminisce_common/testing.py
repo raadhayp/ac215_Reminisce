@@ -35,7 +35,7 @@ def env_example() -> dict[str, str]:
 
 
 def apply_test_env(tmp_dir: Path) -> None:
-    """Set test values for unset variables; data paths point at the real repo data."""
+    """Set test values for unset variables: seed data from the repo, other paths under tmp_dir."""
     defaults = env_example()
     overrides = {
         "POSTGRES_DB": "reminisce_test",

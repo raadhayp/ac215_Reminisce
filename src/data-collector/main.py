@@ -1,8 +1,8 @@
 """data-collector: a one-shot job that runs before the processor.
 
 1. Load the synthetic sets named in SYNTHETIC_SETS (seed from git, generated from DVC) and
-   real families (DVC), if any.
-2. Validate everything; real items without `consent: true` are rejected.
+   real families (DVC), if any; real items without `consent: true` are dropped.
+2. Validate everything.
 3. Upsert families and family-supplied people.
 4. Register every photo / voice note as a `pending` media item (idempotent on sha256).
 5. Compute the data version ID and record a pipeline_runs row. Exit 0.

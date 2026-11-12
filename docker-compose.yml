@@ -84,7 +84,7 @@ services:
     environment:
       <<: *settings-env
       PROCESSOR_PORT: ${PROCESSOR_PORT:-8100}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}  # calls whisper-1 and gpt-5-mini in real mode
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}  # transcription, vision and extraction calls in real mode
     build:
       context: ./src
       dockerfile: data-processor/Dockerfile

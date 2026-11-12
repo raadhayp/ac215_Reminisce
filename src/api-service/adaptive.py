@@ -6,7 +6,8 @@ GET /families/{id}/recall-predictions                p of unaided recall for eve
 For each memory the API builds features from the memory graph and `recall_attempts` with
 `reminisce_common.features.build_features` (the function training used), asks recall-service
 for p, and lets `reminisce_common.policy.choose_next` (the function the evaluator used) pick the
-memory and the start hint level. If recall-service is unreachable, slow or returns an error,
+memory. The start hint level is 0 (the open prompt) under the default ADAPTIVE_START_LEVELS=zero;
+with "spec" it comes from p as well. If recall-service is unreachable, slow or returns an error,
 the next cue comes from the fixed-hint baseline instead, marked "policy": "baseline_fallback",
 and a warning is logged (counted by a log-based metric in Cloud Monitoring).
 """

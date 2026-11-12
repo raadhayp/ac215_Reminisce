@@ -3,8 +3,8 @@
 Works on any folder of families (<root>/families/<id>/family.json), so it serves both a
 generated dataset and the hand-built seed families (`make synthetic-media`).
 
-- Real mode: photos from IMAGE_GEN_MODEL (1024x1024, medium quality, the M2 settings, saved
-  as a 768px JPEG) and speech from TTS_MODEL, one distinct voice per speaker.
+- Real mode: photos from IMAGE_GEN_MODEL (1024x1024, medium quality, saved as a 768px JPEG)
+  and speech from TTS_MODEL, one distinct voice per speaker.
 - Mock mode: deterministic Pillow placeholder photos and a short silent WAV.
 Every voice note also gets `<file>.script.txt`, which mock transcription replays.
 Existing files are never regenerated, so re-running is free.

@@ -7,7 +7,8 @@ DVC := uvx --from 'dvc[gs]==3.67.1' dvc
 GIT_COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 export GIT_COMMIT
 
-# Host ports for tests and scripts: the value in .env, else the .env.example default.
+# Host ports for tests and scripts: the value in .env, else the default (keep in sync with
+# .env.example).
 env_or = $(or $(shell grep -E '^$(1)=' .env 2>/dev/null | cut -d= -f2),$(2))
 PG_HOST_PORT := $(call env_or,POSTGRES_HOST_PORT,5433)
 API_HOST_PORT := $(call env_or,API_PORT,8000)
@@ -130,7 +131,7 @@ data-pull:  ## dvc pull every DVC-tracked dataset (real + generated) from GCS; s
 data-push:  ## dvc push every DVC-tracked dataset (real + generated) to GCS; skips without credentials
 	@$(REQUIRE_GCS); $(DVC) push
 
-# --- Milestone 3: simulated sessions and the recall model --------------------------------
+# Simulated sessions and the recall model
 
 SIM := uv run --project src/session-simulator --frozen simulator
 SIM_DIR ?= data/simulated/current
@@ -162,7 +163,7 @@ experiments:  ## Run E1-E5, model selection, the one test evaluation and the pol
 experiments-report:  ## Regenerate docs/examples/experiments.md from the saved results
 	$(TRAINER) report
 
-# --- Google Cloud deployment (src/deployment/; settings in .env + src/deployment/config.env) ---
+# Google Cloud deployment (src/deployment/; settings in .env + src/deployment/config.env)
 GCP_SCRIPTS := bash src/deployment/scripts
 
 .PHONY: gcp-bootstrap gcp-db deploy smoke-cloud cloud-pause cloud-resume cloud-teardown
@@ -187,7 +188,7 @@ cloud-resume:  ## Start Cloud SQL again
 cloud-teardown:  ## Delete every cloud resource except the bucket (asks first)
 	$(GCP_SCRIPTS)/teardown.sh
 
-# --- Vertex AI: training job and pipeline (src/model-training/vertex, src/ml-workflow) ------
+# Vertex AI: training job and pipeline (src/model-training/vertex, src/ml-workflow)
 
 .PHONY: train-iam train-image train-vertex pipeline-compile pipeline-run pipeline-local
 train-iam:  ## One-time: Artifact Registry repo, reminisce-train service account, wandb-api-key secret

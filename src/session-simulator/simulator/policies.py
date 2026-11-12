@@ -7,6 +7,8 @@ comparison fair:
   order rule as the API's baseline), always starting at hint level 0.
 - RandomPolicy: a random memory not yet cued this session, starting at hint level 0.
 - AdaptivePolicy: the shared reminisce_common.policy, fed by a recall model's predictions.
+  `adaptive` is the pre-registered policy (start hint from p); `adaptive_select`
+  (start_levels=False) is selection only, the API default.
 """
 
 import hashlib
@@ -92,7 +94,8 @@ class AdaptivePolicy:
 
     def __init__(self, predict: Predictor, start_levels: bool = True):
         self.predict = predict
-        # start_levels=False is an ablation: the same memory choice, always starting at hint 0.
+        # start_levels=False is selection only, the API default (ADAPTIVE_START_LEVELS=zero):
+        # the same memory choice, every cue starting at hint 0. True starts from p (=spec).
         self.start_levels = start_levels
         if not start_levels:
             self.name = "adaptive_select"

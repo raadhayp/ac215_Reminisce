@@ -1,8 +1,9 @@
 """Weights & Biases logging for training runs.
 
-Settings come from the environment only: WANDB_API_KEY, WANDB_ENTITY, WANDB_BASE_URL (our
-W&B server) and WANDB_MODE. Without a key the mode defaults to offline, so CI, tests and the
-grader's mock run never need an account; offline runs are written under ./wandb (gitignored).
+Settings come from the environment only: WANDB_API_KEY, WANDB_ENTITY, WANDB_PROJECT,
+WANDB_BASE_URL (our W&B server) and WANDB_MODE. Without a key the mode defaults to offline, so
+CI, tests and the grader's mock run never need an account; offline runs are written under
+./wandb (gitignored).
 Every run records the config, the data version ID and the git commit.
 """
 

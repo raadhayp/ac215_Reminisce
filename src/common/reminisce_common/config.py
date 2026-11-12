@@ -1,8 +1,8 @@
 """Settings for every service, read from environment variables.
 
 Nothing here has a default that points at a real host, port, bucket or model. In Docker
-the values come from .env.example/.env via docker-compose; on Cloud Run (Milestone 3)
-they come from the service's environment configuration. Fields without a default must
+the values come from .env.example/.env via docker-compose; on Cloud Run they come from
+the service's environment (src/deployment/scripts/deploy.sh). Fields without a default must
 be set, so a missing variable fails fast at startup with a clear pydantic error.
 """
 
@@ -59,7 +59,7 @@ class Settings(BaseSettings):
 
     processor_url: str = ""
 
-    # Milestone 3: the adaptive session (api-service -> recall-service).
+    # Adaptive session (api-service -> recall-service).
     recall_service_url: str = ""  # empty: adaptive next-cue always falls back to the baseline
     recall_timeout_s: float = 2.0
     # How the adaptive policy picks the start hint level: "zero" (always the open prompt; the

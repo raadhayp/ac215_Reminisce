@@ -129,7 +129,7 @@ class TruthPlan(BaseModel):
     families: list[TruthSpec]
 
 
-# --- What a writer returns: prose only. -------------------------------------------------
+# What a writer returns: prose only.
 
 
 class WrittenUpload(BaseModel):

@@ -94,7 +94,7 @@ def _has_term(text: str, term: str) -> bool:
     return _contains_word(text, term)
 
 
-# --- Family-level checks -------------------------------------------------------------------
+# Family-level checks
 
 
 def check_family(
@@ -238,7 +238,7 @@ def content_problems(raw: SyntheticFamily) -> list[str]:
     return problems
 
 
-# --- Corpus-level checks -------------------------------------------------------------------
+# Corpus-level checks
 
 
 def repeated_5gram_share(notes_by_family: dict[str, list[str]]) -> float:

@@ -7,9 +7,9 @@
     truth    hidden ground truth -> --truth-out
     validate checks + report; exit 1 if the dataset fails
 
-Every step reads its inputs from paths and writes its outputs to paths, so Milestone 3's
-Vertex AI pipeline can run each one as a separate component. MOCK_MODELS (default true)
-decides whether any paid call is made; nothing is paid without a cost estimate first.
+Every step reads its inputs from paths and writes its outputs to paths, so each one can run
+on its own. MOCK_MODELS (default true) decides whether any paid call is made; nothing is
+paid without a cost estimate first.
 """
 
 import argparse

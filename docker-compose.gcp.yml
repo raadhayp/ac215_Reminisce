@@ -7,7 +7,7 @@
 # - The service-account key stays OUTSIDE the repo. It is bind-mounted read-only at
 #   /secrets/gcp-key.json, and GOOGLE_APPLICATION_CREDENTIALS points at it. The Google
 #   client libraries pick it up automatically (Application Default Credentials).
-# - On Cloud Run (Milestone 3) there is no key file at all: the service account attached to
+# - On Cloud Run there is no key file at all: the service account attached to
 #   the Cloud Run service provides credentials through the metadata server, and the same
 #   code works unchanged.
 

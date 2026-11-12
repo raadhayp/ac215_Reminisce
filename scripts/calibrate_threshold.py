@@ -5,7 +5,7 @@
 
 Runs in the data-processor's environment and uses the processor's own code: mock (or
 recorded) transcription, scene description and extraction, provenance, entity resolution,
-the chunk template and the bge-small embeddings. For each pair it builds both uploads' draft
+the chunk template and the EMBEDDING_MODEL embeddings. For each pair it builds both uploads' draft
 chunks the way `process_upload` does, then asks `link.choose_event` whether the second would
 be merged into the first at each threshold.
 
@@ -274,8 +274,8 @@ def table(found: list[dict]) -> list[dict]:
 
 
 def recommend(rows: list[dict]) -> str:
-    """Prefer the lowest threshold with no false merge that still merges something;
-    if none exists, say so and give the threshold with the best F1."""
+    """The threshold with no false merge and the highest recall (at least 0.5; lowest on ties);
+    if none, say so and give the best-F1 threshold."""
     safe = [r for r in rows if r["fp_near_miss"] + r["fp_other"] == 0 and r["recall"] >= 0.5]
     if safe:
         best = max(safe, key=lambda r: (r["recall"], -r["threshold"]))

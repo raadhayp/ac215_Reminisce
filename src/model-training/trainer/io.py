@@ -25,7 +25,6 @@ def read_text(base: str, name: str) -> str:
 
 
 def is_remote(path: str) -> bool:
-    """True for gs:// URIs."""
     return str(path).startswith("gs://")
 
 

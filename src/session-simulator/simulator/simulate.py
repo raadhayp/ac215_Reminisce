@@ -38,7 +38,7 @@ def _rng(*key) -> random.Random:
 
 
 def schedule(family_id: str, n_sessions: int, seed: int) -> list[tuple[float, int]]:
-    """(day, cues) for each session: gaps of 1-10 days, 6-8 cues; depends only on the seed."""
+    """(day, cues) for each session: gaps of 1-10 days, 6-8 cues; depends only on (seed, family)."""
     rng = _rng("schedule", seed, family_id)
     day, out = 0.0, []
     for _ in range(n_sessions):

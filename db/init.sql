@@ -8,7 +8,7 @@
 -- Runs once, automatically, when the postgres container initialises an empty volume.
 
 CREATE EXTENSION IF NOT EXISTS vector;
-CREATE EXTENSION IF NOT EXISTS pgcrypto;  -- gen_random_uuid()
+CREATE EXTENSION IF NOT EXISTS pgcrypto;  -- for older servers; gen_random_uuid() is built in since PG13
 
 -- Who uploaded an item, normalized ("  Ann  Lee" and "ann lee" are one person). Used as part
 -- of media_items' key, so the same photo from two relatives is two accounts, not one.
@@ -213,7 +213,7 @@ CREATE INDEX memory_chunks_family_idx ON memory_chunks (family_id);
 CREATE INDEX memory_chunks_embedding_idx ON memory_chunks
     USING hnsw (embedding vector_cosine_ops);
 
--- Recall sessions (baseline now; adaptive in Milestone 3).
+-- Recall sessions, baseline or adaptive.
 CREATE TABLE sessions (
     id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     family_id    text NOT NULL REFERENCES families(id) ON DELETE CASCADE,
@@ -224,7 +224,8 @@ CREATE TABLE sessions (
 );
 CREATE INDEX sessions_family_idx ON sessions (family_id);
 
--- One cue shown to the person and what happened. Training data for the M3 recall model.
+-- One cue shown to the person and what happened. The adaptive policy's history features;
+-- simulated sessions use the same columns for training.
 CREATE TABLE recall_attempts (
     id                       uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     session_id               uuid NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,

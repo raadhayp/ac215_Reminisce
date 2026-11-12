@@ -1,8 +1,9 @@
 """Find and load the recall model the service should serve.
 
 Two sources, in order:
-1. MODEL_URI: a model directory, local (`/models/recall/selected`) or in our bucket
-   (`gs://<bucket>/models/recall/<version>/`). This is what Cloud Run and docker compose use.
+1. MODEL_URI: a model directory, local (`/models/release/recall`, the docker compose default)
+   or in our bucket (`gs://<bucket>/models/recall/<version>/`). This is what Cloud Run and
+   docker compose use.
 2. Otherwise the W&B Model Registry: artifact RECALL_ARTIFACT (e.g. `recall-logistic`) at alias
    RECALL_MODEL_ALIAS (default `production`) in WANDB_ENTITY/WANDB_PROJECT.
 

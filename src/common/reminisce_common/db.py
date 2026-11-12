@@ -91,7 +91,7 @@ def execute_global(conn: psycopg.Connection, sql: str, **params: Any) -> dict | 
 def lock_family(conn: psycopg.Connection, family_id: str) -> None:
     """Serialize graph writes per family until the current transaction ends.
 
-    Uses a Postgres advisory lock, so it also works when several processor replicas run
-    (Milestone 5) — two uploads for the same family never link events at the same time.
+    Uses a Postgres advisory lock, so it also holds across processor replicas: two uploads
+    for the same family never link events at the same time.
     """
     conn.execute("SELECT pg_advisory_xact_lock(hashtext(%(family_id)s))", {"family_id": family_id})

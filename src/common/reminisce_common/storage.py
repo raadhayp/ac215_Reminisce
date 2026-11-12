@@ -5,7 +5,7 @@ STORAGE_BACKEND picks where *new* uploads are written:
 - gcs:   gs://GCS_BUCKET/uploads/<family_id>/<sha256><ext>
 
 Reading dispatches on the URI scheme, so a deployment can read old local files and new GCS
-files side by side. Cloud Run (Milestone 3) has no persistent disk, which is why uploads
+files side by side. Cloud Run has no persistent disk, which is why uploads
 must be able to go to GCS. Credentials for GCS come from Application Default Credentials:
 a read-only mounted key file locally (docker-compose.gcp.yml), the attached service
 account on Cloud Run. No key is ever passed in code.

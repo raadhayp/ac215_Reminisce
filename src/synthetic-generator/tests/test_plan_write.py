@@ -242,7 +242,7 @@ def test_real_media_with_yes_calls_image_and_tts(ci_dataset, ci_config, tmp_path
 
 
 def test_ground_truth_strength_follows_the_rule(ci_dataset):
-    """retrograde_gradient: older memories stronger on average than recent ones."""
+    """Every truth record names a known rule and keeps baseline_strength in [0.05, 0.98]."""
     _, truth = ci_dataset
     for path in truth.glob("gen-*.json"):
         record = json.loads(path.read_text())

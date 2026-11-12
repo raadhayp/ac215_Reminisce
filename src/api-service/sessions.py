@@ -5,8 +5,9 @@ POST /families/{id}/sessions                 start a session (kind = baseline | 
 POST /families/{id}/sessions/{sid}/attempts  record hint level, outcome, resonance
 POST /families/{id}/sessions/{sid}/end       end a session with a stop reason
 
-The adaptive next cue (Milestone 3) is in adaptive.py; it reuses the helpers here.
-Attempts are the training data for the recall model. `resonance` is the
+The adaptive next cue is in adaptive.py; it reuses the helpers here.
+Attempts feed the adaptive policy's history features; simulated sessions with the same
+columns train the recall model. `resonance` is the
 high / medium / low engagement rating requested in TF feedback.
 """
 

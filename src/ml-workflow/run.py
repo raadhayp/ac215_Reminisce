@@ -72,7 +72,6 @@ def status(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run one subcommand."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
     c = sub.add_parser("compile")

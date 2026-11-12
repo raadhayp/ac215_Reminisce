@@ -148,7 +148,7 @@ def model_columns(feature_set: str) -> tuple[str, ...]:
     return (*FEATURE_SETS[feature_set], "log_delta_days")
 
 
-# --- MemoryInfo from a dataset family.json ------------------------------------------------
+# MemoryInfo from a dataset family.json
 
 
 def _norm(value: str) -> str:
@@ -235,7 +235,7 @@ class _Resolver:
         return name
 
 
-# --- MemoryInfo from the memory graph ------------------------------------------------------
+# MemoryInfo from the memory graph
 
 GRAPH_SQL = """
 SELECT e.id::text AS memory_id, e.approx_date, e.life_period, e.emotional_weight,

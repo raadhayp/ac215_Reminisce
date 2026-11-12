@@ -8,7 +8,7 @@ Turns pending uploads into the family-verified memory graph. On startup it proce
 | `GET /health` | Ready once the startup batch is done; returns batch counts. |
 | `POST /process/{media_item_id}` | Process one new upload in the background (202). Called by api-service. |
 
-## Steps (one pure module each, reused as Vertex AI Pipeline steps in Milestone 3)
+## Steps (one pure module each)
 
 | Module | Step | Output |
 |---|---|---|

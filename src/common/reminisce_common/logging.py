@@ -2,7 +2,7 @@
 
 Every line has the same fields — ts, level, service, run_id, item_id, step, duration_ms,
 model, msg — so a log line can be traced back to a pipeline run and a media item.
-stdout matters for Cloud Run (Milestone 3): Cloud Logging ingests JSON lines automatically.
+stdout matters for Cloud Run: Cloud Logging ingests JSON lines automatically.
 Each line also carries the fields Cloud Logging reads natively: `severity` (so the level shows
 up as a level, not as text), `message` (the line's summary in Logs Explorer), and, for HTTP
 requests, `httpRequest` and `logging.googleapis.com/trace` (see `reminisce_common.http_logging`).
