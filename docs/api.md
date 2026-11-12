@@ -108,8 +108,9 @@ curl -s localhost:8000/families/fam-russo/sessions -H 'content-type: application
 The next memory to cue, chosen by the recall model and the shared policy
 (`reminisce_common/policy.py`): memories not cued in the last 4 sessions come first (the
 coverage rule), then the one whose predicted p is closest to 0.6. The start hint level comes
-from p (≥ 0.7 → 0, 0.5–0.7 → 1, 0.3–0.5 → 2, < 0.3 → 3), or is always 0 when
-`ADAPTIVE_START_LEVELS=zero`. With `session_id`, memories already cued in that session are
+is 0 (the open prompt) by default (`ADAPTIVE_START_LEVELS=zero`). With
+`ADAPTIVE_START_LEVELS=spec` it comes from p (≥ 0.7 → 0, 0.5–0.7 → 1, 0.3–0.5 → 2, < 0.3 → 3);
+see [`m3_results.md`](m3_results.md) for why the default changed. With `session_id`, memories already cued in that session are
 skipped; when none is left the response is 409. The hint ladder is the same as the baseline's:
 verified, non-conflicting family facts only.
 
@@ -120,11 +121,11 @@ curl -s "localhost:8000/families/fam-russo/adaptive/next-cue?session_id=6f0c…"
 {
   "mode": "adaptive",
   "policy": "adaptive",
-  "label": "Adaptive: recall model picks the memory and the starting hint",
+  "label": "Adaptive: recall model picks the memory; every cue starts with the open prompt",
   "position": 1,
   "total": 8,
-  "start_hint_level": 1,
-  "start_levels": "spec",
+  "start_hint_level": 0,
+  "start_levels": "zero",
   "p": 0.6012,
   "sessions_since_cued": 4,
   "model_version": "logistic-sim-61252b2a-da44f9-2510ksjy",

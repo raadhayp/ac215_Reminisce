@@ -12,7 +12,7 @@ const RESONANCE = ['high', 'medium', 'low']
 
 const MODES = [
   { value: 'baseline', label: 'Baseline', note: 'fixed order, every memory starts at the open prompt' },
-  { value: 'adaptive', label: 'Adaptive', note: 'the recall model picks the memory and the starting hint' },
+  { value: 'adaptive', label: 'Adaptive', note: 'the recall model picks the memory to cue next' },
 ]
 
 // What the adaptive policy decided, for the observer: predicted p, start hint, model version.

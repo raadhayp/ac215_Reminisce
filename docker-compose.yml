@@ -117,7 +117,7 @@ services:
       PROCESSOR_URL: ${PROCESSOR_URL:-http://data-processor:8100}
       RECALL_SERVICE_URL: ${RECALL_SERVICE_URL:-http://recall-service:8200}
       RECALL_TIMEOUT_S: ${RECALL_TIMEOUT_S:-2.0}
-      ADAPTIVE_START_LEVELS: ${ADAPTIVE_START_LEVELS:-spec}
+      ADAPTIVE_START_LEVELS: ${ADAPTIVE_START_LEVELS:-zero}
       PUBLIC_DEMO: ${PUBLIC_DEMO:-false}
     build:
       context: ./src

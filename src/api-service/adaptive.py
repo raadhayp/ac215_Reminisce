@@ -30,7 +30,10 @@ from reminisce_common.policy import Candidate, choose_next
 router = APIRouter(tags=["adaptive"])
 logger = logging.getLogger("api-service")
 
-ADAPTIVE_LABEL = "Adaptive: recall model picks the memory and the starting hint"
+ADAPTIVE_LABELS = {
+    "zero": "Adaptive: recall model picks the memory; every cue starts with the open prompt",
+    "spec": "Adaptive: recall model picks the memory and the starting hint",
+}
 
 
 class RecallServiceError(Exception):
@@ -193,7 +196,7 @@ def adaptive_next_cue(
     return {
         "mode": "adaptive",
         "policy": "adaptive",
-        "label": ADAPTIVE_LABEL,
+        "label": ADAPTIVE_LABELS[get_settings().adaptive_start_levels],
         "position": len(cued) + 1,
         "total": len(candidates),
         "start_hint_level": level,

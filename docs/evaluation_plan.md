@@ -112,6 +112,28 @@ in `examples/experiments.md`).
 - **Trajectory:** session composite over 30 sessions, per profile
   (`examples/figures/trajectory.png`).
 
+### Result: the pre-registered policy lost, and what we changed
+
+The adaptive policy we wrote down before running anything (pick the memory with the model,
+then **start the hint ladder from p**: ≥ 0.7 → 0, 0.5–0.7 → 1, 0.3–0.5 → 2, < 0.3 → 3) **lost to
+the fixed-hint baseline**: composite −0.291 [−0.300, −0.282], on the same 140 simulated
+(family, seed) units and under all three weightings.
+
+We traced it to a conflict between the hint-start rule and the credit-based score. Recall
+credit is capped by the level a cue starts at: a cue that starts at hint 2 can earn at most
+0.33, even if the person would have recalled it unaided. The model rarely predicts p ≥ 0.7, so
+almost every cue started with a hint, and the unaided rate fell to 0.2%.
+
+**Selection only** (the model picks the memory; every cue starts at the open prompt) **wins**:
++0.012 [+0.008, +0.015] on the composite, also under all three weightings. It is now the default
+(`ADAPTIVE_START_LEVELS=zero`) locally and on Cloud Run. **This switch is a post-hoc decision**:
+it was made after seeing the comparison, so the +0.012 is not a pre-registered result and needs
+confirming on fresh simulated people or real sessions.
+
+The hint-start variant stays available (`ADAPTIVE_START_LEVELS=spec`) because it does something
+the composite does not reward: it cuts failed attempts per cue from 0.82 to 0.14, which may
+matter more for people who find a run of failures discouraging.
+
 ### Limits
 
 - Simulated people are not real people. The simulator encodes our assumptions (forgetting

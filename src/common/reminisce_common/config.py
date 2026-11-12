@@ -62,9 +62,10 @@ class Settings(BaseSettings):
     # Milestone 3: the adaptive session (api-service -> recall-service).
     recall_service_url: str = ""  # empty: adaptive next-cue always falls back to the baseline
     recall_timeout_s: float = 2.0
-    # How the adaptive policy picks the start hint level: "spec" (from predicted p) or "zero"
-    # (always hint 0; same memory choice). See docs/decisions_m3.md.
-    adaptive_start_levels: Literal["spec", "zero"] = "spec"
+    # How the adaptive policy picks the start hint level: "zero" (always the open prompt; the
+    # model only picks the memory) or "spec" (start level from predicted p). "zero" is the
+    # default since the policy comparison (post-hoc; see docs/decisions_m3.md).
+    adaptive_start_levels: Literal["spec", "zero"] = "zero"
     # Public cloud demo: uploads and duplicate decisions are refused (403); sessions still work.
     public_demo: bool = False
 

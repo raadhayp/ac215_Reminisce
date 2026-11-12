@@ -96,20 +96,20 @@ seeds = 140 units, 30 sessions each; paired difference vs. the fixed-hint baseli
 |---|---|---|---|---|---|
 | Fixed-hint baseline (M2) | 0.665 | 0.578 | 0.99 | 0.82 | — |
 | Random | 0.657 | 0.577 | 0.99 | 0.81 | −0.008 [−0.011, −0.004] |
-| Adaptive (spec: start hint from p) | 0.374 | 0.002 | 2.15 | 0.14 | **−0.291 [−0.300, −0.282]** |
-| Adaptive selection only (start at hint 0) | 0.676 | 0.587 | 0.95 | 0.79 | **+0.012 [+0.008, +0.015]** |
+| Adaptive, pre-registered (start hint from p) | 0.374 | 0.002 | 2.15 | 0.14 | **−0.291 [−0.300, −0.282]** |
+| Adaptive, selection only (start at hint 0); **now the default** | 0.676 | 0.587 | 0.95 | 0.79 | **+0.012 [+0.008, +0.015]** |
 
-- The spec's adaptive policy **loses** under our own scoring. Starting a cue at a hint level
-  caps the recall credit it can earn, and the model rarely predicts p ≥ 0.7, so almost every
-  cue starts with a hint. In exchange it cuts failed attempts per cue from 0.82 to 0.14 (less
-  frustration), which the composite does not reward.
-- Choosing the memory with the model and starting at hint 0 **beats** the baseline by a small
-  but clear margin.
+- **The pre-registered policy lost** (−0.291). We traced it to a conflict between the
+  hint-start rule and the credit-based score: starting a cue at a hint caps the credit it can
+  earn, and the model rarely predicts p ≥ 0.7, so almost every cue started with a hint.
+- **Selection only wins** (+0.012 [+0.008, +0.015]) and is **now the default**
+  (`ADAPTIVE_START_LEVELS=zero`, locally and on Cloud Run). This switch is a **post-hoc
+  decision**, made after seeing the comparison, so the gain still needs confirming on fresh data.
+- The hint-start variant stays available (`ADAPTIVE_START_LEVELS=spec`): it cuts failed attempts
+  per cue from 0.82 to 0.14, which the composite does not reward.
 - Both conclusions hold under all three weightings (sensitivity table in
   [`examples/experiments.md`](examples/experiments.md)), and for every forgetting rule and
   profile.
-- The API serves the spec policy by default; `ADAPTIVE_START_LEVELS=zero` switches to the
-  selection-only variant. Which to ship is a product decision about frustration vs. credit.
 
 ![Session score over sessions, per profile](examples/figures/trajectory.png)
 

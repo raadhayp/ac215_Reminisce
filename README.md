@@ -32,6 +32,13 @@ feedback fixes) is listed further down under [Changes since Milestone 2](#change
   the API adds `GET /families/{id}/adaptive/next-cue`, `GET /families/{id}/recall-predictions`
   and `kind: "adaptive"` sessions, and falls back to the baseline if recall-service is down.
   The Session tab has a baseline/adaptive switch. [`docs/api.md`](docs/api.md).
+- **Result: the pre-registered adaptive policy lost.** Starting the hint ladder from the
+  predicted p scored −0.291 [−0.300, −0.282] against the fixed-hint baseline. We traced it to a
+  conflict between the hint-start rule and the credit-based score (a cue that starts at a hint
+  cannot earn full credit). Selection only (the model picks the memory, every cue starts at the
+  open prompt) wins, +0.012 [+0.008, +0.015], and is now the default (`ADAPTIVE_START_LEVELS=zero`).
+  This switch is a post-hoc decision. The hint-start variant stays available
+  (`ADAPTIVE_START_LEVELS=spec`) because it cuts failed attempts per cue from 0.82 to 0.14.
 - **NEW: Vertex AI.** A custom training job (`make train-vertex`) and a pipeline
   `simulate → featurize → train → evaluate → register` (`src/ml-workflow`, `make pipeline-run`),
   which promotes a model to the W&B `production` alias only if it passes the evaluation gate.
@@ -496,7 +503,7 @@ All model IDs come from environment variables and are recorded on every pipeline
 
 - Milestone 4 (frontend): remote collection through the deployed app (participants upload their own photos and voice notes, with the same consent questions and metadata stripping on the server); a family verification flow for unverified facts and duplicate candidates; the adaptive session as the main screen.
 - The pilot follow-up session ([`docs/collection/followup_session.md`](docs/collection/followup_session.md)): the first real recall attempts, as a check on the simulator and the model.
-- Choose the adaptive start-hint rule: the spec rule cuts failed attempts but loses on recall credit; starting at hint 0 with the model's memory choice wins slightly ([`docs/m3_results.md`](docs/m3_results.md)).
+- Confirm the post-hoc default (selection only, start at the open prompt) on fresh simulated people and on the pilot follow-up sessions, and decide whether a score that also rewards fewer failed attempts should bring back hint starts ([`docs/m3_results.md`](docs/m3_results.md)).
 - Model migration (M4): `gpt-5-mini-2025-08-07` shuts down on December 11, 2026. Move the processor's photo description and extraction (`VLM_MODEL`, `EXTRACTION_MODEL`) to a supported model, then re-warm the recorded-response cache (`make warm-cache`).
 - Privacy: local `faster-whisper` so real voice notes never leave our infrastructure.
 - Linking in three bands (M4): auto-link when certain, ask the family in the middle band, keep separate below it.

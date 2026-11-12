@@ -38,7 +38,9 @@ def fake_recall(monkeypatch, recall_url):
     return seen
 
 
-def test_next_cue_uses_model_and_policy(client, seeded, fake_recall):
+def test_next_cue_uses_model_and_policy(client, seeded, fake_recall, monkeypatch):
+    monkeypatch.setenv("ADAPTIVE_START_LEVELS", "spec")  # start level from p
+    get_settings.cache_clear()
     body = client.get("/families/fam-a/adaptive/next-cue").json()
     first = min(ev for ev, _ in seeded["fam-a"].values())  # graph rows come ordered by id
     assert body["policy"] == "adaptive" and body["model_version"] == "m-1"
@@ -53,8 +55,8 @@ def test_next_cue_uses_model_and_policy(client, seeded, fake_recall):
     assert {"connectivity", "delta_days", "sqrt_unaided", "log_delta_days"} <= set(row)
 
 
-def test_start_level_zero_mode(client, fake_recall, monkeypatch):
-    monkeypatch.setenv("ADAPTIVE_START_LEVELS", "zero")
+def test_start_level_zero_is_the_default(client, fake_recall, monkeypatch):
+    monkeypatch.delenv("ADAPTIVE_START_LEVELS", raising=False)
     get_settings.cache_clear()
     body = client.get("/families/fam-a/adaptive/next-cue").json()
     assert body["start_hint_level"] == 0 and body["start_levels"] == "zero"
