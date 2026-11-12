@@ -12,7 +12,7 @@ Storage mounted as a folder, so the trainer reads and writes plain files.
 Compile-time settings (environment variables, read when this file is compiled):
     TRAINER_IMAGE   image to run (default: the local tag; pipeline-run uses Artifact Registry)
     GCP_PROJECT     for the W&B secret's resource name (empty: W&B runs offline)
-    WANDB_ENTITY, WANDB_BASE_URL   W&B settings, not secret
+    WANDB_ENTITY, WANDB_BASE_URL, WANDB_PROJECT   W&B settings, not secret
 The W&B key itself never appears here: the steps read it from Secret Manager.
 """
 
@@ -33,7 +33,7 @@ def wandb_env() -> dict[str, str]:
         "WANDB_API_KEY_SECRET": f"projects/{project}/secrets/wandb-api-key/versions/latest",
         "WANDB_ENTITY": os.environ.get("WANDB_ENTITY", ""),
         "WANDB_BASE_URL": os.environ.get("WANDB_BASE_URL", ""),
-        "WANDB_PROJECT": "reminisce-recall",
+        "WANDB_PROJECT": os.environ.get("WANDB_PROJECT", "reminisce-recall"),
     }
 
 

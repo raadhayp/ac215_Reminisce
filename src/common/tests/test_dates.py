@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 
-from reminisce_common.dates import life_period, parse_year, year_of
+from reminisce_common.dates import date_precision, life_period, parse_year, year_of
 
 
 def test_year_of_is_lenient():
@@ -29,3 +29,14 @@ def test_life_period():
     # young focal person: age decides, even for events in the last 10 years
     assert life_period("2016-07-26", 2004, today) == "childhood"
     assert life_period("2025-11", 2004, today) == "young_adult"
+
+
+def test_date_precision():
+    assert [date_precision(d) for d in ["1970-10-10", "1970-10", "1970", "1970s", None, "x"]] == [
+        "day",
+        "month",
+        "year",
+        "decade",
+        "unknown",
+        "unknown",
+    ]

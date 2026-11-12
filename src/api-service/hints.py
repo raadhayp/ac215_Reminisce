@@ -13,7 +13,6 @@ can never present a model guess or a disputed detail as true. If a level's fact 
 missing, the next unused verified fact fills in.
 """
 
-import hashlib
 from datetime import date
 
 MONTHS = [
@@ -104,12 +103,3 @@ def _hint_order(fact: dict) -> tuple[int, str]:
 
 def _join(names: list[str]) -> str:
     return names[0] if len(names) == 1 else ", ".join(names[:-1]) + f" and {names[-1]}"
-
-
-def round_robin_order(event_ids: list[str], seed: int, family_id: str) -> list[str]:
-    """A fixed, seeded shuffle of the family's events (same seed -> same order)."""
-
-    def key(event_id: str) -> str:
-        return hashlib.sha256(f"{seed}:{family_id}:{event_id}".encode()).hexdigest()
-
-    return sorted(event_ids, key=key)

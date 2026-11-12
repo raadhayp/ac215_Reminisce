@@ -21,7 +21,7 @@ from pathlib import Path
 
 import fsspec
 
-from trainer import io
+from trainer import io, metrics
 from trainer.experiments import ECE_TOLERANCE
 from trainer.models.base import load_model, read_meta
 from trainer.train import fit_and_score
@@ -93,8 +93,6 @@ def evaluate(features: str, model_dir: str, out: str) -> dict:
     local = io.download_dir(model_dir)
     model, meta = load_model(local), read_meta(local)
     train, val = df["split"] == "train", df["split"] == "val"
-    from trainer import metrics
-
     p = model.predict_proba(df[val])
     scores = metrics.evaluate(df.loc[val, "y"].to_numpy(), p)
     _, baseline, _ = fit_and_score(df, "per_memory", meta["feature_set"], None, 0, train, val)

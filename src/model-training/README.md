@@ -15,11 +15,17 @@ Biases (project `reminisce-recall`).
 | `trainer/train.py` | One training run: fit, score, save, log to W&B |
 | `trainer/evaluate.py` | Session report card, policy comparison, bootstrap CIs, sensitivity |
 | `trainer/experiments.py` | E1-E5, the selection rule, the single test evaluation |
+| `trainer/report.py` | Writes `docs/examples/experiments.md` from the saved results |
+| `trainer/metrics.py` | AUC, log loss, Brier, ECE and the reliability table |
+| `trainer/tracking.py` | W&B runs, artifacts and plots (offline without a key) |
+| `trainer/io.py` | Local paths and `gs://` URIs read the same way |
+| `trainer/pipeline_steps.py` | `simulate`, `evaluate` and `register`: the Vertex AI pipeline's own subcommands |
+| `vertex/` | `push_image.sh` (`make train-image`), `train_vertex.sh` + `job.yaml` (`make train-vertex`) |
 | `configs/*.yaml` | Training configs (`recall.yaml` is the selected model) |
 | `experiments/results/*.json` | Saved results of every experiment (committed) |
 
-Every model family has the same interface: `fit(df, y)`, `predict_proba(df)`, `save(dir)`
-and `load_model(dir)` (which reads `meta.json`). The trainer, the evaluator and the serving
+Every model family has the same interface: `fit(df, y)`, `predict_proba(df)`, `params()` and
+`save(dir)`; `load_model(dir)` reads `meta.json` and returns the right family. The trainer, the evaluator and the serving
 code treat them identically.
 
 ## Commands
@@ -41,16 +47,36 @@ uv run --project src/model-training --frozen python -m trainer train \
   --out models/recall/local       # --data and --out also accept gs:// URIs
 ```
 
+In its Docker image (the one Vertex AI and the pipeline steps run; entry point `python -m trainer`):
+
+```bash
+docker build -f src/model-training/Dockerfile -t reminisce-model-training:local src
+docker run --rm -v "$PWD/data/simulated/current:/data:ro" -v "$PWD/models:/models" \
+  reminisce-model-training:local train --data /data --config configs/recall.yaml \
+  --out /models/recall/local
+```
+
 ## W&B
 
-Settings come from the environment: `WANDB_API_KEY`, `WANDB_ENTITY`, `WANDB_BASE_URL` (our
-server runs on CoreWeave, `https://api.forge.coreweave.com`) and optionally `WANDB_MODE`. The
-Makefile loads them from `.env`. Without a key, runs are logged offline under `./wandb`
+Settings come from the environment: `WANDB_API_KEY`, `WANDB_ENTITY`, `WANDB_PROJECT` (default
+`reminisce-recall`), `WANDB_BASE_URL` (our server runs on CoreWeave,
+`https://api.forge.coreweave.com`) and optionally `WANDB_MODE`. The Makefile loads them from
+`.env`. Without a key, runs are logged offline under `./wandb`
 (gitignored), so tests, CI and the grader's mock run need no account.
 
 Each run logs its config, the data version ID, the git commit, validation (or test) metrics,
 a calibration plot, a feature-weights table, and the saved model as a W&B artifact
 (`recall-<family>`). The selected model's final run gets the alias `candidate`.
+
+## Environment variables
+
+| Variable | Use |
+|---|---|
+| `WANDB_API_KEY`, `WANDB_ENTITY`, `WANDB_PROJECT`, `WANDB_BASE_URL`, `WANDB_MODE` | W&B (above) |
+| `WANDB_API_KEY_SECRET` | set by the pipeline: the Secret Manager secret to read the key from |
+| `GIT_COMMIT` | code version on each run (set in the image; else the local `git` HEAD) |
+| `GCP_PROJECT`, `GCS_BUCKET`, `GCP_REGION`, `AR_REPO` | `vertex/*.sh` (region default `us-east1`, repo `reminisce`) |
+| `SIM_DIR` | `train_vertex.sh`: the simulated dataset to upload (default `data/simulated/current`) |
 
 ## The model
 

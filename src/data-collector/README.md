@@ -22,4 +22,18 @@ docker compose up -d postgres
 docker compose run --rm data-collector
 ```
 
-Tests: `uv run pytest` (integration tests use the `reminisce_test` database).
+## Environment variables
+
+| Variable | Use |
+|---|---|
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_HOST`, `POSTGRES_PORT` | the database |
+| `SYNTHETIC_DIR`, `SYNTHETIC_SETS`, `GENERATED_DIR` | which synthetic families to load (`seed` or `seed,generated`) |
+| `REAL_DIR`, `REAL_DVC_FILE` | consented real families and their DVC pointer (for the data version) |
+| `TRANSCRIBE_MODEL`, `VLM_MODEL`, `EXTRACTION_MODEL`, `EMBEDDING_MODEL`, `MOCK_MODELS` | recorded in `pipeline_runs.models` |
+| `LOG_DIR`, `LOG_LEVEL`, `GIT_COMMIT` | logs and the code version in `pipeline_runs` |
+| `DVC_CMD` | `intake.py` only: the dvc command (`make intake` pins a version) |
+
+Defaults are in `.env.example`; docker compose passes them in.
+
+Tests: `uv run --frozen pytest` from this folder (integration tests use the `reminisce_test`
+database), or `make test`.

@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 import hints
 import queries
 from deps import get_conn, parse_uuid, require_family
-from reminisce_common import db
+from reminisce_common import db, policy
 from reminisce_common.config import get_settings
 
 router = APIRouter(tags=["sessions"])
@@ -59,7 +59,7 @@ def baseline_choice(conn, family_id: str) -> tuple[str, int, int]:
     events = cueable_events(conn, family_id)
     if not events:
         raise HTTPException(status_code=404, detail="no memories with verified facts yet")
-    order = hints.round_robin_order(events, get_settings().baseline_seed, family_id)
+    order = policy.round_robin_order(events, get_settings().baseline_seed, family_id)
     shown = db.fetch_one(
         conn,
         "SELECT count(*) AS n FROM recall_attempts WHERE family_id = %(family_id)s",

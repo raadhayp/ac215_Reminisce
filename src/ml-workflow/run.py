@@ -5,8 +5,9 @@
     python run.py status  JOB_NAME
 
 `submit` reads GCP_PROJECT, GCP_REGION and GCS_BUCKET from the environment (the Makefile loads
-.env), runs as the reminisce-train service account, puts the pipeline root in our bucket and
-labels the run app=reminisce. Caching is off so every submitted run really trains.
+.env), runs as the TRAIN_SA service account (default reminisce-train), puts the pipeline root
+in our bucket and labels the run app=reminisce. Caching is off so every submitted run really
+trains.
 """
 
 import argparse
@@ -18,6 +19,7 @@ from pathlib import Path
 from kfp import compiler
 
 HERE = Path(__file__).resolve().parent
+DEFAULT_REGION = "us-east1"
 
 
 def compile_to(path: Path) -> Path:
@@ -33,7 +35,7 @@ def submit(args) -> int:
     from google.cloud import aiplatform
 
     project = os.environ["GCP_PROJECT"]
-    region = os.environ.get("GCP_REGION") or "us-east1"
+    region = os.environ.get("GCP_REGION") or DEFAULT_REGION
     bucket = os.environ["GCS_BUCKET"]
     aiplatform.init(project=project, location=region)
     with tempfile.TemporaryDirectory() as tmp:
@@ -51,7 +53,8 @@ def submit(args) -> int:
             enable_caching=False,
             labels={"app": "reminisce"},
         )
-        job.submit(service_account=f"reminisce-train@{project}.iam.gserviceaccount.com")
+        train_sa = os.environ.get("TRAIN_SA") or "reminisce-train"
+        job.submit(service_account=f"{train_sa}@{project}.iam.gserviceaccount.com")
     print(f"submitted: {job.resource_name}")
     print(f"console:   {job._dashboard_uri()}")
     return 0
@@ -62,7 +65,7 @@ def status(args) -> int:
     from google.cloud import aiplatform
 
     aiplatform.init(
-        project=os.environ["GCP_PROJECT"], location=os.environ.get("GCP_REGION") or "us-east1"
+        project=os.environ["GCP_PROJECT"], location=os.environ.get("GCP_REGION") or DEFAULT_REGION
     )
     job = aiplatform.PipelineJob.get(args.job)
     print(f"{job.display_name}: {job.state.name}")

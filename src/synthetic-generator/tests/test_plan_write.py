@@ -92,8 +92,8 @@ def test_retries_change_the_text_and_failures_are_dropped(v2_plan, tmp_path):
 class FakeResponses:
     """Stands in for client.responses: returns template prose, counts calls."""
 
-    def __init__(self, seed):
-        self.calls, self.seed = [], seed
+    def __init__(self):
+        self.calls = []
 
     def parse(self, **kwargs):
         self.calls.append(kwargs)
@@ -106,12 +106,12 @@ class FakeResponses:
 
 
 def test_llm_writer_uses_structured_outputs_and_caches(v2_plan, tmp_path):
-    config, plan, _, labels = v2_plan
+    config, plan, _, _ = v2_plan
     spec = plan.families[0]
     settings = GeneratorSettings(
         mock_models=False, openai_api_key="test", generator_model="fake-model"
     )
-    responses = FakeResponses(config.seed)
+    responses = FakeResponses()
     responses.next_written = write_family(spec, config.seed, 0)
     client = SimpleNamespace(responses=responses)
 

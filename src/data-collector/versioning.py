@@ -19,13 +19,10 @@ from pathlib import Path
 
 import yaml
 
+from reminisce_common.storage import sha256_file
+
 SEED_PATTERN = "families/*/family.json"  # under SYNTHETIC_DIR
 GENERATED_PATTERN = "*/families/*/family.json"  # under GENERATED_DIR
-
-
-def _sha(path: Path) -> str:
-    """sha256 of a file's bytes."""
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def families_hash(root: Path, pattern: str) -> str:
@@ -42,7 +39,7 @@ def families_hash(root: Path, pattern: str) -> str:
             if note.get("file")
         ]
         for path in [family_file, *(family_file.parent / m for m in media)]:
-            lines.append(f"{path.relative_to(root).as_posix()}:{_sha(path)}")
+            lines.append(f"{path.relative_to(root).as_posix()}:{sha256_file(path)}")
     return hashlib.sha256("\n".join(sorted(set(lines))).encode()).hexdigest()[:8]
 
 

@@ -16,7 +16,6 @@ file name; the same photo cannot be added twice.
 """
 
 import argparse
-import hashlib
 import logging
 import os
 import re
@@ -32,6 +31,7 @@ from loaders import load_real
 from reminisce_common.dates import parse_year
 from reminisce_common.family_data import RealManifest
 from reminisce_common.images import ALLOWED_FORMATS, NotAPhoto, clean_photo
+from reminisce_common.storage import sha256_bytes, sha256_file
 from reminisce_common.validation import DataValidationError, validate_all
 
 register_heif_opener()  # lets Pillow open .heic/.heif photos from phones
@@ -107,7 +107,7 @@ def check_audio(source: Path) -> bytes:
 
 def store(family_dir: Path, data: bytes, ext: str) -> tuple[str, str]:
     """Save under media/<sha256 prefix><ext>; returns (relative path, full sha256)."""
-    digest = hashlib.sha256(data).hexdigest()
+    digest = sha256_bytes(data)
     rel = f"media/{digest[:16]}{ext}"
     dest = family_dir / rel
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -123,7 +123,7 @@ def known_hashes(family_dir: Path, manifest: dict) -> set[str]:
         if item.get("sha256"):
             hashes.add(item["sha256"])
         elif (family_dir / item["media_file"]).is_file():
-            hashes.add(hashlib.sha256((family_dir / item["media_file"]).read_bytes()).hexdigest())
+            hashes.add(sha256_file(family_dir / item["media_file"]))
     return hashes
 
 
@@ -160,7 +160,7 @@ def cmd_add_item(args) -> int:
         except ValueError as exc:
             raise IntakeError(str(exc)) from exc
     photo = intake_photo(args.photo)
-    digest = hashlib.sha256(photo).hexdigest()
+    digest = sha256_bytes(photo)
     if digest in known_hashes(family_dir, manifest):
         raise IntakeError("this photo is already in the manifest")
     audio = check_audio(args.voice) if args.voice else None

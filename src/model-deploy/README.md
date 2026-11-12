@@ -13,8 +13,9 @@ Examples with curl are in [`docs/api.md`](../../docs/api.md).
 
 ## Which model it serves
 
-1. `MODEL_URI` if set: a model directory, local (`/models/recall/selected`, mounted read-only
-   by docker compose) or `gs://<bucket>/models/recall/<version>/` on Cloud Run.
+1. `MODEL_URI` if set: a model directory, local (`/models/release/recall` by default in docker
+   compose, which mounts `./models` read-only) or `gs://<bucket>/models/recall/<version>/` on
+   Cloud Run.
 2. Otherwise the W&B Model Registry: artifact `RECALL_ARTIFACT` at alias `RECALL_MODEL_ALIAS`
    (default `production`) in `WANDB_ENTITY`/`WANDB_PROJECT`.
 
@@ -34,6 +35,24 @@ One JSON line per request (method, route, status, latency, trace id) and one per
 (model version, p, latency). No memory content is ever sent to or logged by this service: only
 numbers.
 
+## Run alone
+
 ```bash
-uv run --frozen pytest   # tests train tiny models of every family and serve them
+docker compose up recall-service   # http://localhost:8200/model
+```
+
+## Environment variables
+
+| Variable | Use |
+|---|---|
+| `RECALL_PORT` | HTTP port (container start command; required) |
+| `MODEL_URI` | model directory or `gs://` URI; empty = the W&B registry |
+| `RECALL_ARTIFACT`, `RECALL_MODEL_ALIAS` | W&B registry artifact and alias (default `recall-logistic`, `production`) |
+| `WANDB_API_KEY`, `WANDB_ENTITY`, `WANDB_PROJECT`, `WANDB_BASE_URL` | the W&B registry, only when `MODEL_URI` is empty |
+| `LOG_DIR`, `LOG_LEVEL`, `GCP_PROJECT` | logs (the project fills the Cloud Trace field) |
+
+## Tests
+
+```bash
+cd src/model-deploy && uv run --frozen pytest   # trains tiny models of every family and serves them
 ```

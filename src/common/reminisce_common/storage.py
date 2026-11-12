@@ -12,13 +12,11 @@ account on Cloud Run. No key is ever passed in code.
 """
 
 import hashlib
-import io
 import re
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import BinaryIO
 from urllib.parse import unquote, urlparse
 
 from reminisce_common.config import Settings, get_settings
@@ -27,6 +25,11 @@ from reminisce_common.config import Settings, get_settings
 def sha256_bytes(data: bytes) -> str:
     """Content hash used for idempotency (media_items is unique on family_id + sha256)."""
     return hashlib.sha256(data).hexdigest()
+
+
+def sha256_file(path: Path) -> str:
+    """sha256 (hex) of a file's bytes."""
+    return sha256_bytes(path.read_bytes())
 
 
 def path_to_uri(path: Path) -> str:
@@ -102,11 +105,6 @@ def read_bytes(uri: str, settings: Settings | None = None) -> bytes:
     if parsed.scheme == "gs":
         return _gcs_client().bucket(parsed.netloc).blob(parsed.path.lstrip("/")).download_as_bytes()
     raise ValueError(f"Unsupported storage URI: {uri}")
-
-
-def open(uri: str, settings: Settings | None = None) -> BinaryIO:
-    """Open a stored file for reading (binary)."""
-    return io.BytesIO(read_bytes(uri, settings))
 
 
 @contextmanager

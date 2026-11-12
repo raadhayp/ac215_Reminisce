@@ -35,10 +35,25 @@ make pipeline-run      # pushes the image, uploads the simulator inputs, submits
 bucket access), it generates 24 families from templates in mock mode, with no API calls, into
 its own output folder (`data/simulated/pipeline-local/`, gitignored).
 
-`pipeline-run` runs as the `reminisce-train` service account, with the pipeline root at
+`pipeline-run` runs as the `reminisce-train` service account (`TRAIN_SA`), with the pipeline root at
 `gs://$GCS_BUCKET/pipeline-root`, caching off and the label `app=reminisce`. Check a run with
 `uv run --project src/ml-workflow --frozen python src/ml-workflow/run.py status <resource name>`
 or in the console: Vertex AI → Pipelines.
+
+## Environment variables
+
+| Variable | Read by | Use |
+|---|---|---|
+| `TRAINER_IMAGE` | `pipeline.py` (compile time) | image every step runs (default `reminisce-model-training:local`; `pipeline-run` pushes and sets the Artifact Registry tag) |
+| `GCP_PROJECT` | `pipeline.py`, `run.py`, `run_vertex.sh` | project; at compile time it also switches the steps from W&B offline to online |
+| `WANDB_ENTITY`, `WANDB_BASE_URL`, `WANDB_PROJECT` | `pipeline.py` | W&B settings passed to the steps (online only) |
+| `GCS_BUCKET`, `GCP_REGION` | `run.py`, `run_vertex.sh` | pipeline root, inputs and models; region default `us-east1` |
+| `TRAIN_SA` | `run.py` | service account the steps run as (default `reminisce-train`) |
+| `GENERATED` | `run_vertex.sh` | generated dataset the simulator uses (default `v2`) |
+| `PIPELINE_LOCAL_DIR`, `LOCAL_INPUTS` | `run_local.sh` | output folder (default `data/simulated/pipeline-local`); `mock` forces template inputs |
+
+`make pipeline-compile` unsets `GCP_PROJECT`, `TRAINER_IMAGE`, `WANDB_ENTITY` and
+`WANDB_BASE_URL`, so the committed `pipeline.yaml` never depends on your shell.
 
 ## Versions
 

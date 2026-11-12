@@ -4,7 +4,13 @@ import random
 
 import pytest
 
-from reminisce_common.policy import COVERAGE_WINDOW, Candidate, choose_next, start_hint_level
+from reminisce_common.policy import (
+    COVERAGE_WINDOW,
+    Candidate,
+    choose_next,
+    round_robin_order,
+    start_hint_level,
+)
 
 
 @pytest.mark.parametrize(
@@ -50,3 +56,9 @@ def test_coverage_holds_over_20_sessions():
             last_cued[chosen.memory_id] = session
         for m in memories:
             assert session - last_cued.get(m, -1) < COVERAGE_WINDOW
+
+
+def test_round_robin_order_is_seeded_and_input_order_free():
+    order = round_robin_order(["a", "b", "c"], 42, "fam")
+    assert order == round_robin_order(["c", "b", "a"], 42, "fam")
+    assert sorted(order) == ["a", "b", "c"]

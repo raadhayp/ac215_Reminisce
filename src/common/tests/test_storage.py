@@ -10,7 +10,6 @@ def test_local_save_and_read(settings, tmp_path, monkeypatch):
     uri = storage.save(b"photo-bytes", family_id="fam-a", filename="x.JPG", settings=settings)
     assert uri.startswith("file://") and uri.endswith(".jpg")
     assert storage.read_bytes(uri, settings) == b"photo-bytes"
-    assert storage.open(uri, settings).read() == b"photo-bytes"
     with storage.local_path(uri, settings) as path:
         assert path.read_bytes() == b"photo-bytes"
     again = storage.save(b"photo-bytes", family_id="fam-a", filename="y.jpg", settings=settings)

@@ -11,6 +11,19 @@ make synth-validate CONFIG=configs/synthetic/v2.yaml
 make synth-push                                  # dvc add + dvc push the generated folders
 ```
 
+Run alone without make (the Makefile first loads `.env.example`, then `.env`, because
+`EMBEDDING_MODEL` is required), or in its Docker image (compose profile `generate`):
+
+```bash
+set -a; source .env.example; set +a
+uv run --project src/synthetic-generator --frozen generator run --config configs/synthetic/ci.yaml \
+  --out data/synthetic/generated/ci --truth-out data/ground_truth/generated/ci \
+  --cache-dir data/cache/generated/generator
+docker compose --profile generate run --rm synthetic-generator run \
+  --config /configs/synthetic/ci.yaml --out /data/synthetic/generated/ci \
+  --truth-out /data/ground_truth/generated/ci --cache-dir /data/cache/generated/generator
+```
+
 Each step can also run on its own. Every step reads from paths and writes to paths:
 
 ```bash
@@ -25,11 +38,13 @@ generator run      ...                                     # all of the above in
 | Module | Role |
 |---|---|
 | `config.py` | The YAML config: size, diversity targets, hard-case rates, thresholds, prices |
+| `settings.py` | Environment variables (below) and the OpenAI client |
+| `specs.py` | Data classes passed between steps: family specs, labels, what a writer returns |
 | `banks.py` | Names, places and dishes for each cultural background |
 | `phrases.py` | Theme sentence banks (template writer) and venue names (planner) |
 | `sampling.py` | Seeded random streams and stratified allocation |
 | `plan.py` | Step 1: config + seed → family specs, hard-case labels, hidden truth specs |
-| `template_writer.py` / `llm_writer.py` | Step 2 writers: mock (templates) or gpt-5-mini (Structured Outputs) |
+| `template_writer.py` / `llm_writer.py` | Step 2 writers: mock (templates) or `GENERATOR_MODEL` (Structured Outputs) |
 | `write.py` | Step 2: assemble `family.json`, run the family checks, retry or drop |
 | `checks.py` | Every quality check |
 | `media.py` | Step 3: photos and voice notes (real or placeholder), with the cost guard |
@@ -42,4 +57,14 @@ media give a byte-identical dataset for the same config. With `MOCK_MODELS=false
 generator prints a cost estimate first and stops if it is above `max_cost_usd` unless
 `--yes` is passed.
 
-Tests: `uv run pytest` (no database, no API key).
+## Environment variables
+
+| Variable | Use |
+|---|---|
+| `MOCK_MODELS` | `true` (default): templates and placeholder media, no API calls |
+| `OPENAI_API_KEY` | real mode only |
+| `GENERATOR_MODEL` | the LLM writer (falls back to `EXTRACTION_MODEL`) |
+| `IMAGE_GEN_MODEL`, `TTS_MODEL` | photos and voice notes in real mode |
+| `EMBEDDING_MODEL` | near-duplicate checks between memories |
+
+Tests: `uv run --frozen pytest` from this folder (no database, no API key), or `make test`.

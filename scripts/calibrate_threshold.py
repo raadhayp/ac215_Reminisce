@@ -175,7 +175,6 @@ def date_rule_whatif(found: list[dict], threshold: float) -> list[str]:
     Each rule applies only when both dates are a year or finer; decades and missing dates keep
     the 2-year tolerance. The middle row is the processor's rule (steps/link.py).
     """
-    from reminisce_common.dates import year_of
 
     def allows(a: str | None, b: str | None, tolerance: int) -> bool:
         """Whether two dates pass a date rule with this tolerance."""

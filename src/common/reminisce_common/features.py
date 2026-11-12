@@ -143,11 +143,6 @@ def build_features(
     return feats
 
 
-def model_columns(feature_set: str) -> tuple[str, ...]:
-    """Feature columns for a named feature set, plus log delta for non-HLR models."""
-    return (*FEATURE_SETS[feature_set], "log_delta_days")
-
-
 # MemoryInfo from a dataset family.json
 
 

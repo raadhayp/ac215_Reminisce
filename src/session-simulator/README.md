@@ -3,7 +3,7 @@
 Simulated reminiscence sessions. They are the training data for the recall model and the test
 bed for comparing cue policies, until real people have enough sessions of their own.
 
-**Ground-truth rule.** This package and the evaluator in `src/model-training/evaluate.py` are
+**Ground-truth rule.** This package and the evaluator in `src/model-training/trainer/evaluate.py` are
 the only code that reads `data/ground_truth/`. No service image copies or mounts it, and
 nothing in `data-processor`, `api-service` or `recall-service` opens it. The recall model
 only sees the simulated *outcomes*, never the hidden parameters that produced them.
@@ -36,9 +36,29 @@ baseline, random and adaptive policies therefore face the same days and the same
 ## Commands
 
 ```bash
-make simulate        # data/simulated/<version>/: sessions, attempts, memories, families, manifest
+make simulate        # data/simulated/current/: sessions, attempts, memories, families, manifest
 make simulate-to-db  # baseline history for the seed families in local Postgres (after make run)
 ```
+
+Without make, from the repo root:
+
+```bash
+uv run --project src/session-simulator --frozen simulator dataset --out data/simulated/current
+#   [--generated v2] [--policies ...] [--seeds ...] [--sessions N]
+```
+
+It has no Docker image of its own: it is installed into the model-training image, where the
+pipeline's simulate step runs it (`trainer simulate`).
+
+## Environment variables
+
+`dataset` reads none: inputs come from `--synthetic-dir` (default `data/synthetic`) and
+`--truth-dir` (default `data/ground_truth`). `to-db` connects with `reminisce_common.config`,
+so it needs the `POSTGRES_*` variables and the other required settings; `make simulate-to-db`
+loads them from `.env.example` and `.env` and points `POSTGRES_HOST`/`POSTGRES_PORT` at the
+host port.
+
+Tests: `uv run --frozen pytest` from this folder (no database), or `make test`.
 
 Output columns match the `sessions` and `recall_attempts` tables, plus `start_hint_level`,
 `day`, `policy`, `seed` and `true_p` (the true probability, kept for evaluation only and never

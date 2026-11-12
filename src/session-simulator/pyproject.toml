@@ -30,7 +30,6 @@ dev = ["pytest>=9.1", "pytest-cov>=7.1"]
 [tool.pytest.ini_options]
 addopts = "--cov=simulator --cov-report=term-missing --cov-report=xml"
 testpaths = ["tests"]
-markers = ["integration: needs a running Postgres (skipped if unreachable)"]
 
 [tool.coverage.run]
 omit = ["tests/*"]

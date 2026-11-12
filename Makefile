@@ -31,8 +31,11 @@ REQUIRE_GCS := $(LOAD_ENV); if [ -z "$$GCS_BUCKET" ] || [ ! -f "$$GOOGLE_APPLICA
   exit 0; fi
 
 .PHONY: help setup run down clean logs test lint lock demo export-sample warm-cache \
-        synthetic-media synth synth-validate synth-push e2e-generated repro-check calibrate intake data-pull data-push \
-        simulate simulate-to-db feature-parity train experiments experiments-report
+        synthetic-media synth synth-validate synth-push e2e-generated repro-check calibrate \
+        intake data-pull data-push simulate simulate-to-db feature-parity train experiments \
+        experiments-report gcp-bootstrap gcp-db deploy smoke-cloud cloud-pause cloud-resume \
+        cloud-teardown train-iam train-image train-vertex pipeline-compile pipeline-run \
+        pipeline-local gcp-monitoring demo-warm demo-cold
 
 help:  ## Show available targets
 	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -166,7 +169,6 @@ experiments-report:  ## Regenerate docs/examples/experiments.md from the saved r
 # Google Cloud deployment (src/deployment/; settings in .env + src/deployment/config.env)
 GCP_SCRIPTS := bash src/deployment/scripts
 
-.PHONY: gcp-bootstrap gcp-db deploy smoke-cloud cloud-pause cloud-resume cloud-teardown
 gcp-bootstrap:  ## One-time GCP setup: APIs, Artifact Registry, service accounts, secrets
 	$(GCP_SCRIPTS)/bootstrap.sh
 
@@ -190,7 +192,6 @@ cloud-teardown:  ## Delete every cloud resource except the bucket (asks first)
 
 # Vertex AI: training job and pipeline (src/model-training/vertex, src/ml-workflow)
 
-.PHONY: train-iam train-image train-vertex pipeline-compile pipeline-run pipeline-local
 train-iam:  ## One-time: Artifact Registry repo, reminisce-train service account, wandb-api-key secret
 	@$(LOAD_ENV); bash src/deployment/iam_train.sh
 
@@ -210,11 +211,11 @@ pipeline-run:  ## Submit simulate -> featurize -> train -> evaluate -> register 
 pipeline-local:  ## The same five pipeline steps locally: no GCP, no key, W&B offline
 	bash src/ml-workflow/run_local.sh
 
-.PHONY: gcp-monitoring
+# Cloud Run monitoring and the demo's warm/cold switch (src/deployment/scripts)
+
 gcp-monitoring:  ## Log-based metrics, the Cloud Monitoring dashboard and the 5xx alert
 	$(GCP_SCRIPTS)/monitoring.sh
 
-.PHONY: demo-warm demo-cold
 demo-warm:  ## Keep 1 instance of frontend, api-service, recall-service running (~$1.40/day)
 	$(GCP_SCRIPTS)/demo.sh warm
 

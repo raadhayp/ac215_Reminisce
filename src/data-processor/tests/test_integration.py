@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from reminisce_common import db
-from reminisce_common.storage import path_to_uri, sha256_bytes
+from reminisce_common.storage import path_to_uri, sha256_bytes, sha256_file
 
 pytestmark = pytest.mark.integration
 
@@ -20,7 +20,7 @@ def load_family(settings, family_id):
     return json.loads(path.read_text()), path.parent
 
 
-def seed_family(conn, family, base):
+def seed_family(conn, family):
     """Insert the family and its people; return {name: id}."""
     db.execute_global(
         conn,
@@ -112,7 +112,7 @@ def test_upload_becomes_event_with_transcript_and_chunk(test_db, pool, logger):
 
     family, base = load_family(test_db, "fam-russo")
     with pool.connection() as conn:
-        seed_family(conn, family, base)
+        seed_family(conn, family)
         item = register(conn, family, base, memory(family, "r02")["uploads"][0])
     assert orchestrator.process_item(pool, item, logger) == "done"
     with pool.connection() as conn:
@@ -155,7 +155,7 @@ def test_conflicting_year_links_and_flags(test_db, pool, logger):
     family, base = load_family(test_db, "fam-okafor")
     first, second = memory(family, "o05")["uploads"]
     with pool.connection() as conn:
-        seed_family(conn, family, base)
+        seed_family(conn, family)
         a = register(conn, family, base, first)
         b = register(conn, family, base, second)
     assert orchestrator.process_item(pool, a, logger) == "done"
@@ -191,7 +191,7 @@ def test_alias_merge_and_unconfirmed_person(test_db, pool, logger):
 
     family, base = load_family(test_db, "fam-russo")
     with pool.connection() as conn:
-        ids = seed_family(conn, family, base)
+        ids = seed_family(conn, family)
         items = [
             register(conn, family, base, memory(family, k)["uploads"][0], with_audio=False)
             for k in ("r01", "r06")
@@ -236,7 +236,7 @@ def test_bad_item_fails_without_stopping_batch(test_db, pool, logger):
 
     family, base = load_family(test_db, "fam-marsh")
     with pool.connection() as conn:
-        seed_family(conn, family, base)
+        seed_family(conn, family)
         good = register(conn, family, base, memory(family, "h02")["uploads"][0])
         bad = db.execute(
             conn,
@@ -266,7 +266,7 @@ def test_service_runs_batch_then_processes_new_uploads(test_db):
 
     family, base = load_family(test_db, "fam-marsh")
     with db.connect(test_db) as conn:
-        seed_family(conn, family, base)
+        seed_family(conn, family)
         db.execute_global(
             conn,
             """INSERT INTO pipeline_runs (data_version, git_commit)
@@ -307,7 +307,7 @@ def test_real_mode_respects_family_consent(test_db, pool, logger, monkeypatch):
     monkeypatch.setattr(models, "_client", no_client)
     family, base = load_family(test_db, "fam-marsh")
     with pool.connection() as conn:
-        seed_family(conn, family, base)  # families.allow_external_models defaults to false
+        seed_family(conn, family)  # families.allow_external_models defaults to false
         item = register(conn, family, base, memory(family, "h05")["uploads"][0], source="real")
     assert orchestrator.process_item(pool, item, logger) == "done"
 
@@ -333,11 +333,11 @@ def test_generated_items_replay_the_generated_cache(test_db, pool, logger):
         "approx_era": "1970s",
         "mood": "calm",
     }
-    path = models.cache_path("generated", "describe", models.file_hash(photo), test_db.vlm_model)
+    path = models.cache_path("generated", "describe", sha256_file(photo), test_db.vlm_model)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(recorded))
     with pool.connection() as conn:
-        seed_family(conn, family, base)
+        seed_family(conn, family)
         item = register(conn, family, base, upload, source="generated")
     try:
         assert orchestrator.process_item(pool, item, logger) == "done"
@@ -374,7 +374,7 @@ def test_same_photo_from_another_relative_links_with_their_notes(
         family, "David Marsh", "Our canoe trip. I paddled, Helen read the map.", "1973"
     )
     with pool.connection() as conn:
-        seed_family(conn, family, base)
+        seed_family(conn, family)
         a = register(conn, family, base, first, with_audio=False)
         b = register(conn, family, base, second)
     assert a != b  # two items: the second account was not dropped
@@ -416,7 +416,7 @@ def test_same_photo_with_distant_dates_is_a_candidate_not_a_link(
         family, "Kate Marsh", "Mom showed us this photo at her retirement party.", "2018"
     )
     with pool.connection() as conn:
-        seed_family(conn, family, base)
+        seed_family(conn, family)
         a = register(conn, family, base, first, with_audio=False)
         b = register(conn, family, base, second)
     orchestrator.process_item(pool, a, logger)
@@ -445,7 +445,7 @@ def test_a_pair_decided_different_is_never_logged_again(test_db, pool, logger, m
     first = memory(family, "h02")["uploads"][0]
     second = _same_photo_upload(family, "Kate Marsh", "Mom at her retirement party.", "2018")
     with pool.connection() as conn:
-        seed_family(conn, family, base)
+        seed_family(conn, family)
         a = register(conn, family, base, first, with_audio=False)
         b = register(conn, family, base, second)
     orchestrator.process_item(pool, a, logger)

@@ -5,13 +5,13 @@ Weights are relative ({a: 3, b: 1} means a is three times as common as b); `targ
 turns them into shares that sum to 1.
 """
 
-import hashlib
 from pathlib import Path
 
 import yaml
 from pydantic import BaseModel, Field, model_validator
 
 from generator.banks import CULTURES
+from reminisce_common.storage import sha256_file
 
 LIFE_PERIODS = ("childhood", "young_adult", "midlife", "recent")
 STRUCTURES = ("multigenerational", "nuclear", "small", "single_uploader", "friends_only")
@@ -120,4 +120,4 @@ def load_config(path: Path) -> GeneratorConfig:
 
 def config_hash(path: Path) -> str:
     """First 12 hex of the config file's sha256, recorded in the report."""
-    return hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+    return sha256_file(path)[:12]

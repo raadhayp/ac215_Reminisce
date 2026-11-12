@@ -1,6 +1,6 @@
 """The baseline hint ladder uses only verified, undisputed facts."""
 
-from hints import build_hint_ladder, date_text, round_robin_order
+from hints import build_hint_ladder, date_text
 
 FACTS = [
     {"field": "place", "value": "Scarborough Beach", "verified": True, "conflict_group": None},
@@ -40,10 +40,7 @@ def test_ladder_prefers_details_that_read_naturally():
     assert build_hint_ladder(facts)[3]["text"] == "The blanket was yellow."
 
 
-def test_date_text_and_round_robin():
+def test_date_text():
     assert date_text("1970-10-10") == "October 10, 1970"
     assert date_text("1970s") == "the 1970s"
     assert date_text("1999") == "1999"
-    order = round_robin_order(["a", "b", "c"], 42, "fam")
-    assert order == round_robin_order(["c", "b", "a"], 42, "fam")
-    assert sorted(order) == ["a", "b", "c"]

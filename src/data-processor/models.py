@@ -28,6 +28,7 @@ from typing import Literal
 
 from reminisce_common.config import get_settings
 from reminisce_common.schemas import ExtractedEvent, FamilyNotes, SceneDescription, Transcript
+from reminisce_common.storage import sha256_file
 
 Scope = Literal["synthetic", "generated", "real"]
 
@@ -85,10 +86,6 @@ def _read_cache(path: Path) -> dict | None:
 def _write_cache(path: Path, payload: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
-
-
-def file_hash(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def json_hash(payload: dict) -> str:
@@ -175,7 +172,7 @@ def transcribe(audio_path: Path, scope: Scope, allow_external: bool = False) -> 
     """Speech to text with word timestamps (fillers kept), via TRANSCRIBE_MODEL or the cache."""
     settings = get_settings()
     model = settings.transcribe_model
-    path = cache_path(scope, "transcribe", file_hash(audio_path), model)
+    path = cache_path(scope, "transcribe", sha256_file(audio_path), model)
     if offline(allow_external):
         raw = _read_cache(path) or _stub_transcribe(audio_path)
         return transcript_from_raw(raw)
@@ -216,7 +213,7 @@ def describe_photo(
     """Scene-only description of a photo (no names, no relationships, no dates)."""
     settings = get_settings()
     model = settings.vlm_model
-    path = cache_path(scope, "describe", file_hash(image_path), model)
+    path = cache_path(scope, "describe", sha256_file(image_path), model)
     if offline(allow_external):
         raw = _read_cache(path) or _stub_scene()
         return SceneDescription.model_validate(raw)

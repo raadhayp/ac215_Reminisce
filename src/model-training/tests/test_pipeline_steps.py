@@ -1,6 +1,7 @@
 """Pipeline steps: evaluate checks the gate; register promotes only when the gate passes."""
 
 import json
+import os
 
 import pytest
 
@@ -48,4 +49,4 @@ def test_secret_is_not_fetched_when_key_or_name_missing(monkeypatch):
     monkeypatch.delenv(pipeline_steps.WANDB_SECRET_ENV, raising=False)
     monkeypatch.delenv("WANDB_API_KEY", raising=False)
     pipeline_steps.load_wandb_key_from_secret()  # no secret name: does nothing, no network
-    assert "WANDB_API_KEY" not in __import__("os").environ
+    assert "WANDB_API_KEY" not in os.environ

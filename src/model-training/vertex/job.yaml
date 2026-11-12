@@ -6,7 +6,7 @@
 # uses a GPU.
 #
 # The W&B key is never in this file or in the job's env: WANDB_API_KEY_SECRET names the Secret
-# Manager secret, and the trainer reads it at startup as the reminisce-train service account.
+# Manager secret, and the trainer reads it at startup as the training service account (TRAIN_SA).
 workerPoolSpecs:
   - machineSpec:
       machineType: e2-standard-4
@@ -31,5 +31,5 @@ workerPoolSpecs:
         - name: WANDB_BASE_URL
           value: ${WANDB_BASE_URL}
         - name: WANDB_PROJECT
-          value: reminisce-recall
-serviceAccount: reminisce-train@${GCP_PROJECT}.iam.gserviceaccount.com
+          value: ${WANDB_PROJECT}
+serviceAccount: ${TRAIN_SA}@${GCP_PROJECT}.iam.gserviceaccount.com

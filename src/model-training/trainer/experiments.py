@@ -24,6 +24,7 @@ from trainer import evaluate, metrics, tracking, train
 from trainer.models import SIMPLICITY
 
 RESULTS = Path(__file__).resolve().parents[1] / "experiments" / "results"
+FIGURES = Path(__file__).resolve().parents[3] / "docs" / "examples" / "figures"
 FAMILY_ORDER = ("constant", "per_memory", "logistic", "lightgbm", "mlp", "hlr")
 TUNABLE = ("hlr", "logistic", "lightgbm", "mlp")
 GRIDS = {
@@ -266,9 +267,6 @@ def final_test(df: pd.DataFrame, dv: str, selection: dict, out_dir: str | None):
     )
     oracle = metrics.evaluate(test["y"].to_numpy(), test["true_p"].to_numpy())
     return {**_strip(r), "reliability": reliability, "oracle_true_p": oracle}, r["model"]
-
-
-FIGURES = Path(__file__).resolve().parents[3] / "docs" / "examples" / "figures"
 
 
 def policy_evaluation(

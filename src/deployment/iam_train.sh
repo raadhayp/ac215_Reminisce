@@ -6,13 +6,14 @@
 #   accessor on wandb-api-key only, and permission to write logs. Nothing else.
 #
 # Needs GCP_PROJECT, GCP_REGION, GCS_BUCKET and WANDB_API_KEY in the environment (the Makefile
-# loads .env). The key is piped to Secret Manager and never printed.
+# loads .env). AR_REPO and TRAIN_SA default to the values in config.env.example. The key is
+# piped to Secret Manager and never printed.
 set -euo pipefail
 
 : "${GCP_PROJECT:?set GCP_PROJECT}" "${GCS_BUCKET:?set GCS_BUCKET}"
 REGION="${GCP_REGION:-us-east1}"
 REPO="${AR_REPO:-reminisce}"
-SA_NAME="reminisce-train"
+SA_NAME="${TRAIN_SA:-reminisce-train}"
 SA="${SA_NAME}@${GCP_PROJECT}.iam.gserviceaccount.com"
 SECRET="wandb-api-key"
 LABELS="app=reminisce"

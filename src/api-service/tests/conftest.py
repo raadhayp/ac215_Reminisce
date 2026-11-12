@@ -21,7 +21,7 @@ def settings():
     return get_settings()
 
 
-def _event(conn, family_id, title, place, date, people, facts, tmp_path):
+def _event(conn, family_id, title, place, date, people, facts):
     """Insert one fully processed event (event, people, photo, facts, chunk)."""
     from pgvector import Vector
 
@@ -101,7 +101,7 @@ def _event(conn, family_id, title, place, date, people, facts, tmp_path):
 
 
 @pytest.fixture
-def seeded(settings, tmp_path):
+def seeded(settings):
     """Two families. Both have a beach memory, so search must keep them apart."""
     from reminisce_common import db
     from reminisce_common.testing import require_database, reset_test_database
@@ -149,7 +149,6 @@ def seeded(settings, tmp_path):
                     ("detail", "built a sandcastle", True, "family_upload", None),
                     ("detail", "SECRET GUESS", False, "llm_inferred", None),
                 ],
-                tmp_path,
             )
             group = "00000000-0000-0000-0000-00000000000" + ("a" if fam == "fam-a" else "b")
             party = _event(
@@ -164,7 +163,6 @@ def seeded(settings, tmp_path):
                     ("date", "1991", True, "family_upload", group),
                     ("place", "Town Hall", True, "family_upload", None),
                 ],
-                tmp_path,
             )
             ids[fam] = {"beach": beach, "party": party}
     return ids

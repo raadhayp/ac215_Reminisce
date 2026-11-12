@@ -2,7 +2,6 @@
 
 import random
 
-from reminisce_common.dates import date_precision
 from steps.chunk import ChunkFact, ChunkInput, build_chunk_text
 
 
@@ -34,14 +33,3 @@ def test_chunk_text_is_deterministic_regardless_of_order():
     assert "(family members disagree)" in first
     assert first.splitlines()[0] == "Title: Wedding"
     assert "Scene (unverified): setting: church steps" in first
-
-
-def test_date_precision():
-    assert [date_precision(d) for d in ["1970-10-10", "1970-10", "1970", "1970s", None, "x"]] == [
-        "day",
-        "month",
-        "year",
-        "decade",
-        "unknown",
-        "unknown",
-    ]

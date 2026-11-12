@@ -4,11 +4,12 @@
 # 1. push the model-training image to Artifact Registry
 # 2. upload the simulated dataset (data/simulated/current) to gs://$GCS_BUCKET/datasets/sim/<version>/
 #    unless it is already there
-# 3. render vertex/job.yaml and create the job as reminisce-train, labelled app=reminisce
+# 3. render vertex/job.yaml and create the job as TRAIN_SA (reminisce-train), labelled app=reminisce
 # The job logs to W&B online with the key from Secret Manager. Does not wait for the job.
 set -euo pipefail
 : "${GCP_PROJECT:?set GCP_PROJECT}" "${GCS_BUCKET:?set GCS_BUCKET}"
 export GCP_PROJECT WANDB_ENTITY="${WANDB_ENTITY:-}" WANDB_BASE_URL="${WANDB_BASE_URL:-}"
+export WANDB_PROJECT="${WANDB_PROJECT:-reminisce-recall}" TRAIN_SA="${TRAIN_SA:-reminisce-train}"
 REGION="${GCP_REGION:-us-east1}"
 SIM_DIR="${SIM_DIR:-data/simulated/current}"
 

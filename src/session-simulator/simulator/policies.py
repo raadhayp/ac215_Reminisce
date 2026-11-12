@@ -3,15 +3,14 @@
 All three run against the same simulated patients and seeds, which is what makes the policy
 comparison fair:
 
-- BaselinePolicy: the M2 fixed-hint baseline. A seeded round-robin over memories (the same
-  order rule as the API's baseline), always starting at hint level 0.
+- BaselinePolicy: the M2 fixed-hint baseline. A seeded round-robin over memories
+  (reminisce_common.policy.round_robin_order, as in the API), always starting at hint level 0.
 - RandomPolicy: a random memory not yet cued this session, starting at hint level 0.
 - AdaptivePolicy: the shared reminisce_common.policy, fed by a recall model's predictions.
   `adaptive` is the pre-registered policy (start hint from p); `adaptive_select`
   (start_levels=False) is selection only, the API default.
 """
 
-import hashlib
 import random
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -36,15 +35,6 @@ class CueState:
     total_cues: int = 0
 
 
-def round_robin_order(memory_ids: list[str], seed: int, family_id: str) -> list[str]:
-    """Seeded fixed order: the same rule as api-service hints.round_robin_order."""
-
-    def key(memory_id: str) -> str:
-        return hashlib.sha256(f"{seed}:{family_id}:{memory_id}".encode()).hexdigest()
-
-    return sorted(memory_ids, key=key)
-
-
 class BaselinePolicy:
     """Fixed seeded round-robin, every cue starts at hint level 0."""
 
@@ -55,7 +45,7 @@ class BaselinePolicy:
 
     def next_cue(self, state: CueState) -> tuple[str, int] | None:
         """Next memory in the fixed order that was not cued in this session yet."""
-        order = round_robin_order(
+        order = shared_policy.round_robin_order(
             [m.memory_id for m in state.memories], self.order_seed, state.family_id
         )
         for step in range(len(order)):
