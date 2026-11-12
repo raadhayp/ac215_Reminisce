@@ -47,3 +47,21 @@ def test_log_step_records_duration_and_failure(tmp_path):
     assert records[-1].levelno == logging.ERROR
     log(logger, "plain", step="s")
     assert (tmp_path / "test-svc.jsonl").exists()
+
+
+def test_cloud_logging_fields_present():
+    record = logging.LogRecord("svc", logging.WARNING, __file__, 1, "careful", None, None)
+    line = json.loads(JsonFormatter("svc").format(record))
+    assert line["severity"] == "WARNING" and line["message"] == "careful" == line["msg"]
+
+
+def test_trace_field(monkeypatch):
+    from reminisce_common.http_logging import trace_field
+
+    monkeypatch.setenv("GCP_PROJECT", "proj")
+    assert trace_field("abc123/456;o=1") == {
+        "logging.googleapis.com/trace": "projects/proj/traces/abc123"
+    }
+    assert trace_field(None) == {}
+    monkeypatch.delenv("GCP_PROJECT")
+    assert trace_field("abc/1") == {}

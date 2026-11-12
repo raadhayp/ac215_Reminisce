@@ -3,6 +3,9 @@
 Every line has the same fields — ts, level, service, run_id, item_id, step, duration_ms,
 model, msg — so a log line can be traced back to a pipeline run and a media item.
 stdout matters for Cloud Run (Milestone 3): Cloud Logging ingests JSON lines automatically.
+Each line also carries the fields Cloud Logging reads natively: `severity` (so the level shows
+up as a level, not as text), `message` (the line's summary in Logs Explorer), and, for HTTP
+requests, `httpRequest` and `logging.googleapis.com/trace` (see `reminisce_common.http_logging`).
 
 Privacy rule: log ids (person, fact, media item), never names, notes or fact values. Logs are
 copied to places (Cloud Logging, CI artifacts) that the memory graph's access rules don't cover.
@@ -37,6 +40,9 @@ class JsonFormatter(logging.Formatter):
             "service": self.service,
             **{field: extra.get(field) for field in FIELDS},
             "msg": record.getMessage(),
+            # Cloud Logging's own field names (same values as level and msg)
+            "severity": record.levelname,
+            "message": record.getMessage(),
         }
         line.update({k: v for k, v in extra.items() if k not in FIELDS})
         if record.exc_info:
