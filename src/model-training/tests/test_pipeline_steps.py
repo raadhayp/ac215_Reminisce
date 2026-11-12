@@ -31,6 +31,7 @@ def test_register_follows_the_gate(tmp_path, trained):
     meta = json.loads((copied / "meta.json").read_text())
     assert meta["registry_alias"] == reg["alias"]
     assert reg["wandb_artifact"] is None  # offline: alias only in the files
+    assert meta["registry_version"] is None
 
 
 def test_failed_gate_registers_candidate_with_reason(tmp_path, trained, monkeypatch):

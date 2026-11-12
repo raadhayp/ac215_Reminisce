@@ -141,7 +141,7 @@ def register(model_dir: str, evaluation: str, models_root: str) -> dict:
         "alias": alias,
         "reasons": report["gate"]["reasons"],
         "registered_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
-        "wandb_artifact": _wandb_alias(meta, alias),
+        **_wandb_alias(meta, alias),
         "evaluation": report,
     }
     with tempfile.TemporaryDirectory() as tmp:
@@ -153,6 +153,7 @@ def register(model_dir: str, evaluation: str, models_root: str) -> dict:
                 {
                     **json.loads(meta_path.read_text()),
                     "registry_alias": alias,
+                    "registry_version": registration["registry_version"],
                     "wandb_artifact": registration["wandb_artifact"],
                 },
                 indent=2,
@@ -165,16 +166,17 @@ def register(model_dir: str, evaluation: str, models_root: str) -> dict:
     return registration
 
 
-def _wandb_alias(meta: dict, alias: str) -> str | None:
-    """Add `alias` to the model artifact the training run logged; returns its name.
+def _wandb_alias(meta: dict, alias: str) -> dict:
+    """Add `alias` to the model artifact the training run logged.
 
-    Returns None when W&B is offline (CI, mock runs): the alias then lives only in
-    registration.json and meta.json.
+    Returns the artifact's full name and its registry version (e.g. "v18"). Both are None
+    when W&B is offline (CI, mock runs): the alias then lives only in registration.json and
+    meta.json.
     """
     from trainer import tracking
 
     if tracking.mode() != "online" or not meta.get("wandb_run_id"):
-        return None
+        return {"wandb_artifact": None, "registry_version": None}
     import wandb
 
     api = wandb.Api()
@@ -184,7 +186,10 @@ def _wandb_alias(meta: dict, alias: str) -> str | None:
     if alias not in artifact.aliases:
         artifact.aliases.append(alias)
         artifact.save()
-    return f"{entity}/{tracking.PROJECT}/{artifact.name}"
+    return {
+        "wandb_artifact": f"{entity}/{tracking.PROJECT}/{artifact.name}",
+        "registry_version": artifact.version,
+    }
 
 
 def _write_json(base: str, name: str, data: dict) -> None:
