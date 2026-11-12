@@ -153,8 +153,8 @@ flowchart LR
 | `postgres` | 5433 (127.0.0.1 only) | infra | PostgreSQL 17 + pgvector; schema from `db/init.sql` |
 | `data-collector` | — | one-shot job | load and validate data, enforce consent, register uploads as `pending`, record the data version |
 | `data-processor` | 8100 (127.0.0.1 only) | service | process all pending uploads on startup, then `POST /process/{id}` for new ones |
-| `api-service` | 8000 | service | REST API for the app; OpenAPI docs at http://localhost:8000/docs |
-| `frontend` | 3000 | service | React app served by nginx; `/api/*` is proxied to api-service |
+| `api-service` | 8000 (127.0.0.1 only) | service | REST API for the app; OpenAPI docs at http://localhost:8000/docs |
+| `frontend` | 3000 (127.0.0.1 only) | service | React app served by nginx; `/api/*` is proxied to api-service |
 | `synthetic-generator` | — | CLI (compose profile `generate`, not in `make run`) | generate, validate and label synthetic datasets; usually run on the host with `make synth` |
 
 Compose health checks enforce the startup order: postgres healthy → collector exits 0 → processor healthy (after its batch) → api healthy → frontend.
@@ -316,7 +316,7 @@ All model IDs come from environment variables and are recorded on every pipeline
 
 ### Security
 
-- Postgres (5433) and the data-processor (8100) are published on `127.0.0.1` only; just the app (3000) and the API (8000) are reachable from other machines.
+- Every host port (app 3000, API 8000, Postgres 5433, processor 8100) is published on `127.0.0.1` only. The app has no login yet, and the API would otherwise let anyone on the same network read every family's memories. To demo from another device, use an SSH tunnel rather than opening the ports.
 - Uploads must be JPG, PNG or WebP photos (≤ 15 MB) or MP3, M4A, WAV, WebM or OGG voice notes (≤ 25 MB), checked by extension and content type. Files are stored as `<family>/<sha256>.<ext>`, never under the uploaded file name.
 - Containers run as non-root: the Python services as uid 1000, nginx from the unprivileged image, and Postgres as its own `postgres` user.
 

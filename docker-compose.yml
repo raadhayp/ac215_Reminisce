@@ -96,7 +96,7 @@ services:
       - ./data/uploads:/data/uploads
       - ./logs:/logs
     ports:
-      - "${API_PORT:-8000}:${API_PORT:-8000}"
+      - "127.0.0.1:${API_PORT:-8000}:${API_PORT:-8000}"  # no login yet: localhost only
     depends_on:
       data-processor:
         condition: service_healthy
@@ -113,7 +113,7 @@ services:
     build:
       context: ./src/frontend
     ports:
-      - "${FRONTEND_PORT:-3000}:8080"
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:8080"  # no login yet: localhost only
     depends_on:
       api-service:
         condition: service_healthy
