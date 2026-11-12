@@ -30,7 +30,7 @@ only.
 | `recall_prediction_latency` | log-based distribution of `latency_ms` on prediction lines | The model must answer well inside the API's timeout, or the API falls back |
 | `recall_predicted_p` | log-based distribution of `p` (10 buckets of 0.1), by model version | The start of drift monitoring: a shift in predicted p means the inputs or the population changed |
 | `adaptive_fallback` | log-based counter of `step = "adaptive_fallback"` in api-service | How often an adaptive session silently became a baseline session |
-| Alert: api-service 5xx | more than 5 server errors in 5 minutes | The only alert, so it is never noise |
+| Alert: api-service 5xx | more than 5 server errors in 5 minutes | One alert only, to keep noise low |
 
 The alert sends an e-mail to the team's gcloud account (`make gcp-monitoring` creates the
 channel; set `ALERT_EMAIL` to use another address). Incidents also appear in the Cloud Console

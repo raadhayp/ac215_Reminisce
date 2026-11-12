@@ -26,7 +26,7 @@ linked; nothing here is computed by hand.
 
 All runs are in W&B, project
 [`raadhaypatel-work/reminisce-recall`](https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall)
-(73 experiment runs: E1–E5, 41 sweep runs, the final test run). Full tables:
+(73 experiment runs in E1–E5, 41 of them the E3 sweeps, plus the final test run). Full tables:
 [`examples/experiments.md`](examples/experiments.md).
 
 **E1, which model family** (validation, default settings):
@@ -72,7 +72,9 @@ hidden probability scores AUC 0.725 on the same cues, so that is the most any mo
 ## 3. Evaluation
 
 **Scoring one session** ([`evaluation_plan.md`](evaluation_plan.md#scoring-one-session-a-report-card)).
-Example: simulated `fam-okafor`, baseline policy, session 11:
+Example: simulated `fam-okafor`, baseline policy, seed 1, session index 10 (the 11th session),
+from `data/simulated/current` (`sim-61252b2a-da44f9`), scored with
+`trainer.evaluate.session_report`:
 
 | Cue | Hint level reached | Outcome | Resonance | Latency |
 |---|---|---|---|---|
@@ -102,14 +104,30 @@ seeds = 140 units, 30 sessions each; paired difference vs. the fixed-hint baseli
 - **The pre-registered policy lost** (−0.291). We traced it to a conflict between the
   hint-start rule and the credit-based score: starting a cue at a hint caps the credit it can
   earn, and the model rarely predicts p ≥ 0.7, so almost every cue started with a hint.
-- **Selection only wins** (+0.012 [+0.008, +0.015]) and is **now the default**
+- **Selection only wins overall** (+0.012 [+0.008, +0.015]) and is **now the default**
   (`ADAPTIVE_START_LEVELS=zero`, locally and on Cloud Run). This switch is a **post-hoc
   decision**, made after seeing the comparison, so the gain still needs confirming on fresh data.
 - The hint-start variant stays available (`ADAPTIVE_START_LEVELS=spec`): it cuts failed attempts
   per cue from 0.82 to 0.14, which the composite does not reward.
-- Both conclusions hold under all three weightings (sensitivity table in
-  [`examples/experiments.md`](examples/experiments.md)), and for every forgetting rule and
-  profile.
+- The pre-registered policy loses under all three weightings and in every forgetting rule and
+  every profile.
+- Selection only wins overall and under all three weightings (sensitivity table in
+  [`examples/experiments.md`](examples/experiments.md)), but not in every group. Per group
+  (composite difference vs. baseline, 95% CI, from
+  [`policy.json`](../src/model-training/experiments/results/policy.json)):
+
+  | Group | Δ composite |
+  |---|---|
+  | exponential forgetting | +0.011 [+0.006, +0.016] |
+  | power-law forgetting | +0.005 [−0.001, +0.011] (CI includes 0) |
+  | retrograde-gradient forgetting | +0.019 [+0.013, +0.026] |
+  | healthy-baseline profile | −0.001 [−0.006, +0.003] (CI includes 0) |
+  | mild-decline profile | +0.018 [+0.012, +0.023] |
+  | moderate-decline profile | +0.020 [+0.014, +0.026] |
+
+  So the gain comes from the decline profiles and the exponential and retrograde-gradient rules.
+  For power-law families and healthy-baseline people we cannot tell selection only from the
+  baseline.
 
 ![Session score over sessions, per profile](examples/figures/trajectory.png)
 

@@ -48,8 +48,8 @@ The data-collector computes one ID per run and writes it to `pipeline_runs.data_
 syn-<seed families hash>+gen-<generated families hash | none>+real-<real.dvc md5 | none>
 ```
 
-Example: `syn-00d53aea+gen-da0b3dfd+real-4a1d0b46` (the seed set, generated dataset v2, the
-team pilot). "syn" is the seed set: `SYNTHETIC_SETS=seed`, families `fam-*`.
+Example at tag `data-v2.1`: `syn-00d53aea+gen-da0b3dfd+real-4a1d0b46` (the seed set, generated
+dataset v2, the team pilot). From `data-v3` on, the real part is `real-da94557b`. "syn" is the seed set: `SYNTHETIC_SETS=seed`, families `fam-*`.
 
 - **syn** is the first 8 hex of sha256 over sorted `path:sha256` lines for exactly what the
   collector loads: every seed `family.json` and the photos and voice notes it references.
@@ -89,6 +89,8 @@ The processor keeps recorded model responses apart by source: seed data in
 `data/cache/synthetic/` (git), generated data in `data/cache/generated/` (DVC), real data and
 app uploads in `data/cache/real/` (DVC). So nothing generated or real can end up in the git
 cache. `data/ground_truth` is mounted only into the generator, and only its `generated/` part.
+The session simulator reads it outside compose: on the host (`make simulate`) or in the
+model-training image when the trainer's `simulate` and `policy` steps call it.
 
 ## Reproducing a version
 
@@ -104,12 +106,14 @@ byte for byte. For a real-model dataset it rebuilds the text from the cached LLM
 (in `data/cache/generated/`); its photos and voices come from the bucket.
 
 Tags: `data-vN` on the commit where the data changed, and `data-vN.M` when only a dataset's
-reports or logs changed. A tag marks a dataset, not a code release. Two tags exist:
-`data-v2` and `data-v2.1` hold the same 30 families; v2.1 only corrects the model names in
+reports or logs changed. A tag marks a dataset, not a code release. Three tags exist.
+`data-v2` and `data-v2.1` hold the same 30 generated families and the team pilot; v2.1 only corrects the model names in
 v2's report (`report.md`, `report.json`, `media_log.json`). Since the ID hashes only what the
 collector loads, both give `gen-da0b3dfd`; use `data-v2.1` for the correct report. (Before
 this rule the ID hashed every file in the folder, so the two tags gave `gen-0a587e69` and
-`gen-ee8517dc`, and the seed set was `syn-10d00691`.)
+`gen-ee8517dc`, and the seed set was `syn-10d00691`.) `data-v3` adds the 10-person pilot batch
+to `data/raw/real` (`real.dvc`: 133 files, `real-da94557b`); the batch's recorded model responses
+were added to `data/cache/real` in a later commit (`ba16bb6`).
 
 ## Adding data
 

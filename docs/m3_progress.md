@@ -2,7 +2,7 @@
 
 ## Final summary (read this first)
 
-**Status: both jobs done.** Branch `milestone3` is pushed and CI is green; `make test` (9 services, 252
+**Status: both jobs done.** Branch `milestone3` is pushed and CI is green; `make test` (9 services, 255
 tests) and `make lint` pass locally.
 
 **Job 1, pilot data:**
@@ -17,7 +17,7 @@ tests) and `make lint` pass locally.
     description numbers.
 
 **Job 2, Milestone 3:**
-- **Experiments:** 73 W&B runs (E1–E5 plus 41 sweep runs) in
+- **Experiments:** 73 W&B runs (E1–E5, including the 41 E3 sweep runs) plus the final test run, in
   https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall
 - **Selected model:** logistic regression. Test AUC 0.633, ECE 0.041.
 - **Pipeline:** the Vertex pipeline promoted `recall-logistic:v18` to `production`; Cloud Run serves it, and `GET /model` reports alias `production`, version `v18`.
@@ -34,9 +34,11 @@ tests) and `make lint` pass locally.
 - `make demo-warm` was run: frontend, api-service and recall-service keep one instance each,
   which costs about $1.40/day idle. `make demo-cold` reverts it, and `make deploy` no longer
   resets it.
-- The api-service 5xx alert now e-mails raadhaypatelwork@gmail.com (`make gcp-monitoring`).
+- The api-service 5xx alert now e-mails the team's gcloud account e-mail (`make gcp-monitoring`).
 - Redeployed images `fa7e6af`. `make smoke-cloud` passes: `/model` reports `production` v18,
   and the adaptive next-cue answers `policy: adaptive` with `start_levels: zero`, start hint 0.
+- The recall-service image is now 704 MB (was 1.63 GB): it copies the trainer's model code
+  instead of installing the trainer. 200 of 200 test predictions and `/model` are identical.
 
 **Spend this session (estimates):**
 - OpenAI: about $1.56. That is the pilot ($1.37) plus an accidental $0.19 described below.
@@ -48,13 +50,15 @@ tests) and `make lint` pass locally.
 1. **Adaptive policy (post-hoc default switch).** The pre-registered policy (start hint from p)
    *lost* to the baseline on the session score (−0.291 [−0.300, −0.282]). We traced it to a
    conflict between the hint-start rule and the credit-based score. Selection only (the model
-   picks the memory, every cue starts at the open prompt) wins, +0.012 [+0.008, +0.015], and is
+   picks the memory, every cue starts at the open prompt) wins overall, +0.012 [+0.008, +0.015]
+   (not for power-law families or healthy-baseline people, where the CI includes 0), and is
    **now the default** in code, `.env.example`, compose and Cloud Run
    (`ADAPTIVE_START_LEVELS=zero`). This was decided after seeing the results and is marked as
    post-hoc in the evaluation plan, the results page, the README and the decisions log.
    `ADAPTIVE_START_LEVELS=spec` keeps the hint-start variant, which cuts failed attempts per
    cue from 0.82 to 0.14.
-2. **HLR rejected.** Half-life regression failed the calibration gate (ECE about 0.12), so
+2. **HLR rejected.** Half-life regression failed the calibration gate (validation ECE 0.099
+   for its best tuned run, 0.120 untuned; the gate is 0.05), so
    logistic regression won on the simplicity tie-break against LightGBM and the MLP.
 3. **No pilot data in the cloud.** Only synthetic data is deployed. The pilot stays in the
    private bucket.
@@ -76,12 +80,11 @@ tests) and `make lint` pass locally.
 4. After grading, run `make demo-cold`, which scales the services back to zero, and
    `make cloud-pause`, which stops Cloud SQL.
 5. Expect a Google e-mail asking you to confirm the alert notification channel
-   (raadhaypatelwork@gmail.com).
+   (the team's gcloud account e-mail).
 
 **Not verified:**
 - The Session tab UI was not clicked through in a browser. Its API calls were tested through
   the frontend proxy.
-- The image-size cost of recall-service (1.66 GB, so slower cold starts) is not optimised.
 
 
 Running log so the team can catch up at any time. Newest entries at the bottom of each section.
@@ -113,7 +116,7 @@ Notes:
 | Resource | Rate | Expected for this milestone |
 |---|---|---|
 | Cloud SQL db-f1-micro, Enterprise, 10 GB HDD, no backups | about $0.011/h + $0.09/GB-month | about $0.30/day while running; `make cloud-pause` stops it |
-| Cloud Run (5 services, 3 jobs), scale to zero, max 2 instances | per request-second; free tier covers grading traffic | under $1 |
+| Cloud Run (4 services, 3 jobs), scale to zero, max 2 instances | per request-second; free tier covers grading traffic | under $1 |
 | Artifact Registry | $0.10/GB-month, about 5 GB of images | about $0.50/month |
 | Vertex AI custom job + pipeline, CPU only (e2/n1-standard-4) | about $0.20/h per machine + $0.03 per pipeline run | under $2 |
 | Cloud Logging / Monitoring | free tier (50 GB logs) | $0 |
@@ -144,7 +147,7 @@ Notes:
   family (rows marked `stop_reason = 'simulated'`; re-running replaces only those).
 - Feature parity (`make feature-parity`): 24 seed memories, 0 unexpected mismatches; one
   documented case (fam-marsh h08: the processor adds a person named only in the notes text).
-- Finding from the dry run: under the session score, the spec's start-hint rule makes the
+- Finding from the dry run: under the session score, the pre-registered start-hint rule makes the
   adaptive policy lose on recall credit (credit is capped at the start level), while it cuts
   failed attempts from 0.81 to 0.15 per cue. An ablation (`adaptive_select`, same memory choice,
   always hint 0) is reported next to it.
@@ -155,9 +158,10 @@ Notes:
   curve forces p -> 1 right after a review, while simulated people plateau below 1). Val AUC
   0.664 vs per-memory 0.621. Test (once): AUC 0.633, log-loss 0.667, ECE 0.041 (simulator
   ceiling AUC 0.725). Connectivity: small gain (logistic val log-loss 0.6269 -> 0.6252).
-- Policy (140 family-seed units, held-out families): spec adaptive vs baseline composite
-  -0.29 [CI -0.31, -0.28] (credit capped by the start hint; failed attempts 0.82 -> 0.14);
-  selection-only ablation +0.012 [0.008, 0.015], holds under all three weightings.
+- Policy (140 family-seed units, held-out families): pre-registered adaptive vs baseline composite
+  -0.291 [-0.300, -0.282] (credit capped by the start hint; failed attempts 0.82 -> 0.14);
+  selection-only ablation +0.012 [0.008, 0.015], holds under all three weightings, but its
+  per-group CI includes 0 for power-law families and healthy-baseline people.
 - Selected model saved locally at `models/recall/selected/` (gitignored; meta.json has the
   W&B run). Its W&B artifact `recall-logistic` has alias `candidate`.
 
@@ -165,13 +169,13 @@ Notes:
 
 | Step | Status | Notes |
 |---|---|---|
-| recall-service (`src/model-deploy/`) | done | `/health`, `/model`, `/predict`; loads `MODEL_URI` (local or gs://) or the W&B `production` alias; 12 tests |
+| recall-service (`src/model-deploy/`) | done | `/health`, `/model`, `/predict`; loads `MODEL_URI` (local or gs://) or the W&B `production` alias; 12 tests (14 now) |
 | api-service adaptive endpoints | done | `/adaptive/next-cue`, `/recall-predictions`, `kind: "adaptive"`, baseline fallback; 29 tests (8 new) |
 | Cloud-Logging-native logs + request middleware | done | `severity`, `message`, `httpRequest`, trace id; `reminisce_common/http_logging.py` |
 | `PUBLIC_DEMO` | done | uploads and duplicate decisions 403; sessions allowed; tested |
 | Session tab toggle | done | baseline/adaptive choice, predicted p, start hint, model version |
 | docs/api.md, Makefile, CI, compose | done | recall-service in `SERVICES`, CI matrix, compose (`./models` mounted read-only) |
-| Local end-to-end check | done | mock mode, full stack: recall-predictions for fam-russo (8 memories), adaptive session start → next-cue (policy adaptive, p 0.60, start hint 1) → attempt 201 → next memory → end 200; recall-service stopped → `baseline_fallback` + warning log, `/recall-predictions` 503; via the frontend proxy on :3000 too |
+| Local end-to-end check | done | mock mode, full stack: recall-predictions for fam-russo (8 memories), adaptive session start → next-cue (policy adaptive, p 0.60, start hint 1 under the then-default `spec`; now 0) → attempt 201 → next memory → end 200; recall-service stopped → `baseline_fallback` + warning log, `/recall-predictions` 503; via the frontend proxy on :3000 too |
 
 ### Vertex (fork C)
 - Cost estimate before creating resources: Artifact Registry ~1 GB image ($0.10/GB-month);

@@ -16,8 +16,8 @@ make synth CONFIG=configs/synthetic/v2.yaml
 ```
 
 The generator runs five steps. Each reads files and writes files, so each can run on its own
-(`generator plan|write|media|truth|validate`) and become one component of the Milestone 3
-Vertex AI pipeline.
+(`generator plan|write|media|truth|validate`), so each could become a pipeline component
+later.
 
 | Step | Reads | Writes | Model calls |
 |---|---|---|---|
@@ -136,9 +136,10 @@ The full report of the v2 real-model run is in [`docs/examples/synthetic_report_
 format as the seed families' files. Each memory gets a `baseline_strength` from its emotional
 weight (+0.06 per point above 3), its age (older memories are stronger under
 `retrograde_gradient`, slightly weaker otherwise), the profile's severity, and seeded noise.
-Milestone 3's simulated patients will read these files. No pipeline or app container mounts
-them: the only container that sees ground truth is the generator, and only the generated part
-it writes.
+The session simulator reads these files to produce simulated sessions. No ingestion or app
+container mounts them: the generator writes them, and only the session simulator reads them,
+on the host or when the trainer's `simulate` and `policy` steps call it (the model-training
+image, also in the Vertex pipeline's simulate step).
 
 ## Cost guard
 
@@ -170,12 +171,12 @@ code changes. The planner, the stratified allocation and every check work the sa
 families the rate checks are active, so they get more reliable as the dataset grows. Each family
 is written and checked independently, so a later version could write families in parallel.
 
-## How Milestone 3 will use it
+## How Milestone 3 uses it
 
-The M3 Vertex AI pipeline will run `generator` as its first component (the same Docker image,
-`docker compose --profile generate`), with GCS paths for `--out`, `--truth-out` and
-`--cache-dir`. Then the collector and processor ingest the dataset, and the simulator reads the
-ground truth to produce recall attempts for training the recall model.
+The recall-model pipeline (`src/ml-workflow`) starts from a generated dataset's `family.json`
+files and ground truth: its first step runs the session simulator on them. The generator is
+not a pipeline step yet; `make pipeline-local` runs it in mock mode only when the v2 set is not
+on disk.
 
 ## Q&A notes (two sentences each)
 
@@ -210,7 +211,7 @@ bucket access. Everything generated or real goes to GCS through DVC, and git kee
 **How does real collection scale to 10+ people?**
 The intake CLI turns a 30-minute session into a few commands, with consent, validation and DVC
 publishing built in, and the Ed post and participant guide make recruiting repeatable. In
-Milestone 3 participants will upload through the deployed app themselves.
+Milestone 4 participants will upload through the deployed app themselves.
 
 **How is privacy protected during intake?**
 Nothing is saved without a typed "yes" per item, and external models are a separate opt-in.

@@ -157,8 +157,8 @@ pairs):
   "1970s" vs "1972" pair). "Same year" would lose the year-conflict case.
 - **That gain is partly by construction.** Every generated near-miss is exactly 2 years apart
   (the planner tries 2 years first), so a 1-year rule blocks them by design. Real near-misses
-  one year apart, like consecutive summers, would still link. The next dataset (v3) varies the
-  gap from 0 to 3 years.
+  one year apart, like consecutive summers, would still link. The next generated dataset varies
+  the gap from 0 to 3 years.
 
 The analysis ran the processor's steps in mock mode (extraction from the notes, a stub scene
 line), so real-model chunk text will differ somewhat.
@@ -219,11 +219,17 @@ be undone.
 | No OpenAI key | Mock mode (the default) replays recorded outputs or deterministic stubs |
 | Invalid synthetic/real data | The collector exits 1 with every problem listed; compose never starts the processor |
 
-## Ready for Milestones 3–5
+## Milestone 3 additions
 
-- `steps/` are pure functions → Vertex AI Pipeline components.
-- JSON logs on stdout → Cloud Logging. All configuration from env vars → Cloud Run / Kubernetes.
-- `storage.py` has a GCS backend (Cloud Run has no persistent disk).
+- `recall-service` (`src/model-deploy`, port 8200) serves the recall model. api-service calls it
+  for `/adaptive/next-cue` and `/recall-predictions`, and falls back to the baseline if it is
+  down ([`api.md`](api.md)).
+- The session simulator and `model-training` train the model offline from hidden ground truth;
+  the Vertex AI pipeline runs the same steps ([`m3_results.md`](m3_results.md)).
+- The same containers run on Cloud Run with Cloud SQL ([`deployment.md`](deployment.md)). JSON
+  logs feed Cloud Logging ([`monitoring.md`](monitoring.md)). All configuration comes from env
+  vars, and `storage.py` has a GCS backend.
 - Services are stateless; health endpoints exist for probes; the processor's advisory lock
-  keeps linking correct with several replicas.
-- `recall_attempts` already collects outcome, hint level and resonance for the recall model.
+  keeps linking correct with several replicas (ready for Kubernetes in Milestone 5).
+- `recall_attempts` collects outcome, hint level and resonance. The simulator writes the same
+  shape, and the pilot follow-up session will write the first real rows.

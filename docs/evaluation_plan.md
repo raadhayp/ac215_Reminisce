@@ -11,8 +11,8 @@ reach their own memories in a session, not anyone's health.
 | System | How it picks a memory | How it hints |
 |---|---|---|
 | **Fixed-hint static-RAG baseline** (built in M2: `GET /families/{id}/baseline/next-cue`) | seeded round-robin, no adaptivity | the same 4-level ladder for every memory, from verified facts only |
-| **LLM-from-history baseline** (M3) | an LLM reads the session history and chooses | LLM-written hints from verified facts |
-| **Adaptive Reminiscence** (M3) | the recall model's predicted unaided-recall probability | hint level chosen from predicted recall |
+| **LLM-from-history baseline** (planned; not built in M3) | an LLM reads the session history and chooses | LLM-written hints from verified facts |
+| **Adaptive Reminiscence** (M3) | the recall model's predicted unaided-recall probability | starts at the open prompt (hint 0) by default; the pre-registered rule (start level from p) is `ADAPTIVE_START_LEVELS=spec` |
 
 ## Metrics
 
@@ -27,7 +27,7 @@ reach their own memories in a session, not anyone's health.
 ### Coverage constraint
 A system could raise its unaided recall rate by only cueing memories that are easy to
 recall. To rule that out, every memory must be cued at least once every 5 sessions, and all
-systems are compared on the same memory set. A run that breaks this does not count.
+systems are compared on the same memory set. A session that breaks it scores 0 on the composite.
 
 ### Memory level
 - Per-memory trajectories across sessions: outcome and hint level over time, by life period
@@ -52,7 +52,7 @@ systems are compared on the same memory set. A run that breaks this does not cou
 | Metric | Target |
 |---|---|
 | Unaided recall rate, adaptive vs fixed-hint baseline | **≥ 10 percentage points higher** |
-| Unaided recall rate, adaptive vs LLM-from-history baseline | **≥ 5 percentage points higher** |
+| Unaided recall rate, adaptive vs LLM-from-history baseline | **≥ 5 percentage points higher** (not measured: baseline not built) |
 | Mean hints per memory, adaptive vs fixed-hint baseline | **≥ 20 % fewer** |
 | Recall model AUC on held-out sessions | **≥ 0.75** |
 | Recall model log-loss | **lower than both simple predictors** |
@@ -62,8 +62,25 @@ systems are compared on the same memory set. A run that breaks this does not cou
 These targets are the smallest gaps we would consider meaningful, and we will revisit them
 after the first M3 results.
 
-The AUC and log-loss targets become the **Milestone 5 deploy gate**: an automatically
-retrained model is only promoted if it meets them.
+**Milestone 3 against these targets** (selection-only default vs. the fixed-hint baseline, 140
+held-out (family, seed) units; [`examples/experiments.md`](examples/experiments.md)):
+
+| Target | Milestone 3 | Met? |
+|---|---|---|
+| Unaided rate ≥ 10 points higher | 0.587 vs 0.578, +0.9 points | no |
+| ≥ 20 % fewer hints | hint cost 0.954 vs 0.991, −0.037 [−0.051, −0.025], about 4 % fewer | no |
+| Recall model AUC ≥ 0.75 | test AUC 0.633. The simulator's own hidden probability reaches only 0.725 on the same cues, so this target is above what this simulator allows | no |
+| Log-loss below both simple predictors | validation log-loss 0.6247, vs per-memory rate 0.6536 and constant 0.6621 | yes (validation) |
+| Unaided rate ≥ 5 points above the LLM baseline | the LLM baseline was not built | not measured |
+| Targets hold on 2 of 3 forgetting rules | the main targets were not met overall | no |
+| Coverage kept in every compared run | kept in every adaptive and baseline unit; the random policy broke it in some sessions (coverage kept 0.988), which score 0 | adaptive and baseline: yes |
+
+The pre-registered adaptive policy (start hint from p) moved away from both session targets:
+unaided rate 0.002 and hint cost 2.15 ([below](#result-the-pre-registered-policy-lost-and-what-we-changed)).
+
+The deploy gate built in Milestone 3 (`trainer register`, and later Milestone 5's retraining
+job) is the selection rule's: beat the per-memory rate on validation AUC and have validation
+ECE ≤ 0.05. The targets above are what we report against, not the gate.
 
 ## Dataset sizes
 
@@ -71,9 +88,10 @@ retrained model is only promoted if it meets them.
 |---|---|---|
 | Seed families (hand-built) | 3 families, 14 family-supplied people, 24 memories (25 uploads, 12 voice notes) | done (M2) |
 | Generated synthetic dataset v2 | 30 families, 112 people, 251 memories, 260 photos, 84 voice notes, labeled hard cases (`docs/synthetic_data.md`) | done (M3) |
-| Real memories from the team (pilot) | 2 families (team-raadhay, team-zani), 11 memories, 11 photos, 20 people, with consent, collected with `docs/real_data_protocol.md` | done (M2); more friends in M3 |
-| Simulated patients | ≈ 12 simulated patients × 20 sessions (≈ 240 sessions, ≈ 1,200–2,400 recall attempts (5–10 memories per session)) | M3 |
-| Recall-model method check | Duolingo half-life regression dataset (public) | M3 |
+| Real memories from the team (pilot) | 2 families (team-raadhay, team-zani), 11 memories, 11 photos, 20 people, with consent, collected with `docs/real_data_protocol.md` | done (M2) |
+| Real pilot batch (`data-v3`) | 10 participants, 50 memories, 50 photos, 50 voice clips (67 min), consented, ingested with real models | done (M3) |
+| Simulated sessions | 33 simulated people (3 seed + 30 generated) × 2 policies × 3 seeds × 30 sessions = 5,940 sessions, 40,626 cues (`sim-61252b2a-da44f9`) | done (M3) |
+| Recall-model method check | Duolingo half-life regression dataset (public) | not done in M3 |
 
 ## Milestone 3: the scoring framework
 
@@ -114,10 +132,11 @@ in `examples/experiments.md`).
 
 ### Result: the pre-registered policy lost, and what we changed
 
-The adaptive policy we wrote down before running anything (pick the memory with the model,
-then **start the hint ladder from p**: ≥ 0.7 → 0, 0.5–0.7 → 1, 0.3–0.5 → 2, < 0.3 → 3) **lost to
-the fixed-hint baseline**: composite −0.291 [−0.300, −0.282], on the same 140 simulated
-(family, seed) units and under all three weightings.
+The adaptive policy we wrote down before running anything picks the memory with the model,
+then **starts the hint ladder from p** (≥ 0.7 → 0, 0.5–0.7 → 1, 0.3–0.5 → 2, < 0.3 → 3). It
+**lost to the fixed-hint baseline**: composite −0.291 [−0.300, −0.282] on the same 140 simulated
+(family, seed) units. It loses under all three weightings, for every forgetting rule and for
+every profile.
 
 We traced it to a conflict between the hint-start rule and the credit-based score. Recall
 credit is capped by the level a cue starts at: a cue that starts at hint 2 can earn at most
@@ -125,7 +144,11 @@ credit is capped by the level a cue starts at: a cue that starts at hint 2 can e
 almost every cue started with a hint, and the unaided rate fell to 0.2%.
 
 **Selection only** (the model picks the memory; every cue starts at the open prompt) **wins**:
-+0.012 [+0.008, +0.015] on the composite, also under all three weightings. It is now the default
++0.012 [+0.008, +0.015] on the composite, also under all three weightings. It does not win in
+every group: for power-law families (+0.005 [−0.001, +0.011]) and healthy-baseline people
+(−0.001 [−0.006, +0.003]) the CI includes 0; the gain comes from the decline profiles and the
+exponential and retrograde-gradient rules (per-group numbers in
+[`m3_results.md`](m3_results.md), from `policy.json`). It is now the default
 (`ADAPTIVE_START_LEVELS=zero`) locally and on Cloud Run. **This switch is a post-hoc decision**:
 it was made after seeing the comparison, so the +0.012 is not a pre-registered result and needs
 confirming on fresh simulated people or real sessions.
@@ -142,9 +165,9 @@ matter more for people who find a run of failures discouraging.
   matching one.
 - (family, seed) units from the same family are not independent, so the CIs are somewhat
   narrower than a family-level bootstrap would give.
-- Real pilot sessions are a sanity check, not evidence: one baseline session per person so
-  far, and the follow-up session (`collection/followup_session.md`) is what first produces
-  real recall attempts.
+- Real pilot sessions are a sanity check, not evidence: the pilot so far is one recording
+  session per person with no recall attempts, and the follow-up session
+  (`collection/followup_session.md`) is what first produces real recall attempts.
 
 ## Ingestion-quality checks (M2, already measurable)
 

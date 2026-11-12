@@ -1,8 +1,8 @@
 # Real-data collection protocol
 
 Real data comes from the team, friends and classmates: healthy adults, the baseline of the
-cognitive spectrum. No patients and no health information are collected. The target for
-Milestone 3 is 10 participants (we have 2).
+cognitive spectrum. No patients and no health information are collected. We have 2 team
+participants (`data-v2.1`) and a 10-person pilot batch (`data-v3`, below).
 
 Participant materials, all in [`docs/collection/`](collection/):
 
@@ -134,7 +134,8 @@ Graders run on synthetic data and need no access to the bucket. The manifest for
 
 Without `allow_external_models: true` (the default is false) a family is processed offline:
 events are built from the notes, with no API calls, even when the system runs with
-`MOCK_MODELS=false`. In the pilot, only Zani's photos were approved for OpenAI processing.
+`MOCK_MODELS=false`. In the team pilot only Zani's photos were approved for OpenAI processing; all 10 pilot-batch
+participants approved it.
 
 ## Withdrawal
 
@@ -143,8 +144,9 @@ To remove someone's data: delete their folder under `data/raw/real/`, run
 them. Old objects can also be removed from the bucket with `dvc gc --cloud`. Confirm to the
 person by message when it is done.
 
-## Next step: remote collection (Milestone 3)
+## Next step: remote collection (Milestone 4)
 
-Once the app runs on Cloud Run, participants will be able to upload their own photos through
-the app, with the same consent questions and the same metadata stripping on the server. Until
-then, every item goes through a team member and this tool.
+The app now runs on Cloud Run, but with uploads switched off (`PUBLIC_DEMO=true`). In
+Milestone 4 participants will upload their own photos through it, with the same consent
+questions and the same metadata stripping on the server. Until then, every item goes through a
+team member and this tool.

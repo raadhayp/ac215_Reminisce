@@ -1,6 +1,6 @@
 # Reminisce
 
-Reminisce is a memory companion for brain health. Family members upload photos and voice notes about shared memories, and Reminisce turns them into a family-verified memory graph: who was there, where, when, and what happened. What relatives said is kept strictly apart from what models guess. Later milestones add an adaptive recall session driven by a learned forgetting model.
+Reminisce is a memory companion for brain health. Family members upload photos and voice notes about shared memories, and Reminisce turns them into a family-verified memory graph: who was there, where, when, and what happened. What relatives said is kept strictly apart from what models guess. Milestone 3 adds an adaptive recall session: a learned recall model picks which memory to cue next.
 
 Healthy people are our baseline and first real data. Early cognitive decline, including young-onset Alzheimer's, is the motivation. Reminisce is not a medical device and makes no diagnosis.
 
@@ -19,12 +19,13 @@ feedback fixes) is listed further down under [Changes since Milestone 2](#change
   (`reminisce_common/features.py`), split by family. Selected: **logistic regression**, by a rule
   written down before the experiments ran ([`docs/model_selection.md`](docs/model_selection.md)).
 - **NEW: experiments in Weights & Biases.** E1–E5 (model family, features, tuning sweeps, wrong
-  forgetting assumptions, data size): 73 runs in
-  [`raadhaypatel-work/reminisce-recall`](https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall).
+  forgetting assumptions, data size): 73 runs (41 of them the E3 sweeps), plus the final test
+  run, in [`raadhaypatel-work/reminisce-recall`](https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall).
   Results: [`docs/examples/experiments.md`](docs/examples/experiments.md).
 - **NEW: a session simulator** (`src/session-simulator`): simulated people built from the hidden
   ground truth (three forgetting rules, decline, day-to-day noise, a spacing effect, hint
-  benefits). It and the evaluator are the only code that reads ground truth.
+  benefits). It is the only code that reads ground truth; the trainer's `simulate` and `policy`
+  steps call it.
 - **NEW: an evaluation framework** that scores one session (a report card) and scores overall
   (model quality; adaptive vs. fixed-hint vs. random policy on the same simulated people, with
   bootstrap CIs and a weighting sensitivity check). [`docs/evaluation_plan.md`](docs/evaluation_plan.md).
@@ -36,8 +37,9 @@ feedback fixes) is listed further down under [Changes since Milestone 2](#change
   predicted p scored −0.291 [−0.300, −0.282] against the fixed-hint baseline. We traced it to a
   conflict between the hint-start rule and the credit-based score (a cue that starts at a hint
   cannot earn full credit). Selection only (the model picks the memory, every cue starts at the
-  open prompt) wins, +0.012 [+0.008, +0.015], and is now the default (`ADAPTIVE_START_LEVELS=zero`).
-  This switch is a post-hoc decision. The hint-start variant stays available
+  open prompt) wins overall, +0.012 [+0.008, +0.015], and is now the default
+  (`ADAPTIVE_START_LEVELS=zero`). Its gain is not in every group: for power-law families and
+  healthy-baseline people the CI includes 0. This switch is a post-hoc decision. The hint-start variant stays available
   (`ADAPTIVE_START_LEVELS=spec`) because it cuts failed attempts per cue from 0.82 to 0.14.
 - **NEW: Vertex AI.** A custom training job (`make train-vertex`) and a pipeline
   `simulate → featurize → train → evaluate → register` (`src/ml-workflow`, `make pipeline-run`),
@@ -59,13 +61,13 @@ feedback fixes) is listed further down under [Changes since Milestone 2](#change
 | Requirement | Where |
 |---|---|
 | Experiment tracking with W&B | W&B project above; every run logs config, data version, git commit, metrics, calibration plot, feature weights and the model artifact (`src/model-training/trainer/tracking.py`) |
-| Serverless training on Vertex AI, reproducible | `make train-vertex`, job config [`src/model-training/vertex/job.yaml`](src/model-training/vertex/job.yaml); multi-GPU is not applicable (a linear model on ~40k rows trains in seconds on one CPU) |
+| Serverless training on Vertex AI, reproducible | `make train-vertex`, job config [`src/model-training/vertex/job.yaml`](src/model-training/vertex/job.yaml); multi-GPU is not applicable (a linear model on ~23k training rows trains in seconds on one CPU) |
 | Model registry | W&B Model Registry: artifact `recall-logistic` with `candidate` / `production` aliases; `GET /model` on recall-service reports the registered version |
 | Model and API on Cloud Run | `make deploy`; URLs below; [`docs/deployment.md`](docs/deployment.md) |
 | Vertex AI Pipeline (preprocess, train, evaluate) | [`src/ml-workflow/`](src/ml-workflow/), `make pipeline-run`, compiled `src/ml-workflow/pipeline.yaml` |
 | Monitoring | `make gcp-monitoring`, [`docs/monitoring.md`](docs/monitoring.md) |
 | API exposing predictions, documented and tested | [`docs/api.md`](docs/api.md); tests in `src/model-deploy/tests` and `src/api-service/tests`; OpenAPI at `/docs` |
-| Evidence screenshots | [`docs/screenshots/README.md`](docs/screenshots/README.md) lists each one with its command |
+| Evidence screenshots | [`docs/screenshots/README.md`](docs/screenshots/README.md) lists each one with the command that produces it (M3 screenshots: to be added) |
 
 ### Deployed services
 
@@ -137,7 +139,7 @@ curl -s -X POST $API/families/fam-russo/sessions -H 'Content-Type: application/j
 curl -s "$API/families/fam-russo/adaptive/next-cue?session_id=<id>"   # memory, start hint, p, ladder
 ```
 
-Every endpoint, with request and response examples: [`docs/api.md`](docs/api.md).
+The Milestone 3 endpoints, with request and response examples: [`docs/api.md`](docs/api.md). Every endpoint is in the OpenAPI docs at `/docs` on each service.
 
 ### Logs and dashboards
 
@@ -426,9 +428,9 @@ Each seed family has a focal person (healthy baseline, mild decline, moderate de
 
 Generated datasets add diversity and labeled hard cases at scale: same-event pairs (some with a conflicting year or place), aliases, near-miss pairs (different memories with the same people and place) and sparse items, plus single-uploader and friends-only families. The `v2` numbers above are from its real-model run (gpt-5-mini text, gpt-image-2 photos, gpt-4o-mini-tts voices; about $14.43); how generation and validation work is in [`docs/synthetic_data.md`](docs/synthetic_data.md).
 
-The real pilot follows [`docs/real_data_protocol.md`](docs/real_data_protocol.md): each of us told the story behind our own photos, and the other uploaded them as the "family member." Both of us consented. Photos were converted to JPEG with all metadata stripped.
+The team pilot follows [`docs/real_data_protocol.md`](docs/real_data_protocol.md): each of us told the story behind our own photos, and the other uploaded them as the "family member." Both of us consented. Photos were converted to JPEG with all metadata stripped.
 
-Hidden ground truth (`data/ground_truth/`, and `data/ground_truth/generated/` for generated data) holds each simulated person's memory strength and forgetting rule, for evaluating the recall model. No pipeline or app container mounts it and no service reads it, so the system cannot learn its own simulator's assumptions. The simulator supports three rules (exponential, power law, retrograde gradient); two seed families and most generated ones forget by rules the recall model does not assume.
+Hidden ground truth (`data/ground_truth/`, and `data/ground_truth/generated/` for generated data) holds each simulated person's memory strength and forgetting rule, for evaluating the recall model. No ingestion or app container mounts it and no service reads it; only the session simulator does (also when the trainer's `simulate` and `policy` steps call it), so the system cannot learn its own simulator's assumptions. The simulator supports three rules (exponential, power law, retrograde gradient); two seed families and most generated ones forget by rules the recall model does not assume.
 
 ### Which data version each container uses
 
@@ -474,7 +476,7 @@ All model IDs come from environment variables and are recorded on every pipeline
 | Mock mode | Graders without a key see the full system, and tests never call an API. |
 | nginx `/api` proxy | No backend address is baked into the frontend, so the same build works locally, on Cloud Run and on Kubernetes. |
 | Env-var configuration | No hosts, ports, buckets or model names in code, so the same images run anywhere. |
-| Per-family consent for model APIs | `allow_external_models` comes from each family's manifest and defaults to false. The processor calls OpenAI only for families that opted in; others are processed from their notes alone. In the pilot, only Zani's photos were sent to OpenAI. |
+| Per-family consent for model APIs | `allow_external_models` comes from each family's manifest and defaults to false. The processor calls OpenAI only for families that opted in; others are processed from their notes alone. In the team pilot only Zani's photos were sent to OpenAI; all 10 pilot-batch participants opted in. |
 | Family isolation in code | DB helpers reject family-scoped SQL without a `family_id` parameter, API routes 404 on another family's resources, and tests check that retrieval never crosses families. |
 | Event-match threshold 0.94, measured; dates within 1 year | Our templated chunks make unrelated memories in one family score up to 0.92, so the planned 0.85 would have merged separate events. On labeled pairs, similarity cannot separate duplicates from near-misses, and a false merge (two memories' facts mixed) is worse than a missed link, so 0.94 stays and the date rule does the separating. Borderline pairs are logged for families to decide. Details in `docs/architecture.md`. |
 
@@ -486,7 +488,7 @@ All model IDs come from environment variables and are recorded on every pipeline
 - OpenAI key: only needed with `MOCK_MODELS=false`. It reaches containers as an environment variable from `.env` or your shell and is never baked into an image.
 - GCP: the service-account key lives outside the repo (e.g. `~/.config/reminisce/gcp-key.json`). DVC on the host reads it through `GOOGLE_APPLICATION_CREDENTIALS`. The service account can only access our one bucket.
 - Containers get no key in the default local run. With `docker-compose.gcp.yml`, the key is mounted read-only at `/secrets/gcp-key.json` and `STORAGE_BACKEND=gcs` sends uploads to the bucket.
-- Cloud Run and Vertex AI: no key file at all. Each service, job and pipeline runs as its own service account (`reminisce-run`, `reminisce-train`) with least privilege, and secrets (`db-password`, `wandb-api-key`) come from Secret Manager. The cloud runs in mock mode and holds no OpenAI key.
+- Cloud Run and Vertex AI: no key file at all. Each service, job and pipeline runs as its own service account (`reminisce-run`, `reminisce-train`) with least privilege (`reminisce-run` can read only `runtime/` and `models/` in the bucket), and secrets (`db-password`, `wandb-api-key`) come from Secret Manager. The cloud runs in mock mode and holds no OpenAI key.
 
 ### Security
 
@@ -524,7 +526,7 @@ All model IDs come from environment variables and are recorded on every pipeline
 | Pipeline logs | [`docs/examples/logs/`](docs/examples/logs/) (JSON lines from a full run); live logs in `logs/<service>.jsonl` |
 | Mock-up + working app skeleton | [`docs/mockups/`](docs/mockups/), `src/frontend` ↔ `src/api-service` |
 | Running instances | [`docs/screenshots/`](docs/screenshots/) |
-| Tests + CI | `make test` (150 tests, 88–97% line coverage per service), `.github/workflows/ci.yml` |
+| Tests + CI | `make test` (150 tests at M2, 88–97% line coverage per service; 255 tests across 9 services in M3), `.github/workflows/ci.yml` |
 
 ---
 

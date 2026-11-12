@@ -55,13 +55,14 @@ curl -s localhost:8200/model
 
 `registry.source` is `uri` when the model came from `MODEL_URI`, or `wandb` when it was
 loaded from the W&B Model Registry. `alias` and `version` are the registry alias (for example
-`production`) and artifact version (for example `v3`), when known.
+`production`) and artifact version (for example `v18`), when known.
 
 ### `POST /predict`
 
 One memory (`features`) or a batch (`instances`, 1 to 1000 rows). Each row needs every name in
 `required_inputs`: the model's features plus `delta_days` (days since the memory was last
-cued). `bias` is optional. Rows are built by `reminisce_common.features.build_features`, the
+cued). `bias` is optional. A row may have at most 64 inputs (names up to 64 characters);
+extra keys beyond the required ones are ignored. Rows are built by `reminisce_common.features.build_features`, the
 same function used in training.
 
 ```bash
@@ -87,6 +88,7 @@ Errors (422, with the reason in `detail`):
 | a required feature missing | 422 `row 0: missing features [...]` |
 | a value that is not a number | 422 (pydantic validation error) |
 | `delta_days` < 0 | 422 `row 0: delta_days must be >= 0` |
+| more than 64 inputs in a row, or an input name longer than 64 characters | 422 (pydantic validation error) |
 | empty batch or more than 1000 rows | 422 |
 
 ## api-service: adaptive sessions
@@ -107,11 +109,11 @@ curl -s localhost:8000/families/fam-russo/sessions -H 'content-type: application
 
 The next memory to cue, chosen by the recall model and the shared policy
 (`reminisce_common/policy.py`): memories not cued in the last 4 sessions come first (the
-coverage rule), then the one whose predicted p is closest to 0.6. The start hint level comes
-is 0 (the open prompt) by default (`ADAPTIVE_START_LEVELS=zero`). With
+coverage rule), then the one whose predicted p is closest to 0.6. The start hint level is 0
+(the open prompt) by default (`ADAPTIVE_START_LEVELS=zero`). With
 `ADAPTIVE_START_LEVELS=spec` it comes from p (≥ 0.7 → 0, 0.5–0.7 → 1, 0.3–0.5 → 2, < 0.3 → 3);
-see [`m3_results.md`](m3_results.md) for why the default changed. With `session_id`, memories already cued in that session are
-skipped; when none is left the response is 409. The hint ladder is the same as the baseline's:
+see [`m3_results.md`](m3_results.md) for why the default changed. With `session_id`,
+memories already cued in that session are skipped; when none is left the response is 409. The hint ladder is the same as the baseline's:
 verified, non-conflicting family facts only.
 
 ```bash
