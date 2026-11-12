@@ -32,8 +32,9 @@ only.
 | `adaptive_fallback` | log-based counter of `step = "adaptive_fallback"` in api-service | How often an adaptive session silently became a baseline session |
 | Alert: api-service 5xx | more than 5 server errors in 5 minutes | The only alert, so it is never noise |
 
-The alert has no notification channel attached. Incidents appear in the Cloud Console under
-Monitoring → Alerting. Add an e-mail channel there if you want messages.
+The alert sends an e-mail to the team's gcloud account (`make gcp-monitoring` creates the
+channel; set `ALERT_EMAIL` to use another address). Incidents also appear in the Cloud Console
+under Monitoring → Alerting.
 
 ## How to open it
 
@@ -106,4 +107,4 @@ gcloud logging read 'resource.labels.service_name="recall-service" AND jsonPaylo
   the first piece.
 - **Outcome monitoring**: once real sessions exist, the calibration of predictions against
   logged outcomes, by week. That is the signal for the performance-gated retraining job.
-- **Uptime checks** on the frontend and API URLs, and an e-mail channel on the alert.
+- **Uptime checks** on the frontend and API URLs.

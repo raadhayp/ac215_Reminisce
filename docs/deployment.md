@@ -94,6 +94,32 @@ make cloud-resume
 make cloud-teardown   # delete everything except the bucket (asks first)
 ```
 
+## Demo mode: no cold starts
+
+Scaled to zero, the first request after a quiet period waits for a cold start (several seconds;
+recall-service is the slowest because its image is 1.66 GB). Before a demo or grading:
+
+```bash
+make demo-warm    # min-instances=1 on frontend, api-service, recall-service
+make demo-cold    # back to 0 afterwards
+```
+
+`make deploy` does not change min-instances, so a redeploy keeps the warm setting.
+
+Cost of `demo-warm` while idle, from the Cloud Billing catalog for us-east1 (request-based
+billing, min-instance idle rate $0.0000025 per vCPU-second and per GiB-second, so $0.216 per
+vCPU-day and per GiB-day):
+
+| Service | Size | Idle cost per day |
+|---|---|---|
+| frontend | 1 vCPU, 0.5 GiB | $0.32 |
+| api-service | 1 vCPU, 2 GiB | $0.65 |
+| recall-service | 1 vCPU, 1 GiB | $0.43 |
+| **Total** | | **about $1.40/day** |
+
+Requests while warm are billed at the normal active rate (pennies at grading traffic). Cloud
+SQL is separate (about $0.30/day while running; `make cloud-pause` stops it).
+
 ## Model served in the cloud
 
 `recall-service` loads `MODEL_URI`, by default `gs://reminisce-dvc-rmz/models/recall/production/`,

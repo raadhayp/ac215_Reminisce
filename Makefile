@@ -212,3 +212,10 @@ pipeline-local:  ## The same five pipeline steps locally: no GCP, no key, W&B of
 .PHONY: gcp-monitoring
 gcp-monitoring:  ## Log-based metrics, the Cloud Monitoring dashboard and the 5xx alert
 	$(GCP_SCRIPTS)/monitoring.sh
+
+.PHONY: demo-warm demo-cold
+demo-warm:  ## Keep 1 instance of frontend, api-service, recall-service running (~$1.40/day)
+	$(GCP_SCRIPTS)/demo.sh warm
+
+demo-cold:  ## Let those services scale back to zero
+	$(GCP_SCRIPTS)/demo.sh cold

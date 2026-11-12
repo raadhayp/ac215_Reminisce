@@ -75,6 +75,7 @@ GCS_BUCKET: "$GCS_BUCKET"
 GIT_COMMIT: "$TAG"
 GCP_PROJECT: "$GCP_PROJECT"
 PUBLIC_DEMO: "$PUBLIC_DEMO"
+ADAPTIVE_START_LEVELS: "$ADAPTIVE_START_LEVELS"
 EOF
 }
 
@@ -95,6 +96,8 @@ data_mounts() {
   mounts "${specs[@]}"
 }
 
+# No --min-instances here: new services start at 0, and a redeploy keeps the current value
+# (so `make demo-warm` survives `make deploy`).
 COMMON_RUN=(--region "$GCP_REGION" --service-account "$RUN_SA_EMAIL" --labels "$LABELS"
             --execution-environment gen2)
 
@@ -126,7 +129,7 @@ GIT_COMMIT: "$TAG"
 GCP_PROJECT: "$GCP_PROJECT"
 EOF
   "${G[@]}" run deploy recall-service "${COMMON_RUN[@]}" --image "$(image recall-service)" \
-    --port 8080 --memory 1Gi --cpu 1 --min-instances 0 --max-instances "$MAX_INSTANCES" \
+    --port 8080 --memory 1Gi --cpu 1 --max-instances "$MAX_INSTANCES" \
     --env-vars-file "$TMP/recall.yaml" --set-secrets WANDB_API_KEY=wandb-api-key:latest \
     --allow-unauthenticated
   local recall_url; recall_url="$(service_url recall-service)"
@@ -134,7 +137,7 @@ EOF
   say "data-processor (service; internal callers only)"
   { settings_env; echo 'PROCESSOR_PORT: "8080"'; } >"$TMP/processor.yaml"
   "${G[@]}" run deploy data-processor "${COMMON_RUN[@]}" --image "$(image data-processor)" \
-    --port 8080 --memory 2Gi --cpu 1 --min-instances 0 --max-instances "$MAX_INSTANCES" \
+    --port 8080 --memory 2Gi --cpu 1 --max-instances "$MAX_INSTANCES" \
     --env-vars-file "$TMP/processor.yaml" --set-secrets POSTGRES_PASSWORD=db-password:latest \
     --set-cloudsql-instances "$SQL_CONN" "${vols[@]}" --no-allow-unauthenticated
 
@@ -146,13 +149,13 @@ EOF
     echo 'RECALL_TIMEOUT_S: "10"'
   } >"$TMP/api.yaml"
   "${G[@]}" run deploy api-service "${COMMON_RUN[@]}" --image "$(image api-service)" \
-    --port 8080 --memory 2Gi --cpu 1 --min-instances 0 --max-instances "$MAX_INSTANCES" \
+    --port 8080 --memory 2Gi --cpu 1 --max-instances "$MAX_INSTANCES" \
     --env-vars-file "$TMP/api.yaml" --set-secrets POSTGRES_PASSWORD=db-password:latest \
     --set-cloudsql-instances "$SQL_CONN" "${vols[@]}" --allow-unauthenticated
 
   say "frontend"
   "${G[@]}" run deploy frontend "${COMMON_RUN[@]}" --image "$(image frontend)" \
-    --port 8080 --memory 512Mi --cpu 1 --min-instances 0 --max-instances "$MAX_INSTANCES" \
+    --port 8080 --memory 512Mi --cpu 1 --max-instances "$MAX_INSTANCES" \
     --set-env-vars "API_UPSTREAM=$(service_url api-service)" --allow-unauthenticated
 }
 
