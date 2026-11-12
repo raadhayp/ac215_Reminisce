@@ -45,17 +45,18 @@ mode replays real whisper-1 and gpt-5-mini output for them without an API key.
 The data-collector computes one ID per run and writes it to `pipeline_runs.data_version`:
 
 ```
-syn-<hash of data/synthetic/families>+gen-<hash of GENERATED_DIR | none>+real-<real.dvc md5 | none>
+syn-<seed families hash>+gen-<generated families hash | none>+real-<real.dvc md5 | none>
 ```
 
-Example: `syn-10d00691+gen-ee8517dc+real-4a1d0b46` (the seed set, generated dataset v2 at
-`data-v2.1`, the team pilot). "syn" is the seed set: `SYNTHETIC_SETS=seed`, families `fam-*`.
+Example: `syn-00d53aea+gen-da0b3dfd+real-4a1d0b46` (the seed set, generated dataset v2, the
+team pilot). "syn" is the seed set: `SYNTHETIC_SETS=seed`, families `fam-*`.
 
-- **syn** is the first 8 hex of sha256 over sorted `path:sha256` lines of every seed file. It
-  changes whenever a seed file changes.
-- **gen** is the same hash over the generated folder the collector loaded. We hash the files,
-  not the `.dvc` pointer, because right after `make synth` the pointer is missing or stale
-  until someone runs `make synth-push`. The files are what the containers actually read.
+- **syn** is the first 8 hex of sha256 over sorted `path:sha256` lines for exactly what the
+  collector loads: every seed `family.json` and the photos and voice notes it references.
+  Reports, logs, labels and voice-note scripts (written from `family.json`) are left out.
+- **gen** is the same hash over the generated families the collector loaded. We hash the
+  files, not the `.dvc` pointer, because right after `make synth` the pointer is missing or
+  stale until someone runs `make synth-push`. The files are what the containers actually read.
 - **real** is the directory md5 DVC writes into `data/raw/real.dvc`. Real data only enters the
   repo through `dvc add`, so the pointer always matches.
 - A part is **none** when that data was not loaded in the run: generated data not requested in
@@ -104,9 +105,11 @@ byte for byte. For a real-model dataset it rebuilds the text from the cached LLM
 
 Tags: `data-vN` on the commit where the data changed, and `data-vN.M` when only a dataset's
 reports or logs changed. A tag marks a dataset, not a code release. Two tags exist:
-`data-v2` and `data-v2.1` hold the same 30 families; v2.1 corrects the model names in v2's
-report (`report.md`, `report.json`, `media_log.json`), and because the `gen-` part hashes every
-file in the folder, its ID changes from `gen-0a587e69` to `gen-ee8517dc`. Use `data-v2.1`.
+`data-v2` and `data-v2.1` hold the same 30 families; v2.1 only corrects the model names in
+v2's report (`report.md`, `report.json`, `media_log.json`). Since the ID hashes only what the
+collector loads, both give `gen-da0b3dfd`; use `data-v2.1` for the correct report. (Before
+this rule the ID hashed every file in the folder, so the two tags gave `gen-0a587e69` and
+`gen-ee8517dc`, and the seed set was `syn-10d00691`.)
 
 ## Adding data
 

@@ -1,50 +1,75 @@
-"""The data version ID is deterministic, changes when data changes, and names what was loaded."""
+"""The data version ID names exactly the data the collector loaded, and nothing else."""
 
-from versioning import data_version_id, dir_hash, real_hash
+import json
+
+from versioning import GENERATED_PATTERN, data_version_id, families_hash, real_hash
 
 
-def make_dirs(tmp_path):
-    """A seed folder with one file, a generated folder with one file, a missing .dvc file."""
+def family(folder, photo=b"photo", notes="At the lake."):
+    """A minimal family.json with one photo, plus a report and a script that it doesn't use."""
+    folder.mkdir(parents=True)
+    (folder / "media").mkdir()
+    (folder / "media" / "m01_photo.jpg").write_bytes(photo)
+    upload = {"photo": {"file": "media/m01_photo.jpg"}, "notes": notes}
+    (folder / "family.json").write_text(json.dumps({"memories": [{"uploads": [upload]}]}))
+    (folder / "media" / "m01_voice.mp3.script.txt").write_text("unused by the collector")
+
+
+def dirs(tmp_path):
+    """A seed folder and a generated dataset `v2` with one family each; no .dvc file."""
     synthetic = tmp_path / "synthetic"
-    (synthetic / "families").mkdir(parents=True)
-    (synthetic / "families" / "a.txt").write_text("one")
-    (synthetic / "families" / ".DS_Store").write_text("ignored")
+    family(synthetic / "families" / "fam-a")
     generated = synthetic / "generated"
-    generated.mkdir()
-    (generated / "g.txt").write_text("gen")
+    family(generated / "v2" / "families" / "gen-v2-001")
+    (generated / "v2" / "report.md").write_text("report v1")
     return synthetic, generated, tmp_path / "missing.dvc"
 
 
-def test_version_is_deterministic_and_content_sensitive(tmp_path):
-    synthetic, generated, dvc = make_dirs(tmp_path)
-    first = data_version_id(synthetic, generated, dvc, generated_loaded=False, real_loaded=False)
-    assert first == data_version_id(
-        synthetic, generated, dvc, generated_loaded=False, real_loaded=False
+def version(synthetic, generated, dvc, **loaded):
+    return data_version_id(
+        synthetic,
+        generated,
+        dvc,
+        generated_loaded=loaded.get("gen", False),
+        real_loaded=loaded.get("real", False),
     )
+
+
+def test_version_is_deterministic_and_names_unloaded_parts_none(tmp_path):
+    synthetic, generated, dvc = dirs(tmp_path)
+    first = version(synthetic, generated, dvc)
+    assert first == version(synthetic, generated, dvc)
     assert first.startswith("syn-") and first.endswith("+gen-none+real-none")
-    (synthetic / "families" / "a.txt").write_text("two")
-    assert (
-        data_version_id(synthetic, generated, dvc, generated_loaded=False, real_loaded=False)
-        != first
+
+
+def test_family_json_and_its_media_change_the_id(tmp_path):
+    synthetic, generated, dvc = dirs(tmp_path)
+    before = version(synthetic, generated, dvc, gen=True)
+    (generated / "v2" / "families" / "gen-v2-001" / "media" / "m01_photo.jpg").write_bytes(b"new")
+    after_photo = version(synthetic, generated, dvc, gen=True)
+    assert after_photo != before and after_photo.split("+")[0] == before.split("+")[0]
+    (synthetic / "families" / "fam-a" / "family.json").write_text(
+        json.dumps({"memories": [{"uploads": [{"photo": {"file": "media/m01_photo.jpg"}}]}]})
     )
+    assert version(synthetic, generated, dvc, gen=True).split("+")[0] != before.split("+")[0]
+
+
+def test_reports_scripts_and_other_files_do_not_change_the_id(tmp_path):
+    synthetic, generated, dvc = dirs(tmp_path)
+    before = version(synthetic, generated, dvc, gen=True)
+    (generated / "v2" / "report.md").write_text("report v2, corrected")
+    (generated / "v2" / "labels.json").write_text("{}")
+    (synthetic / "families" / "fam-a" / "media" / "m01_voice.mp3.script.txt").write_text("edited")
+    (synthetic / "families" / "fam-a" / "media" / "stray.jpg").write_bytes(b"not referenced")
+    assert version(synthetic, generated, dvc, gen=True) == before
 
 
 def test_seed_hash_ignores_generated_data(tmp_path):
-    synthetic, generated, dvc = make_dirs(tmp_path)
-    seed_before = dir_hash(synthetic / "families")
-    (generated / "g.txt").write_text("changed")
-    assert dir_hash(synthetic / "families") == seed_before
-
-
-def test_generated_part_hashes_the_loaded_directory(tmp_path):
-    synthetic, generated, dvc = make_dirs(tmp_path)
-    version = data_version_id(synthetic, generated, dvc, generated_loaded=True, real_loaded=False)
-    assert f"+gen-{dir_hash(generated)}+" in version
-    (generated / "g.txt").write_text("changed")
-    assert (
-        data_version_id(synthetic, generated, dvc, generated_loaded=True, real_loaded=False)
-        != version
-    )
+    synthetic, generated, dvc = dirs(tmp_path)
+    seed_before = version(synthetic, generated, dvc).split("+")[0]
+    (generated / "v2" / "families" / "gen-v2-001" / "media" / "m01_photo.jpg").write_bytes(b"x")
+    assert version(synthetic, generated, dvc).split("+")[0] == seed_before
+    assert families_hash(generated, GENERATED_PATTERN) != "none"
 
 
 def test_real_hash_reads_dvc_file(tmp_path):
@@ -54,11 +79,8 @@ def test_real_hash_reads_dvc_file(tmp_path):
 
 
 def test_real_part_is_none_when_no_real_data_was_loaded(tmp_path):
-    synthetic, generated, _ = make_dirs(tmp_path)
+    synthetic, generated, _ = dirs(tmp_path)
     dvc = tmp_path / "real.dvc"
     dvc.write_text("outs:\n- md5: 0123456789abcdef.dir\n  path: real\n")
-    args = (synthetic, generated, dvc)
-    assert data_version_id(*args, generated_loaded=False, real_loaded=False).endswith("+real-none")
-    assert data_version_id(*args, generated_loaded=False, real_loaded=True).endswith(
-        "+real-01234567"
-    )
+    assert version(synthetic, generated, dvc).endswith("+real-none")
+    assert version(synthetic, generated, dvc, real=True).endswith("+real-01234567")

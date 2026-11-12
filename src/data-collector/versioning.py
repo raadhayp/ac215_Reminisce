@@ -1,11 +1,11 @@
 """The data version ID: one short string that names exactly which data a run used.
 
-    syn-<hash of data/synthetic/families>+gen-<hash of GENERATED_DIR or none>+real-<DVC md5 or none>
+    syn-<seed families hash>+gen-<generated families hash | none>+real-<DVC md5 | none>
 
-- syn: the hand-built seed families in git. Changes whenever any of their files changes.
-- gen: the generated datasets, hashed from the files on disk the same way as syn. We hash the
-  directory itself, not its .dvc pointer, because right after `make synth` the pointer is
-  missing or stale until someone runs `dvc add`; the files are what the collector loaded.
+- syn and gen hash only what the collector loads: every family.json and the photos and voice
+  notes it references. Reports, logs, labels and scripts next to them do not change the ID,
+  so fixing a dataset's report leaves its version alone. We hash the files on disk, not a
+  .dvc pointer, because right after `make synth` the pointer is missing or stale.
 - real: the directory hash DVC writes into data/raw/real.dvc, so it changes whenever someone
   `dvc add`s new real photos.
 
@@ -14,22 +14,36 @@ pipeline_runs.data_version and shown in the UI footer.
 """
 
 import hashlib
+import json
 from pathlib import Path
 
 import yaml
 
-IGNORED = {".DS_Store", ".gitkeep"}
+SEED_PATTERN = "families/*/family.json"  # under SYNTHETIC_DIR
+GENERATED_PATTERN = "*/families/*/family.json"  # under GENERATED_DIR
 
 
-def dir_hash(directory: Path) -> str:
-    """First 8 hex of sha256 over sorted 'relative/path:filehash' lines for every file."""
+def _sha(path: Path) -> str:
+    """sha256 of a file's bytes."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def families_hash(root: Path, pattern: str) -> str:
+    """First 8 hex of sha256 over 'relative/path:filehash' lines for every family.json under
+    `root` matching `pattern` and every media file it references (sorted, so order-free)."""
     lines = []
-    for path in sorted(p for p in directory.rglob("*") if p.is_file()):
-        if path.name in IGNORED:
-            continue
-        rel = path.relative_to(directory).as_posix()
-        lines.append(f"{rel}:{hashlib.sha256(path.read_bytes()).hexdigest()}")
-    return hashlib.sha256("\n".join(lines).encode()).hexdigest()[:8]
+    for family_file in sorted(root.glob(pattern)):
+        family = json.loads(family_file.read_text())
+        media = [
+            note["file"]
+            for memory in family["memories"]
+            for upload in memory["uploads"]
+            for note in (upload["photo"], upload.get("voice_note") or {})
+            if note.get("file")
+        ]
+        for path in [family_file, *(family_file.parent / m for m in media)]:
+            lines.append(f"{path.relative_to(root).as_posix()}:{_sha(path)}")
+    return hashlib.sha256("\n".join(sorted(set(lines))).encode()).hexdigest()[:8]
 
 
 def real_hash(dvc_file: Path) -> str:
@@ -57,6 +71,6 @@ def data_version_id(
     even if git has a .dvc pointer for it: the version must describe the data the containers
     actually consumed, not data they could not see.
     """
-    gen = dir_hash(generated_dir) if generated_loaded else "none"
+    gen = families_hash(generated_dir, GENERATED_PATTERN) if generated_loaded else "none"
     real = real_hash(dvc_file) if real_loaded else "none"
-    return f"syn-{dir_hash(synthetic_dir / 'families')}+gen-{gen}+real-{real}"
+    return f"syn-{families_hash(synthetic_dir, SEED_PATTERN)}+gen-{gen}+real-{real}"
