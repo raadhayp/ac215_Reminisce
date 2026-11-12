@@ -7,6 +7,7 @@ import yaml
 from PIL import Image
 
 import intake
+from reminisce_common.images import MAX_EDGE
 
 
 @pytest.fixture
@@ -127,7 +128,7 @@ def test_exif_and_gps_are_stripped_and_photo_downscaled(real_dir, answers, tmp_p
     data = stored.read_bytes()
     assert b"Exif" not in data and b"PhoneMaker" not in data
     with Image.open(io.BytesIO(data)) as image:
-        assert not image.getexif() and max(image.size) == intake.MAX_EDGE
+        assert not image.getexif() and max(image.size) == MAX_EDGE
     assert item["consent"] is True and item["people_mentioned"] == ["Sam", "Lee"]
     assert stored.name.startswith(item["sha256"][:16])  # content-hash name, not "p.jpg"
 

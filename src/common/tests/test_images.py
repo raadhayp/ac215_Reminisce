@@ -32,3 +32,18 @@ def test_other_formats_are_refused(fmt):
 def test_junk_is_refused():
     with pytest.raises(NotAPhoto):
         open_photo(b"\xff\xd8 not a jpeg")
+
+
+def test_clean_photo_drops_exif_and_is_deterministic():
+    from reminisce_common.images import clean_photo
+
+    image = Image.new("RGB", (3000, 1000), "blue")
+    exif = image.getexif()
+    exif[0x010F] = "PhoneMaker"
+    raw = io.BytesIO()
+    image.save(raw, "JPEG", exif=exif)
+    cleaned = clean_photo(raw.getvalue())
+    assert cleaned == clean_photo(raw.getvalue())  # same input, same bytes: dedup holds
+    assert b"PhoneMaker" not in cleaned
+    with Image.open(io.BytesIO(cleaned)) as out:
+        assert out.format == "JPEG" and not out.getexif() and out.size == (1600, 533)

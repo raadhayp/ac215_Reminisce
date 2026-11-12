@@ -17,7 +17,6 @@ file name; the same photo cannot be added twice.
 
 import argparse
 import hashlib
-import io
 import logging
 import os
 import re
@@ -27,12 +26,12 @@ import sys
 from pathlib import Path
 
 import yaml
-from PIL import Image, ImageOps
 from pillow_heif import register_heif_opener
 
 from loaders import load_real
 from reminisce_common.dates import parse_year
 from reminisce_common.family_data import RealManifest
+from reminisce_common.images import ALLOWED_FORMATS, NotAPhoto, clean_photo
 from reminisce_common.validation import DataValidationError, validate_all
 
 register_heif_opener()  # lets Pillow open .heic/.heif photos from phones
@@ -41,7 +40,6 @@ PHOTO_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"}
 AUDIO_EXTS = {".mp3", ".m4a", ".wav", ".webm", ".ogg"}  # the same set the app accepts
 MAX_PHOTO_BYTES = 30 * 1024 * 1024  # phone HEIC/JPEG originals; stored copies are much smaller
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
-MAX_EDGE = 1600  # longest side of the stored photo, in pixels
 PARTICIPANT_TARGET = 10
 FAMILY_ID = re.compile(r"^[a-z0-9][a-z0-9-]{2,40}$")
 RESERVED_PREFIXES = ("fam-", "gen-")  # seed and generated families
@@ -89,23 +87,20 @@ def write_manifest(real_dir: Path, family_id: str, manifest: dict) -> None:
 # --- Media ---------------------------------------------------------------------------------
 
 
-def clean_photo(source: Path) -> bytes:
-    """Open any supported photo (incl. HEIC), apply its rotation, downscale, re-encode as JPEG.
+def intake_photo(source: Path) -> bytes:
+    """Check a photo's type and size, then clean it like an app upload (HEIC allowed here).
 
-    Only pixels are copied into a new image, so no EXIF block (camera, time, GPS) survives.
+    reminisce_common.images.clean_photo copies only pixels, so no EXIF (camera, time, GPS)
+    survives.
     """
     if source.suffix.lower() not in PHOTO_EXTS:
         raise IntakeError(f"unsupported photo type {source.suffix}; use {sorted(PHOTO_EXTS)}")
     if source.stat().st_size > MAX_PHOTO_BYTES:
         raise IntakeError(f"photo is larger than {MAX_PHOTO_BYTES // 2**20} MB")
-    with Image.open(source) as original:
-        upright = ImageOps.exif_transpose(original).convert("RGB")
-    upright.thumbnail((MAX_EDGE, MAX_EDGE))
-    pixels_only = Image.new("RGB", upright.size)
-    pixels_only.paste(upright)
-    out = io.BytesIO()
-    pixels_only.save(out, "JPEG", quality=88)
-    return out.getvalue()
+    try:
+        return clean_photo(source, formats=(*ALLOWED_FORMATS, "HEIF"))  # shared with the API
+    except NotAPhoto as exc:
+        raise IntakeError(str(exc)) from exc
 
 
 def check_audio(source: Path) -> bytes:
@@ -174,7 +169,7 @@ def cmd_add_item(args) -> int:
             parse_year(args.date)
         except ValueError as exc:
             raise IntakeError(str(exc)) from exc
-    photo = clean_photo(args.photo)
+    photo = intake_photo(args.photo)
     digest = hashlib.sha256(photo).hexdigest()
     if digest in known_hashes(family_dir, manifest):
         raise IntakeError("this photo is already in the manifest")

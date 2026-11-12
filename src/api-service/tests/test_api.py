@@ -6,6 +6,7 @@ import pytest
 from conftest import photo_bytes
 
 import uploads
+from reminisce_common.images import clean_photo
 
 pytestmark = pytest.mark.integration
 
@@ -104,7 +105,8 @@ def test_upload_size_limit_and_generated_names(client, monkeypatch, settings):
     data = photo_bytes("olive")
     sneaky = {"photo": ("../../etc/passwd.JPG", data, "image/jpeg")}
     body = client.post("/families/fam-a/uploads", data=form, files=sneaky).json()
-    assert (settings.upload_dir / "fam-a" / f"{hashlib.sha256(data).hexdigest()}.jpg").is_file()
+    stored = hashlib.sha256(clean_photo(data)).hexdigest()  # named by the cleaned bytes
+    assert (settings.upload_dir / "fam-a" / f"{stored}.jpg").is_file()
     assert not any("passwd" in p.name for p in settings.upload_dir.rglob("*"))
     assert client.get(f"/families/fam-a/media/{body['media_item_id']}").status_code == 200
 
@@ -120,6 +122,34 @@ def test_upload_must_decode_as_an_allowed_image(client, monkeypatch):
         assert response.status_code == 422 and "JPEG, PNG or WebP" in response.text
     png = {"photo": ("x.png", photo_bytes(fmt="PNG"), "image/png")}
     assert client.post("/families/fam-a/uploads", data=form, files=png).status_code == 202
+
+
+def test_uploaded_photos_lose_exif_and_gps_before_hashing(client, monkeypatch, settings):
+    """Phone photos carry GPS; the stored copy keeps only pixels, and dedup still works."""
+    import io
+
+    from PIL import Image
+
+    monkeypatch.setattr(uploads, "notify_processor", lambda mid: True)
+    image = Image.new("RGB", (80, 60), "orange")
+    exif = image.getexif()
+    exif[0x010F] = "PhoneMaker"
+    gps = exif.get_ifd(0x8825)
+    gps[1], gps[2] = "N", (42.0, 22.0, 30.0)
+    raw = io.BytesIO()
+    image.save(raw, "JPEG", exif=exif)
+    files = {"photo": ("phone.jpg", raw.getvalue(), "image/jpeg")}
+    form = {"notes": "Mom at the lake.", "uploader_name": "Bob A"}
+
+    first = client.post("/families/fam-a/uploads", data=form, files=files).json()
+    again = client.post("/families/fam-a/uploads", data=form, files=files).json()
+    assert again["media_item_id"] == first["media_item_id"]  # same original -> same item
+    stored = client.get(f"/families/fam-a/media/{first['media_item_id']}").content
+    assert b"Exif" not in stored and b"PhoneMaker" not in stored
+    with Image.open(io.BytesIO(stored)) as kept:
+        assert not kept.getexif() and kept.size == (80, 60)
+    name = hashlib.sha256(stored).hexdigest()
+    assert (settings.upload_dir / "fam-a" / f"{name}.jpg").is_file()
 
 
 def test_processor_unreachable_leaves_item_pending(client, monkeypatch, settings):

@@ -4,14 +4,18 @@ Photos come from families, so they are untrusted input. Pillow can decode dozens
 and most of its security advisories are in decoders we never need (TIFF, BMP, GIF, PDF, ...).
 Every place that opens a photo (the API upload, the processor's pHash, the intake CLI) goes
 through `open_photo`, which only lets Pillow try JPEG, PNG and WebP.
+
+Photos also carry hidden metadata: camera, time and often GPS location. `clean_photo` keeps
+only the pixels, so nothing a family did not choose to share is stored.
 """
 
 import io
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 ALLOWED_FORMATS = ("JPEG", "PNG", "WEBP")
+MAX_EDGE = 1600  # longest side of a stored photo, in pixels
 
 
 class NotAPhoto(ValueError):
@@ -27,3 +31,21 @@ def open_photo(source: Path | bytes, formats: tuple[str, ...] = ALLOWED_FORMATS)
     except (OSError, ValueError, Image.DecompressionBombError) as exc:
         raise NotAPhoto(f"not a {', '.join(formats)} image: {exc}") from exc
     return image
+
+
+def clean_photo(
+    source: Path | bytes, formats: tuple[str, ...] = ALLOWED_FORMATS, max_edge: int = MAX_EDGE
+) -> bytes:
+    """Re-encode a photo as JPEG from its pixels only: no EXIF (camera, time, GPS) survives.
+
+    Applies the EXIF rotation first so the photo stays upright, then downscales to `max_edge`.
+    The same input always gives the same bytes, so hashing the result still deduplicates.
+    """
+    with open_photo(source, formats) as original:
+        upright = ImageOps.exif_transpose(original).convert("RGB")
+    upright.thumbnail((max_edge, max_edge))
+    pixels_only = Image.new("RGB", upright.size)
+    pixels_only.paste(upright)
+    out = io.BytesIO()
+    pixels_only.save(out, "JPEG", quality=88)
+    return out.getvalue()
