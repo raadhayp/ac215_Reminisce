@@ -2,7 +2,7 @@
 
 ## Final summary (read this first)
 
-**Status: both jobs done.** Branch `milestone3` is pushed; `make test` (9 services, 252
+**Status: both jobs done.** Branch `milestone3` is pushed and CI is green; `make test` (9 services, 252
 tests) and `make lint` pass locally.
 
 **Job 1, pilot data:**
@@ -20,7 +20,7 @@ tests) and `make lint` pass locally.
 - **Experiments:** 73 W&B runs (E1–E5 plus 41 sweep runs) in
   https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall
 - **Selected model:** logistic regression. Test AUC 0.633, ECE 0.041.
-- **Pipeline:** the Vertex pipeline promoted `recall-logistic:v18` to `production`.
+- **Pipeline:** the Vertex pipeline promoted `recall-logistic:v18` to `production`; Cloud Run serves it, and `GET /model` reports alias `production`, version `v18`.
 - **Cloud Run:**
   - app: https://frontend-xrfclq4icq-ue.a.run.app
   - API: https://api-service-xrfclq4icq-ue.a.run.app
