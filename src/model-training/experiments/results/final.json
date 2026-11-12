@@ -1,0 +1,102 @@
+{
+  "name": "final-logistic",
+  "group": "final",
+  "family": "logistic",
+  "feature_set": "full",
+  "params": {
+    "C": 0.001
+  },
+  "metrics": {
+    "auc": 0.6326207593626145,
+    "log_loss": 0.667438756223083,
+    "brier": 0.2374288817242432,
+    "ece": 0.041466307923188894,
+    "n": 8612,
+    "base_rate": 0.5219461216906642
+  },
+  "run_id": "2510ksjy",
+  "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/2510ksjy",
+  "reliability": [
+    {
+      "bin": 1,
+      "mean_p": 0.17721059539943693,
+      "rate": 0.2727272727272727,
+      "n": 11
+    },
+    {
+      "bin": 2,
+      "mean_p": 0.26509175827071096,
+      "rate": 0.19047619047619047,
+      "n": 168
+    },
+    {
+      "bin": 3,
+      "mean_p": 0.36012233838292945,
+      "rate": 0.3225806451612903,
+      "n": 651
+    },
+    {
+      "bin": 4,
+      "mean_p": 0.45715573682546234,
+      "rate": 0.4231638418079096,
+      "n": 1770
+    },
+    {
+      "bin": 5,
+      "mean_p": 0.5514210104026527,
+      "rate": 0.5179407176287052,
+      "n": 2564
+    },
+    {
+      "bin": 6,
+      "mean_p": 0.6459750111446545,
+      "rate": 0.5897887323943662,
+      "n": 2272
+    },
+    {
+      "bin": 7,
+      "mean_p": 0.7375385177758959,
+      "rate": 0.6987607244995233,
+      "n": 1049
+    },
+    {
+      "bin": 8,
+      "mean_p": 0.8247232077644933,
+      "rate": 0.7874015748031497,
+      "n": 127
+    }
+  ],
+  "oracle_true_p": {
+    "auc": 0.7254298963331453,
+    "log_loss": 0.6132762216419145,
+    "brier": 0.21253082569497486,
+    "ece": 0.032191341219199414,
+    "n": 8612,
+    "base_rate": 0.5219461216906642
+  },
+  "data_version": "sim-61252b2a-da44f9",
+  "manifest": {
+    "data_version": "sim-61252b2a-da44f9",
+    "config": {
+      "generated": [
+        "v2"
+      ],
+      "policies": [
+        "baseline",
+        "random"
+      ],
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "sessions": 30
+    },
+    "counts": {
+      "families": 33,
+      "memories": 275,
+      "sessions": 5940,
+      "attempts": 40626
+    }
+  }
+}

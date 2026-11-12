@@ -1,0 +1,9 @@
+# The selected recall model (docs/model_selection.md; results in docs/examples/experiments.md):
+# logistic regression, C = 0.001, full features. `make train` uses this file.
+family: logistic
+feature_set: full
+params:
+  C: 0.001
+seed: 0
+group: train
+name: train-recall

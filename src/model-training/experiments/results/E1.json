@@ -1,0 +1,104 @@
+[
+  {
+    "name": "E1-constant",
+    "group": "E1",
+    "family": "constant",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.5,
+      "log_loss": 0.6620736406765396,
+      "brier": 0.23462416914341003,
+      "ece": 0.003801411702028079,
+      "n": 8754,
+      "base_rate": 0.6240575736806031
+    },
+    "run_id": "ske6rlc9",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/ske6rlc9"
+  },
+  {
+    "name": "E1-per_memory",
+    "group": "E1",
+    "family": "per_memory",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6213178926457165,
+      "log_loss": 0.6536155368371678,
+      "brier": 0.23032604846447,
+      "ece": 0.06292056150655097,
+      "n": 8754,
+      "base_rate": 0.6240575736806031
+    },
+    "run_id": "62ruedvt",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/62ruedvt"
+  },
+  {
+    "name": "E1-logistic",
+    "group": "E1",
+    "family": "logistic",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6647033470044857,
+      "log_loss": 0.6253588969798168,
+      "brier": 0.21745352645953794,
+      "ece": 0.02329777240224313,
+      "n": 8754,
+      "base_rate": 0.6240575736806031
+    },
+    "run_id": "o3dskho8",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/o3dskho8"
+  },
+  {
+    "name": "E1-lightgbm",
+    "group": "E1",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6509777969337438,
+      "log_loss": 0.6283313184383528,
+      "brier": 0.21864849862021335,
+      "ece": 0.01860556442309643,
+      "n": 8754,
+      "base_rate": 0.6240575736806031
+    },
+    "run_id": "ykdqh3k9",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/ykdqh3k9"
+  },
+  {
+    "name": "E1-mlp",
+    "group": "E1",
+    "family": "mlp",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6655575228799493,
+      "log_loss": 0.623410326241733,
+      "brier": 0.21652678057165112,
+      "ece": 0.023432452141325534,
+      "n": 8754,
+      "base_rate": 0.6240575736806031
+    },
+    "run_id": "cd043n8u",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/cd043n8u"
+  },
+  {
+    "name": "E1-hlr",
+    "group": "E1",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6477510956973441,
+      "log_loss": 0.7004943870363732,
+      "brier": 0.23638623404833506,
+      "ece": 0.11952190476344446,
+      "n": 8754,
+      "base_rate": 0.6240575736806031
+    },
+    "run_id": "8jajt101",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/8jajt101"
+  }
+]

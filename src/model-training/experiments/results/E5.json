@@ -1,0 +1,122 @@
+[
+  {
+    "name": "E5-logistic-25",
+    "group": "E5",
+    "family": "logistic",
+    "feature_set": "full",
+    "params": {
+      "C": 0.001
+    },
+    "metrics": {
+      "auc": 0.6368064423672124,
+      "log_loss": 0.6368812662473555,
+      "brier": 0.22297427694833885,
+      "ece": 0.02244730980911617,
+      "n": 8754,
+      "base_rate": 0.6240575736806031
+    },
+    "run_id": "svn0vu4f",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/svn0vu4f",
+    "train_share": 0.25,
+    "train_families": 5
+  },
+  {
+    "name": "E5-logistic-50",
+    "group": "E5",
+    "family": "logistic",
+    "feature_set": "full",
+    "params": {
+      "C": 0.001
+    },
+    "metrics": {
+      "auc": 0.6601624263511784,
+      "log_loss": 0.6275120321629134,
+      "brier": 0.21870984616903907,
+      "ece": 0.026847989465384237,
+      "n": 8754,
+      "base_rate": 0.6240575736806031
+    },
+    "run_id": "i2qb71ro",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/i2qb71ro",
+    "train_share": 0.5,
+    "train_families": 10
+  },
+  {
+    "name": "E5-logistic-100",
+    "group": "E5",
+    "family": "logistic",
+    "feature_set": "full",
+    "params": {
+      "C": 0.001
+    },
+    "metrics": {
+      "auc": 0.6640034089165238,
+      "log_loss": 0.624672053902978,
+      "brier": 0.2172835843422342,
+      "ece": 0.023461638132232957,
+      "n": 8754,
+      "base_rate": 0.6240575736806031
+    },
+    "run_id": "2qp8w5y5",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/2qp8w5y5",
+    "train_share": 1.0,
+    "train_families": 19
+  },
+  {
+    "name": "E5-hlr-25",
+    "group": "E5",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6089245554734029,
+      "log_loss": 0.7391681254675154,
+      "brier": 0.2515217363228783,
+      "ece": 0.13674577466966997,
+      "n": 8754,
+      "base_rate": 0.6240575736806031
+    },
+    "run_id": "q2xzmupk",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/q2xzmupk",
+    "train_share": 0.25,
+    "train_families": 5
+  },
+  {
+    "name": "E5-hlr-50",
+    "group": "E5",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6445477553952216,
+      "log_loss": 0.7009092161810928,
+      "brier": 0.23710506663506678,
+      "ece": 0.1203804983969682,
+      "n": 8754,
+      "base_rate": 0.6240575736806031
+    },
+    "run_id": "cv6q5tge",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/cv6q5tge",
+    "train_share": 0.5,
+    "train_families": 10
+  },
+  {
+    "name": "E5-hlr-100",
+    "group": "E5",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6477510956973441,
+      "log_loss": 0.7004943870363732,
+      "brier": 0.23638623404833506,
+      "ece": 0.11952190476344446,
+      "n": 8754,
+      "base_rate": 0.6240575736806031
+    },
+    "run_id": "c1eojlyr",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/c1eojlyr",
+    "train_share": 1.0,
+    "train_families": 19
+  }
+]

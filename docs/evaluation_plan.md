@@ -75,6 +75,55 @@ retrained model is only promoted if it meets them.
 | Simulated patients | ≈ 12 simulated patients × 20 sessions (≈ 240 sessions, ≈ 1,200–2,400 recall attempts (5–10 memories per session)) | M3 |
 | Recall-model method check | Duolingo half-life regression dataset (public) | M3 |
 
+## Milestone 3: the scoring framework
+
+Implemented in `src/model-training/trainer/evaluate.py`; results in
+[`examples/experiments.md`](examples/experiments.md).
+
+### Scoring one session (a report card)
+
+Each component is reported on its own; the composite is only a summary.
+
+| Component | Definition |
+|---|---|
+| Recall credit | Per cue: unaided 1.0, recalled at hint 1 = 0.67, hint 2 = 0.33, hint 3 = 0.1, missed or incorrect 0. Session score = mean credit |
+| Hint cost | Mean hint level needed (missed or incorrect = 4) |
+| Resonance | Share of high / medium / low |
+| Effort | Median response latency |
+| Failed attempts | Mean hint levels tried without success before the cue ended (reported, not in the composite) |
+| Coverage | Every memory cued at least once in the last 5 sessions (checked from the 5th session) |
+| Composite (proposed) | 0.6 × recall credit + 0.2 × high-resonance share + 0.2 × (1 − hint cost / 4); **0 if coverage is broken** |
+
+Why these weights (proposed, not validated): recall is the purpose of a session, so it carries
+most of the weight; resonance is the TF-requested engagement signal; hint cost is partly
+already inside recall credit, so it gets a small separate weight. We check that conclusions
+hold under two other weightings, 0.4 / 0.3 / 0.3 and 0.8 / 0.1 / 0.1 (the sensitivity table
+in `examples/experiments.md`).
+
+### Scoring overall
+
+- **Model quality:** AUC, log-loss, Brier, expected calibration error and a reliability curve
+  on held-out families, against a constant and a per-memory-rate predictor, and against the
+  simulator's own hidden probability (the ceiling).
+- **Policy quality:** adaptive vs. fixed-hint baseline vs. random on the *same* simulated
+  people and seeds (validation + test families, never seen in training). Per (family, seed)
+  unit we average the session report cards, take paired differences between policies, and
+  give a bootstrap 95% CI. Broken down by forgetting rule and by profile.
+- **Trajectory:** session composite over 30 sessions, per profile
+  (`examples/figures/trajectory.png`).
+
+### Limits
+
+- Simulated people are not real people. The simulator encodes our assumptions (forgetting
+  rules, the spacing effect, how hints help); the policy comparison measures behaviour under
+  those assumptions. Ground truth uses three forgetting rules so the model cannot win only by
+  matching one.
+- (family, seed) units from the same family are not independent, so the CIs are somewhat
+  narrower than a family-level bootstrap would give.
+- Real pilot sessions are a sanity check, not evidence: one baseline session per person so
+  far, and the follow-up session (`collection/followup_session.md`) is what first produces
+  real recall attempts.
+
 ## Ingestion-quality checks (M2, already measurable)
 
 - Every verified fact is backed by family text (enforced by code + a DB constraint; unit-tested).

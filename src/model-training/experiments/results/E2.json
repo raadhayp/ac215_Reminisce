@@ -1,0 +1,138 @@
+[
+  {
+    "name": "E2-hlr-counts",
+    "group": "E2",
+    "family": "hlr",
+    "feature_set": "counts",
+    "params": {},
+    "metrics": {
+      "auc": 0.6247498919973951,
+      "log_loss": 0.7067857227897141,
+      "brier": 0.24078148184720283,
+      "ece": 0.12046082774013717,
+      "n": 8754,
+      "base_rate": 0.6240575736806031
+    },
+    "run_id": "5vkcavln",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/5vkcavln"
+  },
+  {
+    "name": "E2-hlr-counts+memory",
+    "group": "E2",
+    "family": "hlr",
+    "feature_set": "counts+memory",
+    "params": {},
+    "metrics": {
+      "auc": 0.6444184081269798,
+      "log_loss": 0.7025267622899549,
+      "brier": 0.2375589199666826,
+      "ece": 0.12058451232943658,
+      "n": 8754,
+      "base_rate": 0.6240575736806031
+    },
+    "run_id": "gdcqi046",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/gdcqi046"
+  },
+  {
+    "name": "E2-hlr-counts+memory+graph",
+    "group": "E2",
+    "family": "hlr",
+    "feature_set": "counts+memory+graph",
+    "params": {},
+    "metrics": {
+      "auc": 0.6473436420686597,
+      "log_loss": 0.699816816217523,
+      "brier": 0.23629116068990533,
+      "ece": 0.11997710761524188,
+      "n": 8754,
+      "base_rate": 0.6240575736806031
+    },
+    "run_id": "wonaa3mk",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/wonaa3mk"
+  },
+  {
+    "name": "E2-hlr-full",
+    "group": "E2",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6477510956973441,
+      "log_loss": 0.7004943870363732,
+      "brier": 0.23638623404833506,
+      "ece": 0.11952190476344446,
+      "n": 8754,
+      "base_rate": 0.6240575736806031
+    },
+    "run_id": "st90w0ds",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/st90w0ds"
+  },
+  {
+    "name": "E2-logistic-counts",
+    "group": "E2",
+    "family": "logistic",
+    "feature_set": "counts",
+    "params": {},
+    "metrics": {
+      "auc": 0.6430045710117614,
+      "log_loss": 0.6338694118102333,
+      "brier": 0.22136995088547762,
+      "ece": 0.021260460827179094,
+      "n": 8754,
+      "base_rate": 0.6240575736806031
+    },
+    "run_id": "4v1wc0xa",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/4v1wc0xa"
+  },
+  {
+    "name": "E2-logistic-counts+memory",
+    "group": "E2",
+    "family": "logistic",
+    "feature_set": "counts+memory",
+    "params": {},
+    "metrics": {
+      "auc": 0.6621202951286944,
+      "log_loss": 0.626944303437215,
+      "brier": 0.218177436146167,
+      "ece": 0.028128303254584708,
+      "n": 8754,
+      "base_rate": 0.6240575736806031
+    },
+    "run_id": "ahv23yma",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/ahv23yma"
+  },
+  {
+    "name": "E2-logistic-counts+memory+graph",
+    "group": "E2",
+    "family": "logistic",
+    "feature_set": "counts+memory+graph",
+    "params": {},
+    "metrics": {
+      "auc": 0.6650413018536957,
+      "log_loss": 0.6251576463297098,
+      "brier": 0.21734321830319012,
+      "ece": 0.022797340081992405,
+      "n": 8754,
+      "base_rate": 0.6240575736806031
+    },
+    "run_id": "oawaxpic",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/oawaxpic"
+  },
+  {
+    "name": "E2-logistic-full",
+    "group": "E2",
+    "family": "logistic",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6647033470044857,
+      "log_loss": 0.6253588969798168,
+      "brier": 0.21745352645953794,
+      "ece": 0.02329777240224313,
+      "n": 8754,
+      "base_rate": 0.6240575736806031
+    },
+    "run_id": "lrydzv9z",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/lrydzv9z"
+  }
+]
