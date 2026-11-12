@@ -1,0 +1,196 @@
+"""The pipeline steps that wrap the trainer: simulate, evaluate, register.
+
+The Vertex AI pipeline (src/ml-workflow) and `make pipeline-local` run the same CLI commands:
+
+    simulate  -> featurize -> train -> evaluate -> register
+
+Every path may be local or gs://. On Vertex, pipeline artifacts are also visible as local
+files under /gcs/<bucket>/ (Cloud Storage FUSE), so the steps only ever see paths.
+
+The registry decision (register) follows docs/model_selection.md: a model is promoted to
+`production` only if it beats the per-memory baseline on validation AUC and its validation
+ECE is within ECE_TOLERANCE. Otherwise it is registered as `candidate`, with the reason.
+"""
+
+import base64
+import datetime as dt
+import json
+import os
+import tempfile
+from pathlib import Path
+
+import fsspec
+
+from trainer import io
+from trainer.experiments import ECE_TOLERANCE
+from trainer.models.base import load_model, read_meta
+from trainer.train import fit_and_score
+
+# Name of the env var holding the secret resource name (not the key), e.g.
+# projects/P/secrets/wandb-api-key/versions/latest
+WANDB_SECRET_ENV = "WANDB_API_KEY_SECRET"  # noqa: S105 — a variable name, not a secret
+
+
+def load_wandb_key_from_secret() -> None:
+    """Set WANDB_API_KEY from Secret Manager if only the secret's name is given.
+
+    Vertex jobs get the secret's resource name as a plain env var, never the key itself. The
+    container's service account (reminisce-train) reads it with its own credentials.
+    """
+    name = os.environ.get(WANDB_SECRET_ENV)
+    if os.environ.get("WANDB_API_KEY") or not name:
+        return
+    import google.auth
+    from google.auth.transport.requests import AuthorizedSession
+
+    creds, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
+    response = AuthorizedSession(creds).get(
+        f"https://secretmanager.googleapis.com/v1/{name}:access", timeout=30
+    )
+    response.raise_for_status()
+    os.environ["WANDB_API_KEY"] = base64.b64decode(response.json()["payload"]["data"]).decode()
+
+
+def simulate(
+    inputs: str,
+    out: str,
+    generated: list[str],
+    policies: list[str],
+    seeds: list[int],
+    n_sessions: int,
+) -> dict:
+    """Run the session simulator on an inputs bundle and write the dataset to `out`.
+
+    `inputs` holds synthetic/ (family.json files) and ground_truth/, the same layout as the
+    repo's data/ folder, so locally it can simply be `data`.
+    """
+    from simulator.__main__ import build_dataset
+
+    base = io.download_dir(inputs)
+    with tempfile.TemporaryDirectory() as tmp:
+        manifest = build_dataset(
+            Path(tmp),
+            base / "synthetic",
+            base / "ground_truth",
+            generated,
+            policies,
+            seeds,
+            n_sessions,
+        )
+        io.upload_dir(Path(tmp), out)
+    return manifest
+
+
+def evaluate(features: str, model_dir: str, out: str) -> dict:
+    """Score a trained model on validation and check the promotion gate.
+
+    The per-memory baseline is fitted on the same training families and scored on the same
+    validation families, so the comparison is like for like.
+    """
+    from trainer.__main__ import load_features
+
+    df, manifest = load_features(features)
+    local = io.download_dir(model_dir)
+    model, meta = load_model(local), read_meta(local)
+    train, val = df["split"] == "train", df["split"] == "val"
+    from trainer import metrics
+
+    p = model.predict_proba(df[val])
+    scores = metrics.evaluate(df.loc[val, "y"].to_numpy(), p)
+    _, baseline, _ = fit_and_score(df, "per_memory", meta["feature_set"], None, 0, train, val)
+    beats = scores["auc"] > baseline["auc"]
+    calibrated = scores["ece"] <= ECE_TOLERANCE
+    reasons = []
+    if not beats:
+        reasons.append(f"val AUC {scores['auc']:.3f} <= per-memory {baseline['auc']:.3f}")
+    if not calibrated:
+        reasons.append(f"val ECE {scores['ece']:.3f} > {ECE_TOLERANCE}")
+    report = {
+        "model_version": meta["model_version"],
+        "data_version": manifest["data_version"],
+        "val": scores,
+        "per_memory_val": baseline,
+        "gate": {
+            "passed": beats and calibrated,
+            "beats_per_memory_auc": beats,
+            "ece_within_tolerance": calibrated,
+            "ece_tolerance": ECE_TOLERANCE,
+            "reasons": reasons,
+        },
+    }
+    _write_json(out, "evaluation.json", report)
+    return report
+
+
+def register(model_dir: str, evaluation: str, models_root: str) -> dict:
+    """Copy the model to <models_root>/<version>/ and set its registry alias.
+
+    `production` if the evaluation gate passed (and <models_root>/production.json is pointed
+    at it, which recall-service loads through MODEL_URI), else `candidate`. With W&B online,
+    the same alias is added to the run's model artifact (the W&B Model Registry).
+    """
+    report = json.loads(io.read_text(evaluation, "evaluation.json"))
+    local = io.download_dir(model_dir)
+    meta = read_meta(local)
+    alias = "production" if report["gate"]["passed"] else "candidate"
+    version = meta["model_version"]
+    dest = io.join(models_root, version)
+    registration = {
+        "model_version": version,
+        "model_uri": dest,
+        "alias": alias,
+        "reasons": report["gate"]["reasons"],
+        "registered_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
+        "wandb_artifact": _wandb_alias(meta, alias),
+        "evaluation": report,
+    }
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = Path(tmp) / "model"
+        io.upload_dir(local, str(copy))
+        meta_path = copy / "meta.json"
+        meta_path.write_text(
+            json.dumps(
+                {
+                    **json.loads(meta_path.read_text()),
+                    "registry_alias": alias,
+                    "wandb_artifact": registration["wandb_artifact"],
+                },
+                indent=2,
+            )
+        )
+        (copy / "registration.json").write_text(json.dumps(registration, indent=2))
+        io.upload_dir(copy, dest)
+    if alias == "production":
+        _write_json(models_root, "production.json", registration)
+    return registration
+
+
+def _wandb_alias(meta: dict, alias: str) -> str | None:
+    """Add `alias` to the model artifact the training run logged; returns its name.
+
+    Returns None when W&B is offline (CI, mock runs): the alias then lives only in
+    registration.json and meta.json.
+    """
+    from trainer import tracking
+
+    if tracking.mode() != "online" or not meta.get("wandb_run_id"):
+        return None
+    import wandb
+
+    api = wandb.Api()
+    entity = os.environ.get("WANDB_ENTITY") or api.default_entity
+    run = api.run(f"{entity}/{tracking.PROJECT}/{meta['wandb_run_id']}")
+    artifact = next(a for a in run.logged_artifacts() if a.type == "model")
+    if alias not in artifact.aliases:
+        artifact.aliases.append(alias)
+        artifact.save()
+    return f"{entity}/{tracking.PROJECT}/{artifact.name}"
+
+
+def _write_json(base: str, name: str, data: dict) -> None:
+    """Write one JSON file under a local directory or gs:// prefix."""
+    path = io.join(base, name)
+    if not io.is_remote(base):
+        Path(base).mkdir(parents=True, exist_ok=True)
+    with fsspec.open(path, "w") as f:
+        f.write(json.dumps(data, indent=2, default=str))

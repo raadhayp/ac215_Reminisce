@@ -6,6 +6,12 @@
     python -m trainer experiments --data DIR [--steps E1,E2,E3,select,E4,E5,final,policy]
     python -m trainer report      (results JSON -> docs/examples/experiments.md)
 
+Pipeline steps (src/ml-workflow and `make pipeline-local`; see trainer/pipeline_steps.py):
+
+    python -m trainer simulate  --inputs DIR|gs:// --out DIR|gs:// [--seeds 1,2,3] [--sessions 30]
+    python -m trainer evaluate  --data DIR|gs:// --model DIR|gs:// --out DIR|gs://
+    python -m trainer register  --model DIR|gs:// --evaluation DIR|gs:// --models-root DIR|gs://
+
 --data is a session-simulator output directory (or a featurize output). W&B settings come
 from WANDB_* environment variables; without a key runs are logged offline.
 """
@@ -19,7 +25,7 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
-from trainer import data, experiments, io, report, train
+from trainer import data, experiments, io, pipeline_steps, report, train
 
 REPO = Path(__file__).resolve().parents[3]
 
@@ -136,6 +142,46 @@ def cmd_report(args) -> int:
     return 0
 
 
+def _csv(value: str) -> list[str]:
+    return [v.strip() for v in value.split(",") if v.strip()]
+
+
+def cmd_simulate(args) -> int:
+    """Simulate a training dataset from an inputs bundle (synthetic/ + ground_truth/)."""
+    manifest = pipeline_steps.simulate(
+        args.inputs,
+        args.out,
+        _csv(args.generated),
+        _csv(args.policies),
+        [int(s) for s in _csv(args.seeds)],
+        args.sessions,
+    )
+    print(json.dumps({"data_version": manifest["data_version"], **manifest["counts"]}))
+    return 0
+
+
+def cmd_evaluate(args) -> int:
+    """Validation metrics and the promotion gate for one trained model."""
+    report_ = pipeline_steps.evaluate(args.data, args.model, args.out)
+    print(json.dumps({"val": report_["val"], "gate": report_["gate"]}, indent=2))
+    return 0
+
+
+def cmd_register(args) -> int:
+    """Copy the model into the registry folder and set its alias (production or candidate)."""
+    reg = pipeline_steps.register(args.model, args.evaluation, args.models_root)
+    print(
+        json.dumps(
+            {
+                k: reg[k]
+                for k in ("model_version", "model_uri", "alias", "reasons", "wandb_artifact")
+            },
+            indent=2,
+        )
+    )
+    return 0
+
+
 def parse_args(argv: list[str]) -> argparse.Namespace:
     """Command-line arguments."""
     parser = argparse.ArgumentParser(prog="trainer", description=__doc__.splitlines()[0])
@@ -156,6 +202,21 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     e.add_argument("--policy-seeds", type=int, default=10)
     e.add_argument("--policy-sessions", type=int, default=30)
     sub.add_parser("report", help="write docs/examples/experiments.md")
+    s = sub.add_parser("simulate", help="simulated sessions from synthetic/ + ground_truth/")
+    s.add_argument("--inputs", required=True)
+    s.add_argument("--out", required=True)
+    s.add_argument("--generated", default="v2")
+    s.add_argument("--policies", default="baseline,random")
+    s.add_argument("--seeds", default="1,2,3")
+    s.add_argument("--sessions", type=int, default=30)
+    v = sub.add_parser("evaluate", help="validation metrics + promotion gate")
+    v.add_argument("--data", required=True)
+    v.add_argument("--model", required=True)
+    v.add_argument("--out", required=True)
+    r = sub.add_parser("register", help="register a model as production or candidate")
+    r.add_argument("--model", required=True)
+    r.add_argument("--evaluation", required=True)
+    r.add_argument("--models-root", required=True)
     return parser.parse_args(argv)
 
 
@@ -164,12 +225,16 @@ COMMANDS = {
     "train": cmd_train,
     "experiments": cmd_experiments,
     "report": cmd_report,
+    "simulate": cmd_simulate,
+    "evaluate": cmd_evaluate,
+    "register": cmd_register,
 }
 
 
 def main(argv: list[str] | None = None) -> int:
     """Run one subcommand."""
     args = parse_args(sys.argv[1:] if argv is None else argv)
+    pipeline_steps.load_wandb_key_from_secret()  # Vertex: key from Secret Manager
     return COMMANDS[args.command](args)
 
 
