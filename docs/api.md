@@ -16,6 +16,14 @@ belongs to another family, returns 404.
 
 ## recall-service
 
+### `GET /`
+
+The service name and where to start, so the bare URL is not a 404.
+
+```json
+{"service": "recall-service", "docs": "/docs", "health": "/health", "model": "/model"}
+```
+
 ### `GET /health`
 
 200 once the model is loaded (it loads before the service accepts requests).
@@ -92,6 +100,14 @@ Errors (422, with the reason in `detail`):
 | empty batch or more than 1000 rows | 422 |
 
 ## api-service: adaptive sessions
+
+### `GET /`
+
+The service name and where to start (api-service has no `/model`; the model is recall-service's).
+
+```json
+{"service": "api-service", "docs": "/docs", "health": "/health", "families": "/families"}
+```
 
 ### `POST /families/{family_id}/sessions`
 

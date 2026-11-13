@@ -4,6 +4,16 @@ import pytest
 from conftest import app_client, saved_model
 
 
+def test_root_lists_entry_points(client):
+    body = client.get("/").json()
+    assert body == {
+        "service": "recall-service",
+        "docs": "/docs",
+        "health": "/health",
+        "model": "/model",
+    }
+
+
 def test_health_and_model(client):
     assert client.get("/health").json()["model_version"] == "logistic-test"
     info = client.get("/model").json()

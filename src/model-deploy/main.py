@@ -104,6 +104,12 @@ def to_frame(rows: list[Features], model) -> pd.DataFrame:
     return df
 
 
+@app.get("/")
+def root():
+    """Service name and where to start, so the bare URL is not a 404."""
+    return {"service": SERVICE, "docs": "/docs", "health": "/health", "model": "/model"}
+
+
 @app.get("/health")
 def health(request: Request):
     """200 with the served model version (the model loads before the app accepts traffic)."""

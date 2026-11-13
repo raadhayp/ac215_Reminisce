@@ -11,6 +11,16 @@ from reminisce_common.images import clean_photo
 pytestmark = pytest.mark.integration
 
 
+def test_root_lists_entry_points(client):
+    body = client.get("/").json()
+    assert body == {
+        "service": "api-service",
+        "docs": "/docs",
+        "health": "/health",
+        "families": "/families",
+    }
+
+
 def test_health_and_runs_latest(client):
     assert client.get("/health").json()["database"] == "ok"
     run = client.get("/runs/latest").json()

@@ -65,6 +65,12 @@ app.include_router(sessions.router)
 app.include_router(adaptive.router)
 
 
+@app.get("/", tags=["meta"])
+def root():
+    """Service name and where to start, so the bare URL is not a 404."""
+    return {"service": SERVICE, "docs": "/docs", "health": "/health", "families": "/families"}
+
+
 @app.get("/health", tags=["meta"])
 def health():
     """200 if the API can reach Postgres, 503 otherwise (used by Docker / Kubernetes probes)."""
