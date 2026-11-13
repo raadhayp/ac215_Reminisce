@@ -150,6 +150,7 @@ ones, as a sanity check rather than evidence.
 | Vertex AI custom job | `customJobs/5238705820069265408`, succeeded; W&B run [9woze0uo](https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/9woze0uo) |
 | Vertex AI pipeline | `reminisce-recall-20261111232249`, succeeded: simulate → featurize → train → evaluate → register. Gate passed (val AUC 0.664 vs per-memory 0.621, ECE 0.023), promoted to `production` |
 | Model registry | W&B artifact `recall-logistic:v18`, alias `production`; files at `gs://reminisce-dvc-rmz/models/recall/logistic-sim-61252b2a-da44f9-45xet5bd/` |
+| Vertex AI Model Registry | Same model (`recall-logistic:v18`, W&B run `45xet5bd`) uploaded as `reminisce-recall`, model ID `6039206154024779776`, version 1, pointing at the folder above. Stored only: recall-service serves it, no Vertex endpoint is deployed |
 | W&B project | https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall |
 | Monitoring | Dashboard "Reminisce (M3)" (7 charts), 4 log-based metrics, 1 alert on api-service 5xx ([`monitoring.md`](monitoring.md)) |
 | Smoke test | `make smoke-cloud`: `/health`, `/model`, `/predict` (p = 0.565 on the example row) and the adaptive next-cue (`policy: adaptive`) all answer |
