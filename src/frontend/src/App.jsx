@@ -12,7 +12,7 @@ const TABS = [
   { id: 'upload', label: 'Upload', note: 'share a memory' },
   { id: 'graph', label: 'Memory Graph', note: 'what we know' },
   { id: 'search', label: 'Search', note: 'find a memory' },
-  { id: 'session', label: 'Session', note: 'baseline preview' },
+  { id: 'session', label: 'Session', note: 'model picks the memory' },
 ]
 
 function readStored(key, fallback) {
