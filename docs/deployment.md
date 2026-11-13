@@ -107,7 +107,8 @@ make demo-warm    # min-instances=1 on frontend, api-service, recall-service
 make demo-cold    # back to 0 afterwards
 ```
 
-`make deploy` does not change min-instances, so a redeploy keeps the warm setting.
+`make deploy` reads each service's current min-instances and deploys with the same value, so a
+redeploy keeps the warm setting. (Without the flag, `gcloud run deploy` would reset it to 0.)
 
 Cost of `demo-warm` while idle, from the Cloud Billing catalog for us-east1 (request-based
 billing, min-instance idle rate $0.0000025 per vCPU-second and per GiB-second, so $0.216 per

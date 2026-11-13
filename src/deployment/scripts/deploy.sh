@@ -96,8 +96,14 @@ data_mounts() {
   mounts "${specs[@]}"
 }
 
-# No --min-instances here: new services start at 0, and a redeploy keeps the current value
-# (so `make demo-warm` survives `make deploy`).
+# A deploy without --min-instances resets it to 0, so each service is redeployed with the
+# value it has now (0 for a new service). That keeps `make demo-warm` through `make deploy`.
+min_instances() {
+  local n
+  n="$("${G[@]}" run services describe "$1" --region "$GCP_REGION" \
+    --format 'value(spec.template.metadata.annotations."autoscaling.knative.dev/minScale")' 2>/dev/null)"
+  echo "${n:-0}"
+}
 COMMON_RUN=(--region "$GCP_REGION" --service-account "$RUN_SA_EMAIL" --labels "$LABELS"
             --execution-environment gen2)
 
@@ -131,7 +137,7 @@ EOF
   # The W&B key is mounted only when the model comes from the W&B registry.
   local wandb_secret=(--remove-secrets WANDB_API_KEY)
   [ -z "$model_uri" ] && wandb_secret=(--set-secrets WANDB_API_KEY=wandb-api-key:latest)
-  "${G[@]}" run deploy recall-service "${COMMON_RUN[@]}" --image "$(image recall-service)" \
+  "${G[@]}" run deploy recall-service "${COMMON_RUN[@]}" --min-instances "$(min_instances recall-service)" --image "$(image recall-service)" \
     --port 8080 --memory 1Gi --cpu 1 --max-instances "$MAX_INSTANCES" \
     --env-vars-file "$TMP/recall.yaml" "${wandb_secret[@]}" \
     --allow-unauthenticated
@@ -139,7 +145,7 @@ EOF
 
   say "data-processor (service; internal callers only)"
   { settings_env; echo 'PROCESSOR_PORT: "8080"'; } >"$TMP/processor.yaml"
-  "${G[@]}" run deploy data-processor "${COMMON_RUN[@]}" --image "$(image data-processor)" \
+  "${G[@]}" run deploy data-processor "${COMMON_RUN[@]}" --min-instances "$(min_instances data-processor)" --image "$(image data-processor)" \
     --port 8080 --memory 2Gi --cpu 1 --max-instances "$MAX_INSTANCES" \
     --env-vars-file "$TMP/processor.yaml" --set-secrets POSTGRES_PASSWORD=db-password:latest \
     --set-cloudsql-instances "$SQL_CONN" "${vols[@]}" --no-allow-unauthenticated
@@ -151,13 +157,13 @@ EOF
     echo "RECALL_SERVICE_URL: \"$recall_url\""
     echo 'RECALL_TIMEOUT_S: "10"'
   } >"$TMP/api.yaml"
-  "${G[@]}" run deploy api-service "${COMMON_RUN[@]}" --image "$(image api-service)" \
+  "${G[@]}" run deploy api-service "${COMMON_RUN[@]}" --min-instances "$(min_instances api-service)" --image "$(image api-service)" \
     --port 8080 --memory 2Gi --cpu 1 --max-instances "$MAX_INSTANCES" \
     --env-vars-file "$TMP/api.yaml" --set-secrets POSTGRES_PASSWORD=db-password:latest \
     --set-cloudsql-instances "$SQL_CONN" "${vols[@]}" --allow-unauthenticated
 
   say "frontend"
-  "${G[@]}" run deploy frontend "${COMMON_RUN[@]}" --image "$(image frontend)" \
+  "${G[@]}" run deploy frontend "${COMMON_RUN[@]}" --min-instances "$(min_instances frontend)" --image "$(image frontend)" \
     --port 8080 --memory 512Mi --cpu 1 --max-instances "$MAX_INSTANCES" \
     --set-env-vars "API_UPSTREAM=$(service_url api-service)" --allow-unauthenticated
 }
