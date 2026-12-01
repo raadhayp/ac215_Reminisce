@@ -13,6 +13,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=9.1",
+    "pytest-cov>=7.1",
     "pyyaml==6.0.3",
 ]
 
@@ -20,4 +21,8 @@ dev = [
 package = false
 
 [tool.pytest.ini_options]
+addopts = "--cov=. --cov-report=term-missing --cov-report=xml"
 testpaths = ["tests"]
+
+[tool.coverage.run]
+omit = ["tests/*"]
