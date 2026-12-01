@@ -28,6 +28,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from reminisce_common.features import LIFE_PERIODS
 from reminisce_common.policy import COVERAGE_WINDOW
 from simulator.patient import Patient
 from simulator.policies import AdaptivePolicy, BaselinePolicy, RandomPolicy
@@ -266,6 +267,88 @@ def trajectory_figure(cards: pd.DataFrame, path: Path) -> Path:
     fig.savefig(path, dpi=130)
     plt.close(fig)
     return path
+
+
+MIN_CUES_PER_MEMORY = 10  # per-memory calibration needs enough cues to mean anything
+
+
+def _period(rows: pd.DataFrame) -> pd.Series:
+    """The life period back from the lp_* one-hot features ('unknown' for undated memories)."""
+    cols = [f"lp_{p}" for p in LIFE_PERIODS]
+    found = rows[cols].idxmax(axis=1).str.removeprefix("lp_")
+    return found.where(rows[cols].sum(axis=1) > 0, "unknown")
+
+
+def _group_table(df: pd.DataFrame, by: str) -> list[dict]:
+    """Observed vs predicted unaided rate per group, with the gap."""
+    out = []
+    for value, g in df.groupby(by, sort=True):
+        out.append(
+            {
+                by: value if isinstance(value, str) else int(value),
+                "cues": len(g),
+                "memories": int(g[["family_id", "memory_id"]].drop_duplicates().shape[0]),
+                "observed": float(g["y"].mean()),
+                "predicted": float(g["p"].mean()),
+                "gap": float(g["p"].mean() - g["y"].mean()),
+            }
+        )
+    return out
+
+
+def per_memory_report(rows: pd.DataFrame, p: np.ndarray) -> dict:
+    """Per-memory evaluation of a recall model on held-out cues (M1 feedback).
+
+    `rows` are feature rows (family_id, memory_id, policy, seed, day, y, lp_*,
+    emotional_weight); `p` the model's predicted unaided-recall probability for each.
+
+    - trajectory: for each memory in each simulated run, the unaided rate over its first
+      third of cues vs its last third, observed and predicted; summarized by the share of
+      memories that improve or decline, and how well predicted changes track observed ones.
+    - calibration: for each memory (all runs pooled, at least MIN_CUES_PER_MEMORY cues),
+      |mean predicted - observed unaided rate|; summarized by median, 90th percentile and
+      the share within 0.10.
+    - by life period and by emotional weight: observed vs predicted unaided rate per group.
+    """
+    df = rows.assign(
+        p=np.asarray(p, float),
+        life_period=_period(rows),
+        weight=(rows["emotional_weight"] * 2 + 3).round().astype(int),
+    )
+    changes = []
+    for _, g in df.sort_values("day").groupby(["family_id", "memory_id", "policy", "seed"]):
+        third = len(g) // 3
+        if third < 1:
+            continue
+        first, last = g.iloc[:third], g.iloc[-third:]
+        changes.append((last["y"].mean() - first["y"].mean(), last["p"].mean() - first["p"].mean()))
+    obs, pred = (np.array(c) for c in zip(*changes, strict=True)) if changes else ([], [])
+    per_mem = df.groupby(["family_id", "memory_id"]).agg(
+        cues=("y", "size"), observed=("y", "mean"), predicted=("p", "mean")
+    )
+    per_mem = per_mem[per_mem["cues"] >= MIN_CUES_PER_MEMORY]
+    gaps = (per_mem["predicted"] - per_mem["observed"]).abs()
+    return {
+        "trajectory": {
+            "memory_runs": len(changes),
+            "share_improving": float(np.mean(np.asarray(obs) > 0.05)) if changes else None,
+            "share_declining": float(np.mean(np.asarray(obs) < -0.05)) if changes else None,
+            "mean_observed_change": float(np.mean(obs)) if changes else None,
+            "mean_predicted_change": float(np.mean(pred)) if changes else None,
+            "change_correlation": float(np.corrcoef(obs, pred)[0, 1])
+            if len(changes) > 2 and np.std(obs) > 0 and np.std(pred) > 0
+            else None,
+            "change_mae": float(np.mean(np.abs(obs - pred))) if changes else None,
+        },
+        "calibration": {
+            "memories": len(per_mem),
+            "median_gap": float(gaps.median()) if len(gaps) else None,
+            "p90_gap": float(gaps.quantile(0.9)) if len(gaps) else None,
+            "share_within_0_10": float((gaps <= 0.10).mean()) if len(gaps) else None,
+        },
+        "by_life_period": _group_table(df, "life_period"),
+        "by_emotional_weight": _group_table(df, "weight"),
+    }
 
 
 def predictor(model) -> Predictor:

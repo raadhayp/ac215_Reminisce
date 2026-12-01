@@ -10,9 +10,9 @@ from generator.sampling import rng_for
 
 TRAITS: dict[str, dict[str, str]] = {
     "verbosity": {
-        "terse": "Writes briefly: notes of 20-40 words, short sentences.",
-        "moderate": "Writes a normal amount: notes of 40-90 words.",
-        "expansive": "Writes at length: notes of 90-140 words, with asides.",
+        "terse": "Writes briefly: notes of 10-30 words, short sentences or fragments.",
+        "moderate": "Writes a normal amount: notes of 30-70 words.",
+        "expansive": "Writes at length: notes of 70-130 words, with asides.",
     },
     "warmth": {
         "reserved": "Matter-of-fact and understated; few exclamations or endearments.",

@@ -3,11 +3,12 @@
 import json
 from pathlib import Path
 
-from trainer.experiments import ECE_TOLERANCE, LOG_LOSS_TIE, RESULTS
+from trainer import experiments
+from trainer.experiments import ECE_TOLERANCE, LOG_LOSS_TIE
 
 
 def _load(name: str):
-    path = RESULTS / f"{name}.json"
+    path = experiments.RESULTS / f"{name}.json"
     return json.loads(path.read_text()) if path.is_file() else None
 
 
@@ -161,18 +162,54 @@ def write(path: Path) -> Path:
             "![Reliability on test](figures/calibration_test.png)",
             "",
         ]
+    pm = final.get("per_memory") if final else None
+    if pm:
+        t, c = pm["trajectory"], pm["calibration"]
+        parts += [
+            "## Per-memory evaluation (test families)",
+            "",
+            f"Calibration per memory ({c['memories']} memories with at least 10 cues): median "
+            f"|predicted - observed| {_f(c['median_gap'])}, 90th percentile {_f(c['p90_gap'])}, "
+            f"{_f(c['share_within_0_10'])} of memories within 0.10.",
+            "",
+            f"Unaided-rate trajectory ({t['memory_runs']} memory runs, first vs last third of "
+            f"each memory's cues): {_f(t['share_improving'])} improve, "
+            f"{_f(t['share_declining'])} decline; mean change observed "
+            f"{_f(t['mean_observed_change'])}, predicted {_f(t['mean_predicted_change'])}; "
+            f"correlation of predicted with observed change {_f(t['change_correlation'])}, "
+            f"mean absolute error {_f(t['change_mae'])}.",
+            "",
+        ]
+        for key, label in (("by_life_period", "life_period"), ("by_emotional_weight", "weight")):
+            parts += [
+                _table(
+                    [label, "cues", "memories", "observed unaided", "predicted", "gap"],
+                    [
+                        [
+                            g[label],
+                            g["cues"],
+                            g["memories"],
+                            _f(g["observed"]),
+                            _f(g["predicted"]),
+                            _f(g["gap"]),
+                        ]
+                        for g in pm[key]
+                    ],
+                ),
+                "",
+            ]
     e4 = _load("E4")
     if e4:
         parts += [
             "## E4: robustness to wrong assumptions",
             "",
-            "Trained on exponential-forgetting families only; scored on held-out "
-            "exponential families and on every power-law and retrograde-gradient family.",
+            "Trained on one forgetting rule's families only; scored on that rule's held-out "
+            "test families (in distribution) and on every family of the other rules.",
             "",
             _table(
-                ["model", "tested on", *HEAD[1:]],
+                ["model", "trained on", "tested on", *HEAD[1:]],
                 [
-                    [r["family"], r["test_rule"], *row[1:]]
+                    [r["family"], r.get("train_rule", "exponential"), r["test_rule"], *row[1:]]
                     for r, row in zip(e4, _metric_rows(e4, lambda r: ""), strict=True)
                 ],
             ),

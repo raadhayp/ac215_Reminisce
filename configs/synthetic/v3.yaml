@@ -64,7 +64,9 @@ writer_mix: {openai: 1, anthropic: 1, gemini: 1}
 
 # Persona traits per uploader: style only, never facts (generator/personas.py).
 personas:
-  verbosity: {terse: 1, moderate: 2, expansive: 1}
+  # Weighted toward short notes: the 50 pilot descriptions have a median of ~22 words and
+  # vary a lot in length, while v2's one-writer text was ~72 words every time.
+  verbosity: {terse: 2, moderate: 2, expansive: 1}
   warmth: {reserved: 1, warm: 2, effusive: 1}
   detail_focus: {sensory: 1, people: 1, places: 1, objects: 1}
   date_style: {precise: 1, approximate: 1, relative: 1}
@@ -76,7 +78,7 @@ max_retries: 3                # 2 tries with the planned writer, then the fallba
 max_cost_usd: 15
 
 validation:
-  notes_words: [15, 160]      # terse personas write 20-40 words
+  notes_words: [8, 160]       # terse personas write 10-30 words
   sparse_notes_words: [2, 24]
   near_duplicate_threshold: 0.93
   max_repeated_5gram_share: 0.05          # same limit as v2's real-model text
