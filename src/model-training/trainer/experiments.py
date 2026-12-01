@@ -162,6 +162,8 @@ def select(e1_results: list[dict], e3_results: list[dict]) -> dict:
     3. Lowest validation log-loss wins; any candidate within LOG_LOSS_TIE of it that is
        simpler (HLR < logistic < MLP < LightGBM) wins instead.
     4. Report whether the winner beats the per-memory rate on validation AUC.
+
+    If no candidate passes step 2 there is no winner: "winner" is None and "reason" says why.
     """
     best = {}
     for r in e1_results:
@@ -173,22 +175,37 @@ def select(e1_results: list[dict], e3_results: list[dict]) -> dict:
             best[r["family"]] = r
     candidates = {f: r for f, r in best.items() if r["metrics"]["ece"] <= ECE_TOLERANCE}
     rejected = sorted(set(best) - set(candidates))
-    lowest = min(r["metrics"]["log_loss"] for r in candidates.values())
-    close = [f for f, r in candidates.items() if r["metrics"]["log_loss"] <= lowest + LOG_LOSS_TIE]
-    winner = min(close, key=SIMPLICITY.index)
     per_memory_auc = best["per_memory"]["metrics"]["auc"]
-    return {
-        "winner": winner,
-        "params": best[winner]["params"],
-        "winner_val": best[winner]["metrics"],
+    common = {
         "best_per_family": {
             f: {"params": r["params"], **r["metrics"], "run": r["name"]} for f, r in best.items()
         },
         "rejected_for_calibration": rejected,
+        "per_memory_val_auc": per_memory_auc,
+    }
+    if not candidates:
+        return {
+            **common,
+            "winner": None,
+            "reason": f"every candidate has validation ECE above {ECE_TOLERANCE} (calibration)",
+            "params": {},
+            "winner_val": {},
+            "within_tie": [],
+            "lowest_log_loss": None,
+            "beats_per_memory_auc": False,
+        }
+    lowest = min(r["metrics"]["log_loss"] for r in candidates.values())
+    close = [f for f, r in candidates.items() if r["metrics"]["log_loss"] <= lowest + LOG_LOSS_TIE]
+    winner = min(close, key=SIMPLICITY.index)
+    return {
+        **common,
+        "winner": winner,
+        "reason": None,
+        "params": best[winner]["params"],
+        "winner_val": best[winner]["metrics"],
         "within_tie": sorted(close, key=SIMPLICITY.index),
         "lowest_log_loss": lowest,
         "beats_per_memory_auc": best[winner]["metrics"]["auc"] > per_memory_auc,
-        "per_memory_val_auc": per_memory_auc,
     }
 
 
