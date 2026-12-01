@@ -23,6 +23,7 @@ RUN python -c "from fastembed import TextEmbedding; TextEmbedding('${EMBEDDING_M
     && chmod -R a+rX /opt/fastembed
 
 COPY api-service/*.py ./
+COPY api-service/prompts ./prompts
 
 RUN useradd --create-home --uid 1000 app
 USER app
