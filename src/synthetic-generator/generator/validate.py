@@ -24,6 +24,26 @@ def run_models(write_log: WriteLog, media_log: dict, embedding_model: str) -> di
     }
 
 
+def style_groups(
+    families: dict[str, SyntheticFamily], specs: dict, labels: Labels, write_log: WriteLog
+) -> dict[str, dict[str, list[str]]]:
+    """Non-sparse notes grouped by the writer that wrote them and by each persona trait."""
+    sparse = {(s.family_id, s.memory_key, s.upload) for s in labels.sparse_items}
+    writer_of = {f.family_id: f.writer or write_log.writer for f in write_log.families}
+    groups: dict[str, dict[str, list[str]]] = {"all": {"all": []}, "writer": {}}
+    for fid, family in families.items():
+        personas = specs[fid].personas
+        for memory in family.memories:
+            for i, up in enumerate(memory.uploads):
+                if (fid, memory.memory_key, i) in sparse:
+                    continue
+                groups["all"]["all"].append(up.notes)
+                groups["writer"].setdefault(writer_of.get(fid, "unknown"), []).append(up.notes)
+                for trait, value in personas.get(up.uploader, {}).items():
+                    groups.setdefault(trait, {}).setdefault(value, []).append(up.notes)
+    return groups
+
+
 def load_json(path: Path) -> dict:
     return json.loads(path.read_text())
 
@@ -80,6 +100,10 @@ def validate_dataset(
     results["template_collapse"], share = checks.template_collapse_problems(
         notes, config, write_log.writer
     )
+    groups = style_groups(families, by_spec, labels, write_log)
+    results["style_diversity"], style = checks.style_diversity_problems(
+        groups, len(families), config
+    )
     axes = checks.coverage_axes(specs, truths, config)
     results["coverage"] = checks.coverage_problems(axes, len(specs), config)
     realized, mismatches = checks.realized_hard_cases(families, labels)
@@ -99,8 +123,6 @@ def validate_dataset(
     passed = all(s != "fail" for s in status.values())
     tokens_in = sum(f.input_tokens for f in write_log.families)
     tokens_out = sum(f.output_tokens for f in write_log.families)
-    cached_in = sum(f.cached_input_tokens for f in write_log.families)
-    cached_out = sum(f.cached_output_tokens for f in write_log.families)
     report = {
         "dataset": config.dataset,
         "passed": passed,
@@ -136,10 +158,28 @@ def validate_dataset(
             axis: {"target": _round(t), "realized": _round(r)} for axis, (t, r) in axes.items()
         },
         "hard_cases": {"configured": wanted, "realized": realized},
+        "writers": writer_summary(write_log, config),
+        "style": style,
         "cost_usd": {
-            "write_actual": round(text_cost(config.prices, tokens_in, tokens_out), 4),
+            "write_actual": round(
+                sum(
+                    text_cost(config.prices.writer(f.writer), f.input_tokens, f.output_tokens)
+                    for f in write_log.families
+                ),
+                4,
+            ),
             "write_tokens": {"input": tokens_in, "output": tokens_out},
-            "write_replayed": round(text_cost(config.prices, cached_in, cached_out), 4),
+            "write_replayed": round(
+                sum(
+                    text_cost(
+                        config.prices.writer(f.writer),
+                        f.cached_input_tokens,
+                        f.cached_output_tokens,
+                    )
+                    for f in write_log.families
+                ),
+                4,
+            ),
             "media_estimate": media_log.get("estimate_usd", 0.0),
             "media_actual": media_log.get("actual_usd", 0.0),
         },
@@ -147,6 +187,35 @@ def validate_dataset(
     (out / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     (out / "report.md").write_text(render_markdown(report))
     return report
+
+
+def writer_summary(write_log: WriteLog, config: GeneratorConfig) -> list[dict]:
+    """Per provider: planned and saved families, fallbacks, drops, models and paid cost."""
+    rows: dict[str, dict] = {}
+    for f in write_log.families:
+        for key, field in ((f.planned_writer, "planned"), (f.writer, "written")):
+            if key:
+                row = rows.setdefault(
+                    key,
+                    {"planned": 0, "written": 0, "fell_back": 0, "dropped": 0, "models": set()},
+                )
+                row[field] += 1
+        planned = f.planned_writer or f.writer
+        if planned and planned in rows:
+            rows[planned]["fell_back"] += bool(f.fallback)
+            rows[planned]["dropped"] += f.status == "dropped"
+        if f.writer and f.model:
+            rows[f.writer]["models"].add(f.model)
+    for name, row in rows.items():
+        mine = [f for f in write_log.families if f.writer == name]
+        row["cost_usd"] = round(
+            sum(
+                text_cost(config.prices.writer(name), f.input_tokens, f.output_tokens) for f in mine
+            ),
+            4,
+        )
+        row["models"] = sorted(row["models"])
+    return [{"writer": name, **row} for name, row in sorted(rows.items())]
 
 
 def _round(shares: dict[str, float]) -> dict[str, float]:
@@ -216,6 +285,33 @@ def render_markdown(report: dict) -> str:
     ]
     for kind, count in hc["configured"].items():
         lines.append(f"| {kind} | {count} | {hc['realized'].get(kind, 0)} |")
+    lines += [
+        "",
+        "## Writers",
+        "",
+        "| Writer | Planned | Written | Fell back | Dropped | Models | Paid (USD) |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for w in report["writers"]:
+        lines.append(
+            f"| {w['writer']} | {w['planned']} | {w['written']} | {w['fell_back']} | "
+            f"{w['dropped']} | {', '.join(w['models']) or '-'} | {w['cost_usd']:.2f} |"
+        )
+    lines += [
+        "",
+        "## Style (non-sparse notes)",
+        "",
+        "STTR is the type-token ratio over 100-word windows (higher = more varied vocabulary).",
+        "",
+        "| Group | Value | Notes | Mean words | SD words | Length CV | STTR |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for axis, by_value in report["style"].items():
+        for value, m in by_value.items():
+            lines.append(
+                f"| {axis} | {value} | {m['notes']} | {m['mean_words']} | {m['sd_words']} | "
+                f"{m['length_cv']} | {m['sttr'] if m['sttr'] is not None else '-'} |"
+            )
     cost = report["cost_usd"]
     lines += [
         "",

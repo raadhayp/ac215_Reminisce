@@ -138,7 +138,11 @@ def write_upload(
             openers = tuple(t for t in theme.openers if "{ref}" in t)
             opener_slots = {**slots, "ref": first}
         sentences = _pick(rng, openers, opener_slots)
-        sentences += _pick(rng, theme.details, slots, k=rng.choice([2, 3]))
+        n_details = rng.choice([2, 3])
+        # A persona's verbosity changes only how many detail sentences are used.
+        verbosity = family.personas.get(upload.uploader, {}).get("verbosity")
+        n_details = {"terse": n_details - 1, "expansive": 5}.get(verbosity, n_details)
+        sentences += _pick(rng, theme.details, slots, k=n_details)
         # Everyone in people_mentioned is named somewhere in the notes.
         missing = [o for o in others if o not in " ".join(sentences)]
         if missing:
