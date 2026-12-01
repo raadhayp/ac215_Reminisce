@@ -87,6 +87,7 @@ def load_memories(family_dir: Path) -> list[dict]:
 
     Only family-supplied fields are used: the written notes, date, place and people.
     `index` is the item's position in the manifest, 1-based (its external_ref is index - 1).
+    Each memory also carries the family's `allow_external_models` consent (default False).
     """
     manifest = yaml.safe_load((family_dir / "manifest.yaml").read_text())
     focal = manifest["focal_person"]["name"].split()[0].lower()
@@ -104,6 +105,8 @@ def load_memories(family_dir: Path) -> list[dict]:
                 "place": item.get("place"),
                 "people": people,
                 "date": item.get("approx_date"),
+                # The family's consent to external models (OpenAI); absent means no.
+                "allow_external_models": manifest.get("allow_external_models") is True,
             }
         )
     return memories

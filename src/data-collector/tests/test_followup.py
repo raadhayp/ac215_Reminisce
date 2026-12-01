@@ -35,12 +35,13 @@ ITEMS = [
 ]
 
 
-def write_manifest(root, family_id="fu-a"):
+def write_manifest(root, family_id="fu-a", allow=None):
     """A two-memory manifest in the pilot's format."""
     folder = root / family_id
     folder.mkdir(parents=True)
     manifest = {
         "family_id": family_id,
+        **({"allow_external_models": allow} if allow is not None else {}),
         "focal_person": {"name": "Sam", "birth_year": 2004},
         "people": [],
         "items": [
@@ -286,12 +287,23 @@ def test_llm_pass_without_a_key_keeps_the_rules(monkeypatch, tmp_path):
 
 def test_llm_estimate_is_small_and_over_budget_stops(monkeypatch, tmp_path):
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
-    memories = {"fu-a": score.load_memories(write_manifest(tmp_path))}
+    memories = {"fu-a": score.load_memories(write_manifest(tmp_path, allow=True))}
     assert 0 < followup_llm.estimate_usd([CALL], memories) < 0.1
     with pytest.raises(SystemExit):
         followup_llm.llm_pass(
             [{"pilot_id": "fu-a", "rows": []}], [CALL], memories, 0.0, True, tmp_path
         )
+
+
+def test_llm_pass_skips_families_without_external_model_consent(monkeypatch, tmp_path):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    sent = []
+    monkeypatch.setattr(followup_llm, "request", lambda body, key: sent.append(body))
+    memories = {"fu-a": score.load_memories(write_manifest(tmp_path))}
+    assert not any(m["allow_external_models"] for m in memories["fu-a"])  # absent -> False
+    drafts = [{"pilot_id": "fu-a", "rows": [{"memory_index": 1}]}]
+    assert followup_llm.llm_pass(drafts, [CALL], memories, 3.0, True, tmp_path) == drafts
+    assert sent == []
 
 
 # Database loading

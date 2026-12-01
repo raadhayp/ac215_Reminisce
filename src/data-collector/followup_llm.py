@@ -181,13 +181,23 @@ def llm_pass(
 ) -> list[dict]:
     """Replace each call's rule-based rows with the LLM's, after a cost check.
 
-    A call whose response is unusable (wrong memory indexes) keeps its rule-based rows.
+    A call whose response is unusable (wrong memory indexes) keeps its rule-based rows, and so
+    does every family whose manifest does not set allow_external_models: true (nothing of
+    theirs is sent).
     Actual token usage and cost are appended to work_dir/llm_cost.jsonl.
     """
     key = os.environ.get("OPENAI_API_KEY", "")
     if not key:
         print("OPENAI_API_KEY is not set: keeping the rule-based drafts")
         return drafts
+    allowed = {
+        pid
+        for pid, mems in memories.items()
+        if mems and all(m.get("allow_external_models") is True for m in mems)
+    }
+    for pid in sorted({d["pilot_id"] for d in drafts} - allowed):
+        print(f"{pid}: no consent to external models; skipped, rule-based rows kept")
+    calls = [c for c in calls if c["pilot_id"] in allowed]
     estimate = estimate_usd(calls, memories)
     print(f"LLM pass: {len(calls)} requests to {MODEL}, estimated at most ${estimate:.2f}")
     if estimate > budget_usd:
@@ -198,6 +208,9 @@ def llm_pass(
     out, used_in, used_out = [], 0, 0
     for draft in drafts:
         pid = draft["pilot_id"]
+        if pid not in allowed:
+            out.append(draft)
+            continue
         body = {
             "model": MODEL,
             "reasoning_effort": "low",
