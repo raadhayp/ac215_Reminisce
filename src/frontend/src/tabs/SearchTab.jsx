@@ -106,7 +106,7 @@ export default function SearchTab({ familyId }) {
                   </span>
                 </div>
                 <details>
-                  <summary>Retrieved text</summary>
+                  <summary>Retrieved chunk text</summary>
                   <pre>{r.chunk_text}</pre>
                 </details>
               </Card>

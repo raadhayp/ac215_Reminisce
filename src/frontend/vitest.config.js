@@ -1,7 +1,9 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
-// Unit tests: components and tabs rendered in jsdom with fetch mocked (no API needed).
+// Unit tests (Vitest + Testing Library) in a simulated browser (jsdom), with fetch mocked.
+// Only src/**/*.test.*: the Playwright tests in e2e/ are named *.e2e.js and run against the
+// real stack instead. CI adds the JUnit reporter on the command line (.github/workflows/ci.yml).
 export default defineConfig({
   plugins: [react()],
   test: {
@@ -12,8 +14,8 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{js,jsx}'],
-      exclude: ['src/main.jsx', 'src/test/**', 'src/**/*.test.{js,jsx}'],
-      reporter: ['text', 'json-summary'],
+      exclude: ['src/**/*.test.{js,jsx}', 'src/main.jsx', 'src/test/**'],
+      reporter: ['text', 'cobertura'],
     },
   },
 })

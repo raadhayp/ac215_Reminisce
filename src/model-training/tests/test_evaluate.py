@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from reminisce_common import scoring
 from trainer import metrics
 from trainer.evaluate import (
     bootstrap_ci,
@@ -56,6 +57,45 @@ def test_coverage_by_session():
     ok = coverage_by_session(att, ["a", "b"], 7)
     # b was cued in session 1 only: the window 1..5 covers it, the window 2..6 does not.
     assert ok == [True, True, True, True, True, True, False]
+
+
+def test_shared_scoring_matches_the_evaluator():
+    """The API scores real sessions with reminisce_common.scoring; pin it to session_report."""
+    rows = [
+        ("unaided", 0, 0, "high", 2000),
+        ("hinted", 2, 0, None, None),
+        ("incorrect", 1, 0, "low", 9000),
+        ("missed", 3, 0, "medium", 15000),
+    ]
+    card = session_report(_cues(rows), coverage_ok=True)
+    cues = [
+        dict(
+            zip(
+                ["outcome", "hint_level", "start_hint_level", "resonance", "response_latency_ms"],
+                r,
+                strict=True,
+            )
+        )
+        for r in rows
+    ]
+    shared = scoring.session_card(cues, coverage_ok=True)
+    for key in (
+        "cues",
+        "recall_score",
+        "hint_cost",
+        "unaided_rate",
+        "resonance_high",
+        "resonance_medium",
+        "resonance_low",
+        "median_latency_ms",
+        "composite",
+    ):
+        assert shared[key] == pytest.approx(card[key]), key
+    att = pd.DataFrame({"session_index": [0, 1, 2, 3, 4, 5, 6], "event_id": list("abaaaaa")})
+    by_session = [set(g) for _, g in att.groupby("session_index")["event_id"]]
+    assert [ok for ok, _ in scoring.coverage(by_session, ["a", "b"])] == coverage_by_session(
+        att, ["a", "b"], 7
+    )
 
 
 def test_bootstrap_ci_contains_the_true_difference():

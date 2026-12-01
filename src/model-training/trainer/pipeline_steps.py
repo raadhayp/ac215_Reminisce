@@ -9,7 +9,8 @@ files under /gcs/<bucket>/ (Cloud Storage FUSE), so the steps only ever see path
 
 The registry decision (register) follows docs/model_selection.md: a model is promoted to
 `production` only if it beats the per-memory baseline on validation AUC and its validation
-ECE is within ECE_TOLERANCE. Otherwise it is registered as `candidate`, with the reason.
+ECE is within ECE_TOLERANCE, and it also has a lower validation log-loss than the current
+production model (if there is one). Otherwise it is registered as `candidate`, with the reason.
 """
 
 import base64
@@ -123,21 +124,25 @@ def evaluate(features: str, model_dir: str, out: str) -> dict:
 def register(model_dir: str, evaluation: str, models_root: str) -> dict:
     """Copy the model to <models_root>/<version>/ and set its registry alias.
 
-    `production` if the evaluation gate passed (and <models_root>/production.json is pointed
-    at it, which recall-service loads through MODEL_URI), else `candidate`. With W&B online,
-    the same alias is added to the run's model artifact (the W&B Model Registry).
+    `production` if the evaluation gate passed and the model beats the current production
+    model (<models_root>/production.json, which recall-service loads through MODEL_URI) on
+    validation log-loss; production.json is then pointed at it. Else `candidate`. With W&B
+    online, the same alias is added to the run's model artifact (the W&B Model Registry).
     """
     report = json.loads(io.read_text(evaluation, "evaluation.json"))
     local = io.download_dir(model_dir)
     meta = read_meta(local)
-    alias = "production" if report["gate"]["passed"] else "candidate"
+    reasons = list(report["gate"]["reasons"])
+    if report["gate"]["passed"]:
+        reasons += _worse_than_production(models_root, report["val"]["log_loss"])
+    alias = "production" if report["gate"]["passed"] and not reasons else "candidate"
     version = meta["model_version"]
     dest = io.join(models_root, version)
     registration = {
         "model_version": version,
         "model_uri": dest,
         "alias": alias,
-        "reasons": report["gate"]["reasons"],
+        "reasons": reasons,
         "registered_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
         **_wandb_alias(meta, alias),
         "evaluation": report,
@@ -162,6 +167,24 @@ def register(model_dir: str, evaluation: str, models_root: str) -> dict:
     if alias == "production":
         _write_json(models_root, "production.json", registration)
     return registration
+
+
+def _worse_than_production(models_root: str, log_loss: float) -> list[str]:
+    """A reason not to promote if the current production model has a lower val log-loss.
+
+    No production.json yet means nothing to beat (empty list).
+    shortcut: compares with the log-loss recorded when production was registered, which is on
+    the same validation set only while the data version is unchanged; re-score both models on
+    the new validation split if data versions start changing between pipeline runs.
+    """
+    path = io.join(models_root, "production.json")
+    if not fsspec.core.url_to_fs(path)[0].exists(path):
+        return []
+    prod = json.loads(io.read_text(models_root, "production.json"))
+    prod_loss = prod["evaluation"]["val"]["log_loss"]
+    if log_loss < prod_loss:
+        return []
+    return [f"val log-loss {log_loss:.4f} >= production {prod['model_version']} {prod_loss:.4f}"]
 
 
 def _wandb_alias(meta: dict, alias: str) -> dict:
