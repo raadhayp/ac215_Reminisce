@@ -675,15 +675,22 @@ def process_item(pool, item_id: str, logger: logging.Logger) -> str:
     """Process one media item by id (a child voice note is processed via its photo).
 
     A voice note added after its photo was processed is folded into the photo's event on its
-    own (add_voice_note). An item that is already done is skipped, so a second processor
-    instance never repeats the work. Returns the final status: 'done' or 'failed'.
+    own (add_voice_note). An item that is already done, or `processing` within its lease (another
+    instance has it), is skipped, so the work is never repeated. Returns the final status:
+    'done' or 'failed', or 'processing' for an item skipped because it is leased elsewhere.
     """
     with pool.connection() as conn:
-        item = db.fetch_one_global(conn, "SELECT * FROM media_items WHERE id = %(id)s", id=item_id)
+        item = db.fetch_one_global(
+            conn,
+            """SELECT *, updated_at >= now() - %(lease)s * interval '1 minute' AS leased
+               FROM media_items WHERE id = %(id)s""",
+            id=item_id,
+            lease=get_settings().processing_lease_minutes,
+        )
         if item is None:
             raise KeyError(item_id)
-        if item["status"] == "done":
-            return "done"
+        if item["status"] == "done" or (item["status"] == "processing" and item["leased"]):
+            return item["status"]
         root = item
         if item["parent_media_id"]:
             root = db.fetch_one_global(
@@ -723,9 +730,14 @@ def pending_uploads(pool) -> list[str]:
     """Ids of every pending upload root, plus pending voice notes whose photo is already done
     (added later), oldest first (the startup batch's work queue)."""
     with pool.connection() as conn:
-        # Items left `processing` by a crash or restart are retried.
+        # Items left `processing` by a crash or restart are retried once their lease is over;
+        # younger ones may belong to another running instance.
         db.execute_global(
-            conn, "UPDATE media_items SET status = 'pending' WHERE status = 'processing'"
+            conn,
+            """UPDATE media_items SET status = 'pending', updated_at = now()
+               WHERE status = 'processing'
+                 AND updated_at < now() - %(lease)s * interval '1 minute'""",
+            lease=get_settings().processing_lease_minutes,
         )
         rows = db.fetch_all_global(
             conn,

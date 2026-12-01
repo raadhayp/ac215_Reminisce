@@ -532,6 +532,53 @@ def test_voice_note_added_to_a_processed_photo_is_processed(test_db, pool, logge
     assert orchestrator.pending_uploads(pool) == []
 
 
+def test_only_stale_processing_items_are_retried(test_db, pool, logger):
+    """Another instance may still be working on a fresh `processing` item: leave it alone."""
+    import orchestrator
+
+    family, base = load_family(test_db, "fam-russo")
+    with pool.connection() as conn:
+        seed_family(conn, family)
+        fresh, stale = (
+            register(conn, family, base, memory(family, k)["uploads"][0], with_audio=False)
+            for k in ("r01", "r02")
+        )
+        for item, age in ((fresh, "1 minute"), (stale, "1 hour")):  # default lease: 15 minutes
+            db.execute(
+                conn,
+                """UPDATE media_items SET status = 'processing',
+                          updated_at = now() - %(age)s::interval
+                   WHERE family_id = %(family_id)s AND id = %(id)s""",
+                family_id="fam-russo",
+                id=item,
+                age=age,
+            )
+    assert orchestrator.pending_uploads(pool) == [stale]
+    assert orchestrator.process_item(pool, fresh, logger) == "processing"  # leased elsewhere
+    with pool.connection() as conn:
+        status = _media_rows(conn, "fam-russo")[fresh]["status"]
+    assert status == "processing"
+
+
+def test_a_done_item_is_not_processed_again(test_db, pool, logger):
+    import orchestrator
+
+    family, base = load_family(test_db, "fam-russo")
+    with pool.connection() as conn:
+        seed_family(conn, family)
+        item = register(conn, family, base, memory(family, "r02")["uploads"][0])
+    assert orchestrator.process_item(pool, item, logger) == "done"
+    assert orchestrator.process_item(pool, item, logger) == "done"
+    with pool.connection() as conn:
+        counts = db.fetch_one(
+            conn,
+            """SELECT (SELECT count(*) FROM memory_events WHERE family_id = %(family_id)s) AS e,
+                      (SELECT count(*) FROM facts WHERE family_id = %(family_id)s) AS f""",
+            family_id="fam-russo",
+        )
+    assert counts["e"] == 1 and counts["f"] > 0
+
+
 def test_non_latin_names_resolve_to_different_people(test_db, pool, logger):
     """Names in other scripts must neither crash resolution nor merge into one person."""
     import orchestrator

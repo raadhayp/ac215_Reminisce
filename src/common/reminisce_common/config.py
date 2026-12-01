@@ -61,6 +61,9 @@ class Settings(BaseSettings):
     # Cloud Run only: the processor's URL as the audience of the Google ID token the API sends
     # (the processor is private). Empty locally: no token is fetched.
     processor_audience: str = ""
+    # An item left `processing` for longer than this is assumed abandoned (crash, restart) and
+    # is queued again; a younger one may still be in the hands of another processor instance.
+    processing_lease_minutes: float = 15.0
 
     # Adaptive session (api-service -> recall-service).
     recall_service_url: str = ""  # empty: adaptive next-cue always falls back to the baseline
