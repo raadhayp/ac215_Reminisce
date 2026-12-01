@@ -13,6 +13,7 @@ env_or = $(or $(shell grep -E '^$(1)=' .env 2>/dev/null | cut -d= -f2),$(2))
 PG_HOST_PORT := $(call env_or,POSTGRES_HOST_PORT,5433)
 API_HOST_PORT := $(call env_or,API_PORT,8000)
 PROC_HOST_PORT := $(call env_or,PROCESSOR_PORT,8100)
+FRONT_HOST_PORT := $(call env_or,FRONTEND_PORT,3000)
 
 # Synthetic generator: CONFIG picks the dataset; its `dataset:` name picks the folders.
 CONFIG ?= configs/synthetic/v2.yaml
@@ -31,6 +32,7 @@ REQUIRE_GCS := $(LOAD_ENV); if [ -z "$$GCS_BUCKET" ] || [ ! -f "$$GOOGLE_APPLICA
   exit 0; fi
 
 .PHONY: help setup run down clean logs test lint lock demo export-sample warm-cache \
+	test-frontend test-e2e test-system cicd-setup \
         synthetic-media synth synth-validate synth-push e2e-generated repro-check calibrate \
         intake data-pull data-push simulate simulate-to-db feature-parity train experiments \
         experiments-report gcp-bootstrap gcp-db deploy smoke-cloud cloud-pause cloud-resume \
@@ -70,6 +72,18 @@ test:  ## Run pytest for every Python service (models mocked; starts Postgres in
 	  echo "=== $$s ==="; \
 	  REQUIRE_DB=1 POSTGRES_PORT=$(PG_HOST_PORT) uv run --directory src/$$s --frozen pytest; \
 	done
+
+
+test-frontend:  ## Frontend unit tests (Vitest + Testing Library) with coverage
+	cd src/frontend && { [ -d node_modules ] || npm ci; } && npx vitest run --coverage
+
+test-e2e:  ## Browser tests (Playwright: desktop + phone, axe) against the running app (make run first)
+	cd src/frontend && { [ -d node_modules ] || npm ci; } && npx playwright install chromium && \
+	  E2E_BASE_URL=http://localhost:$(FRONT_HOST_PORT) npx playwright test
+
+test-system:  ## HTTP system tests against the running API (make run first)
+	SYSTEM_BASE_URL=http://localhost:$(API_HOST_PORT) uv run --project src/api-service --frozen \
+	  pytest -o addopts= tests/system
 
 lint:  ## Ruff for Python, ESLint for the frontend
 	$(RUFF) check .
@@ -175,7 +189,7 @@ gcp-bootstrap:  ## One-time GCP setup: APIs, Artifact Registry, service accounts
 gcp-db:  ## Cloud SQL Postgres 17 + pgvector, then the schema (Cloud Run Job db-init)
 	$(GCP_SCRIPTS)/db.sh
 
-deploy:  ## Build, push, upload synthetic data, deploy Cloud Run services + jobs: [STEP=build|data|services|jobs|ingest]
+deploy:  ## Build, push, upload synthetic data, deploy Cloud Run services + jobs: [STEP=build|data|migrate|services|jobs|ingest]
 	$(GCP_SCRIPTS)/deploy.sh $(or $(STEP),all)
 
 smoke-cloud:  ## curl the deployed recall-service and api-service and print the responses
@@ -221,3 +235,6 @@ demo-warm:  ## Keep 1 instance of frontend, api-service, recall-service running 
 
 demo-cold:  ## Let those services scale back to zero
 	$(GCP_SCRIPTS)/demo.sh cold
+
+cicd-setup:  ## One-time: Workload Identity Federation + reminisce-deploy SA for CD [ARGS=--set-gh-vars]
+	$(GCP_SCRIPTS)/cicd.sh $(ARGS)
