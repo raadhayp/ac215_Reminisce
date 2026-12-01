@@ -2,17 +2,26 @@ import { useCallback, useState } from 'react'
 import { api, mediaUrl } from '../api.js'
 import { useApi } from '../useApi.js'
 import { Async, ErrorState } from '../components/States.jsx'
+import { Button } from '../components/Button.jsx'
+import { Card } from '../components/Card.jsx'
+import { PageHeader } from '../components/PageHeader.jsx'
+import { SegmentedControl } from '../components/SegmentedControl.jsx'
+import { useToast } from '../components/toastContext.js'
 
 const OUTCOMES = [
   { value: 'unaided', label: 'Remembered on their own' },
   { value: 'hinted', label: 'Remembered with a hint' },
   { value: 'missed', label: 'Did not remember today' },
 ]
-const RESONANCE = ['high', 'medium', 'low']
+const RESONANCE = [
+  { value: 'high', label: 'High' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'low', label: 'Low' },
+]
 
 const MODES = [
-  { value: 'baseline', label: 'Baseline', note: 'fixed order, every memory starts at the open prompt' },
-  { value: 'adaptive', label: 'Adaptive', note: 'the recall model picks the memory to cue next' },
+  { value: 'baseline', label: 'Baseline', hint: 'Fixed order. Every memory starts at the open prompt.' },
+  { value: 'adaptive', label: 'Adaptive', hint: 'The recall model picks the memory to cue next.' },
 ]
 
 // What the adaptive policy decided, for the observer: predicted p, start hint, model version.
@@ -23,8 +32,8 @@ function ModelNote({ cue }) {
   }
   return (
     <p className="model-note">
-      Predicted chance of remembering unaided: <strong>{Math.round(cue.p * 100)}%</strong> · starts at{' '}
-      {cue.start_hint_level === 0 ? 'the open prompt' : `hint ${cue.start_hint_level}`} · model{' '}
+      Predicted chance of remembering unaided: <strong>{Math.round(cue.p * 100)}%</strong>. Starts at{' '}
+      {cue.start_hint_level === 0 ? 'the open prompt' : `hint ${cue.start_hint_level}`}. Model{' '}
       <code>{cue.model_version}</code>
     </p>
   )
@@ -36,6 +45,7 @@ function CueCard({ cue, familyId, session, onRecorded }) {
   const [resonance, setResonance] = useState(null)
   const [saving, setSaving] = useState({ status: 'idle' })
   const [shownAt] = useState(() => Date.now())
+  const toast = useToast()
 
   async function record() {
     setSaving({ status: 'saving' })
@@ -47,6 +57,7 @@ function CueCard({ cue, familyId, session, onRecorded }) {
         resonance,
         response_latency_ms: Date.now() - shownAt,
       })
+      toast('Saved')
       onRecorded()
     } catch (error) {
       setSaving({ status: 'error', error })
@@ -54,14 +65,14 @@ function CueCard({ cue, familyId, session, onRecorded }) {
   }
 
   return (
-    <div className="cue">
+    <Card className="cue">
       <figure className="print print--hero">
         {cue.photo_url ? <img src={mediaUrl(cue.photo_url)} alt="A family photo" /> : <div className="print__blank" />}
       </figure>
       <div className="cue__side">
         <p className="cue__position">
           Memory {cue.position} of {cue.total}
-          <span className="observer-only"> · observer note: {cue.title}</span>
+          <span className="observer-only">Observer note: {cue.title}</span>
         </p>
         <ModelNote cue={cue} />
         <ol className="ladder">
@@ -73,39 +84,38 @@ function CueCard({ cue, familyId, session, onRecorded }) {
           ))}
         </ol>
         {revealed < 3 && (
-          <button type="button" className="btn btn--quiet" onClick={() => setRevealed(revealed + 1)}>
+          <Button variant="secondary" onClick={() => setRevealed(revealed + 1)}>
             Show the next hint
-          </button>
+          </Button>
         )}
-        <fieldset className="choice">
-          <legend>What happened?</legend>
-          {OUTCOMES.map((o) => (
-            <label key={o.value} className={`choice__option ${outcome === o.value ? 'is-on' : ''}`}>
-              <input type="radio" name="outcome" value={o.value} onChange={() => setOutcome(o.value)} />
-              {o.label}
-            </label>
-          ))}
-        </fieldset>
-        <fieldset className="choice choice--row">
-          <legend>How much did it resonate?</legend>
-          {RESONANCE.map((r) => (
-            <label key={r} className={`choice__option ${resonance === r ? 'is-on' : ''}`}>
-              <input type="radio" name="resonance" value={r} onChange={() => setResonance(r)} />
-              {r}
-            </label>
-          ))}
-        </fieldset>
+        <SegmentedControl
+          legend="What happened?"
+          name="outcome"
+          layout="stack"
+          options={OUTCOMES}
+          value={outcome}
+          onChange={setOutcome}
+        />
+        <SegmentedControl
+          legend="How much did it resonate?"
+          name="resonance"
+          options={RESONANCE}
+          value={resonance}
+          onChange={setResonance}
+        />
         {saving.status === 'error' && <ErrorState error={saving.error} />}
-        <button
-          type="button"
-          className="btn btn--primary"
-          disabled={!outcome || saving.status === 'saving'}
+        <Button
+          variant="primary"
+          size="lg"
+          disabled={!outcome}
+          busy={saving.status === 'saving'}
+          busyLabel="Saving…"
           onClick={record}
         >
-          {saving.status === 'saving' ? 'Saving…' : 'Save and continue'}
-        </button>
+          Save and continue
+        </Button>
       </div>
-    </div>
+    </Card>
   )
 }
 
@@ -144,52 +154,50 @@ export default function SessionTab({ familyId }) {
 
   return (
     <section className="session" aria-label="Recall session">
-      <div className="baseline-banner">
+      <PageHeader title="Remember together">
+        Sit with the person, show the photo, and reveal hints only if they want one. There are no wrong answers, so never
+        correct them. Stop whenever they are tired or upset.
+      </PageHeader>
+      <p className="banner">
         Hints are built only from verified family facts.{' '}
-        <strong>{MODES.find((m) => m.value === mode).label}</strong>: {MODES.find((m) => m.value === mode).note}.
-      </div>
-      <div className="section-head">
-        <h2>Remember together</h2>
-        <p>
-          Sit with the person, show the photo, and reveal hints only if they want one. There are no wrong answers — never
-          correct them. Stop whenever they are tired or upset.
-        </p>
-      </div>
+        <strong>{MODES.find((m) => m.value === mode).label}</strong>: {MODES.find((m) => m.value === mode).hint}
+      </p>
       {!session ? (
-        <div className="session__start">
-          <fieldset className="choice choice--row">
-            <legend>Session type</legend>
-            {MODES.map((m) => (
-              <label key={m.value} className={`choice__option ${mode === m.value ? 'is-on' : ''}`}>
-                <input
-                  type="radio"
-                  name="mode"
-                  value={m.value}
-                  checked={mode === m.value}
-                  onChange={() => setMode(m.value)}
-                />
-                {m.label}
-              </label>
-            ))}
-          </fieldset>
+        <Card className="session__start">
+          <SegmentedControl
+            legend="Session type"
+            name="mode"
+            layout="stack"
+            options={MODES}
+            value={mode}
+            onChange={setMode}
+          />
           {starting.status === 'error' && <ErrorState error={starting.error} />}
-          <button type="button" className="btn btn--primary" onClick={start} disabled={starting.status === 'starting'}>
+          <Button
+            variant="primary"
+            size="lg"
+            icon="session"
+            onClick={start}
+            busy={starting.status === 'starting'}
+            busyLabel="Starting…"
+          >
             Start a session
-          </button>
-        </div>
+          </Button>
+        </Card>
       ) : (
         <>
           <div className="session__bar">
-            <span>
+            <span aria-live="polite">
               {count} {count === 1 ? 'memory' : 'memories'} recorded this session
             </span>
-            <button type="button" className="btn btn--quiet" onClick={end}>
+            <Button variant="quiet" onClick={end}>
               End session
-            </button>
+            </Button>
           </div>
           <Async
             result={cue}
             loadingLabel="Choosing a memory…"
+            emptyIcon="session"
             emptyTitle="Nothing more to revisit in this session"
             empty="Every memory has been cued, or none has details yet. End the session and start another later."
           >

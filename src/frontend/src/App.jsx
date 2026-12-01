@@ -1,19 +1,38 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api.js'
 import { useApi } from './useApi.js'
-import { Async } from './components/States.jsx'
 import Footer from './components/Footer.jsx'
+import { Async } from './components/States.jsx'
+import { Icon } from './components/Icon.jsx'
+import { SegmentedControl } from './components/SegmentedControl.jsx'
+import { ToastProvider } from './components/Toast.jsx'
 import UploadTab from './tabs/UploadTab.jsx'
+import ReviewTab from './tabs/ReviewTab.jsx'
 import GraphTab from './tabs/GraphTab.jsx'
+import AskTab from './tabs/AskTab.jsx'
 import SearchTab from './tabs/SearchTab.jsx'
 import SessionTab from './tabs/SessionTab.jsx'
+import ProgressTab from './tabs/ProgressTab.jsx'
+import ScheduleTab from './tabs/ScheduleTab.jsx'
 
-const TABS = [
-  { id: 'upload', label: 'Upload', note: 'share a memory' },
-  { id: 'graph', label: 'Memory Graph', note: 'what we know' },
-  { id: 'search', label: 'Search', note: 'find a memory' },
-  { id: 'session', label: 'Session', note: 'model picks the memory' },
+// The role switch is a view choice, not a login: both views read the same family's data.
+// Each role lists its tabs in order; the first one listed in `home` opens when you switch role.
+// A phone shows these as a bottom bar, so keep at most five per role.
+const ROLES = [
+  { id: 'family', label: 'Family', home: 'graph', tabs: ['upload', 'review', 'graph', 'ask', 'search'] },
+  { id: 'sessions', label: 'Sessions', home: 'session', tabs: ['session', 'progress', 'schedule'] },
 ]
+
+const TABS = {
+  upload: { label: 'Upload', icon: 'upload' },
+  review: { label: 'Review', icon: 'review' },
+  graph: { label: 'Memories', icon: 'memories' },
+  ask: { label: 'Ask', icon: 'ask' },
+  search: { label: 'Search', icon: 'search' },
+  session: { label: 'Session', icon: 'session' },
+  progress: { label: 'Progress', icon: 'progress' },
+  schedule: { label: 'Schedule', icon: 'schedule' },
+}
 
 function readStored(key, fallback) {
   try {
@@ -23,11 +42,47 @@ function readStored(key, fallback) {
   }
 }
 
+/** The role a tab belongs to, or null for an unknown tab id. */
+const roleOf = (tabId) => ROLES.find((r) => r.tabs.includes(tabId)) || null
+
+function FamilySwitcher({ families, activeFamily, onChange }) {
+  // Loading, error and empty are shown in the main area (see App); the header stays quiet.
+  if (!families.data?.length) return null
+  const current = families.data.find((f) => f.id === activeFamily)
+  return (
+    <div className="family-switch">
+      <div className="family-switch__control">
+        <label className="family-switch__label" htmlFor="family-select">
+          <Icon name="family" size={20} />
+          <span className="sr-only">Family</span>
+        </label>
+        <select id="family-select" value={activeFamily} onChange={(e) => onChange(e.target.value)}>
+          {families.data.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      {current && (
+        <p className="family-switch__meta">
+          Remembering with <strong>{current.focal_person}</strong>, {current.memories}{' '}
+          {current.memories === 1 ? 'memory' : 'memories'}
+        </p>
+      )}
+    </div>
+  )
+}
+
 export default function App() {
   const loadFamilies = useCallback(() => api.families(), [])
   const families = useApi(loadFamilies)
   const [familyId, setFamilyId] = useState(() => readStored('reminisce.family', ''))
-  const [tab, setTab] = useState(() => readStored('reminisce.tab', 'graph'))
+  const [tab, setTab] = useState(() => {
+    const stored = readStored('reminisce.tab', 'graph')
+    return roleOf(stored) ? stored : 'graph'
+  })
+  const role = roleOf(tab)
 
   // Default to the first family once the list arrives (or if the stored one is gone).
   const ids = families.data?.map((f) => f.id) || []
@@ -35,87 +90,89 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('reminisce.family', activeFamily)
+      if (activeFamily) localStorage.setItem('reminisce.family', activeFamily)
       localStorage.setItem('reminisce.tab', tab)
+      localStorage.setItem('reminisce.role', role.id)
     } catch {
       /* storage unavailable: preferences just are not remembered */
     }
-  }, [activeFamily, tab])
-
-  const current = families.data?.find((f) => f.id === activeFamily)
+  }, [activeFamily, tab, role])
 
   return (
-    <div className="app">
-      <header className="masthead">
-        <div className="masthead__brand">
-          <svg className="sprig" viewBox="0 0 40 40" aria-hidden="true">
-            <path d="M20 36c0-11 3-18 12-23-2 9-5 14-12 17M20 36c0-8-3-14-10-17 1 7 4 11 10 13" />
-          </svg>
-          <div>
-            <h1>Reminisce</h1>
-            <p>Family memories, kept in the family&apos;s own words.</p>
+    <ToastProvider>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <div className="shell">
+        <header className="shell__bar">
+          <div className="brand">
+            <Icon name="sprig" size={32} className="brand__mark" />
+            <h1 className="brand__name">Reminisce</h1>
           </div>
-        </div>
-        <div className="masthead__family">
-          <Async result={families} loadingLabel="Loading families…" emptyTitle="No families yet" empty="Run `make run` to load the synthetic families.">
-            {(list) => (
-              <label className="family-picker">
-                <span>Family</span>
-                <select value={activeFamily} onChange={(e) => setFamilyId(e.target.value)}>
-                  {list.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name}
-                    </option>
-                  ))}
-                </select>
-                {current && (
-                  <small>
-                    remembering with <strong>{current.focal_person}</strong> · {current.memories} memories
-                  </small>
-                )}
-              </label>
-            )}
-          </Async>
-        </div>
-      </header>
+          <FamilySwitcher families={families} activeFamily={activeFamily} onChange={setFamilyId} />
+          <SegmentedControl
+            className="role-switch"
+            legend="View"
+            hideLegend
+            name="role"
+            options={ROLES.map((r) => ({ value: r.id, label: r.label }))}
+            value={role.id}
+            onChange={(id) => setTab(ROLES.find((r) => r.id === id).home)}
+          />
+          <nav className="nav" aria-label={`${role.label} sections`}>
+            <ul>
+              {role.tabs.map((id) => (
+                <li key={id}>
+                  <button
+                    type="button"
+                    className="nav__item"
+                    aria-current={tab === id ? 'page' : undefined}
+                    onClick={() => setTab(id)}
+                  >
+                    <Icon name={TABS[id].icon} />
+                    <span>{TABS[id].label}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </header>
 
-      <nav className="tabs" role="tablist" aria-label="Sections">
-        {TABS.map((t, i) => (
-          <button
-            key={t.id}
-            role="tab"
-            id={`tab-${t.id}`}
-            aria-selected={tab === t.id}
-            aria-controls="panel"
-            className="tabs__tab"
-            onClick={() => setTab(t.id)}
-          >
-            <span className="tabs__num">{String(i + 1).padStart(2, '0')}</span>
-            {t.label}
-            <span className="tabs__note">{t.note}</span>
-          </button>
-        ))}
-      </nav>
-
-      <main id="panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="panel-main">
-        {activeFamily && (
-          <div key={`${activeFamily}-${tab}`} className="fade-in">
-            {tab === 'upload' && (
-              <UploadTab
-                familyId={activeFamily}
-                onViewGraph={() => {
-                  families.reload() // refresh the memory count in the header
-                  setTab('graph')
-                }}
-              />
-            )}
-            {tab === 'graph' && <GraphTab familyId={activeFamily} />}
-            {tab === 'search' && <SearchTab familyId={activeFamily} />}
-            {tab === 'session' && <SessionTab familyId={activeFamily} />}
-          </div>
-        )}
-      </main>
-      <Footer />
-    </div>
+        <main id="main" className="shell__main" tabIndex={-1}>
+          {!activeFamily && (
+            <Async
+              result={families}
+              loadingLabel="Loading families…"
+              emptyTitle="No families yet"
+              emptyIcon="family"
+              empty="Run make run to load the synthetic families."
+            >
+              {() => null}
+            </Async>
+          )}
+          {activeFamily && (
+            <div key={`${activeFamily}-${tab}`} className="view">
+              {tab === 'upload' && (
+                <UploadTab
+                  familyId={activeFamily}
+                  onViewGraph={() => {
+                    families.reload() // refresh the memory count in the header
+                    setTab('graph')
+                  }}
+                />
+              )}
+              {tab === 'review' && <ReviewTab familyId={activeFamily} />}
+              {tab === 'graph' && <GraphTab familyId={activeFamily} />}
+              {tab === 'ask' && <AskTab familyId={activeFamily} />}
+              {tab === 'search' && <SearchTab familyId={activeFamily} />}
+              {tab === 'session' && <SessionTab familyId={activeFamily} />}
+              {tab === 'progress' && <ProgressTab familyId={activeFamily} />}
+              {tab === 'schedule' && <ScheduleTab familyId={activeFamily} />}
+            </div>
+          )}
+          <Footer />
+        </main>
+      </div>
+    </ToastProvider>
   )
 }
