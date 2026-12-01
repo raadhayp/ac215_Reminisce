@@ -23,7 +23,8 @@ import yaml
 PROMPT_PATTERNS = (
     r"what comes to mind",
     r"what do you remember",
-    r"(?:next|first|last|final|second|third|fourth|fifth) (?:one|photo|picture|image)",
+    r"(?:next|first|last|final|second|third|fourth|fifth) (?:one|photo|picture|image|pic)",
+    r"\bnext (?:is|up)\b",
     r"tell me (?:about|what)",
 )
 HINT_PATTERNS = (
@@ -122,7 +123,7 @@ def fact_units(memory: dict) -> list[dict]:
     """The memory's verified facts as countable units: date, place, each person, and "what".
 
     Each unit has the words that show it was recalled. "what" (the description) counts as
-    recalled when at least two of its content words come back.
+    recalled when one (short descriptions) or two of its content words come back.
     """
     units = []
     if memory["date"]:
@@ -145,7 +146,7 @@ def fact_units(memory: dict) -> list[dict]:
     what = content_words(memory["description"]) - {w for u in units for w in u["words"]}
     if what:
         units.append(
-            {"kind": "what", "label": "description", "words": what, "need": min(2, len(what))}
+            {"kind": "what", "label": "description", "words": what, "need": 1 if len(what) <= 3 else 2}
         )
     return [u for u in units if u["words"]]
 
