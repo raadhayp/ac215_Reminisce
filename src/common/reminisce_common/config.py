@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     # Two photos whose 64-bit perceptual hashes differ in at most this many bits are the same
     # picture (re-saved, resized or re-scanned).
     phash_max_distance: int = 6
+    # A photo whose scene description and voice note + notes are less similar than this is
+    # flagged for family review (a possible swap). Chosen from the seed and pilot scores
+    # (scripts/media_mismatch_report.py): it catches the pilot's known swap.
+    media_mismatch_threshold: float = 0.56
     baseline_seed: int = 42
 
     # Paths (inside the container, or on the host for tests)

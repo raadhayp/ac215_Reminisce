@@ -21,7 +21,7 @@ from reminisce_common.embeddings import embed
 from reminisce_common.logging import log, log_step
 from reminisce_common.schemas import Fact, FamilyNotes, SceneDescription, Transcript
 from reminisce_common.storage import local_path
-from steps import chunk, describe, extract, link, photo_hash, resolve, transcribe
+from steps import chunk, describe, extract, link, media_check, photo_hash, resolve, transcribe
 
 
 def _family_people(conn: psycopg.Connection, family_id: str) -> list[resolve.Candidate]:
@@ -489,6 +489,35 @@ def _log_candidate(
     )
 
 
+def _check_media(
+    conn: psycopg.Connection,
+    family_id: str,
+    photo_id: str,
+    scene: SceneDescription,
+    transcript: Transcript,
+    notes: FamilyNotes,
+    logger: logging.Logger,
+    ctx: dict,
+) -> None:
+    """Flag the photo for family review if its voice note and notes do not seem to match it."""
+    with log_step(logger, "media_check", **ctx) as info:
+        score = media_check.match_score(describe.scene_text(scene), transcript.text, notes.notes)
+        info["score"] = round(score, 4)
+        if score >= get_settings().media_mismatch_threshold:
+            return
+        info["flagged"] = True
+        db.execute(
+            conn,
+            """INSERT INTO media_flags (family_id, media_item_id, kind, score)
+               SELECT %(family_id)s, id, 'media_mismatch', %(score)s FROM media_items
+               WHERE family_id = %(family_id)s AND id = %(id)s
+               ON CONFLICT (media_item_id, kind) DO NOTHING""",
+            family_id=family_id,
+            id=photo_id,
+            score=score,
+        )
+
+
 def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger) -> str:
     """Run every step for one upload and write the results. Returns the event id."""
     settings = get_settings()
@@ -527,6 +556,8 @@ def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger)
         if item["kind"] == "photo"
         else None
     )
+    if scene and transcript:
+        _check_media(conn, family_id, item_id, scene, transcript, notes, logger, ctx)
     with log_step(logger, "extract", model=settings.extraction_model, **ctx):
         extracted = extract.run(notes, transcript, scene, scope, allow_external)
         facts = extract.assign_provenance(extracted, notes, transcript, scene)
@@ -649,6 +680,8 @@ def add_voice_note(conn: psycopg.Connection, photo: dict, voice: dict, logger) -
         id=photo["id"],
     )
     scene = SceneDescription.model_validate(scene_row["raw_json"]) if scene_row else None
+    if scene and transcript:
+        _check_media(conn, family_id, str(photo["id"]), scene, transcript, notes, logger, ctx)
     model = get_settings().extraction_model
     with log_step(logger, "extract", model=model, **ctx):
         extracted = extract.run(notes, transcript, scene, scope, allow_external)

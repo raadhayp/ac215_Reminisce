@@ -619,6 +619,32 @@ def test_a_fact_conflicting_with_two_facts_makes_one_group(test_db, pool, logger
     assert [(g["conflict_group"] is not None, g["n"]) for g in groups] == [(True, 3)]
 
 
+@pytest.mark.parametrize("threshold, flagged", [(0.99, True), (0.0, False)])
+def test_voice_note_that_does_not_match_its_photo_is_flagged(
+    test_db, pool, logger, monkeypatch, threshold, flagged
+):
+    """Below MEDIA_MISMATCH_THRESHOLD the photo goes on the family's review list."""
+    import orchestrator
+
+    monkeypatch.setattr(test_db, "media_mismatch_threshold", threshold)
+    family, base = load_family(test_db, "fam-russo")
+    upload = memory(family, "r02")["uploads"][0]
+    with pool.connection() as conn:
+        seed_family(conn, family)
+        photo = register(conn, family, base, upload)  # photo + voice note
+        other = register(conn, family, base, memory(family, "r01")["uploads"][0], False)
+    for item in (photo, other):  # no voice note: nothing to compare, never flagged
+        assert orchestrator.process_item(pool, item, logger) == "done"
+    with pool.connection() as conn:
+        flags = db.fetch_all(
+            conn,
+            "SELECT * FROM media_flags WHERE family_id = %(family_id)s",
+            family_id="fam-russo",
+        )
+    assert [str(f["media_item_id"]) for f in flags] == ([photo] if flagged else [])
+    assert all(0 < f["score"] < 1 and f["status"] == "pending" for f in flags)
+
+
 def test_non_latin_names_resolve_to_different_people(test_db, pool, logger):
     """Names in other scripts must neither crash resolution nor merge into one person."""
     import orchestrator
