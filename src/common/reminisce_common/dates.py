@@ -8,6 +8,12 @@ validator must use the same rule, or "recent" would mean different things in dif
 import re
 from datetime import date
 
+# The "today" of the life-period rule ("recent" = the last 10 years). It is fixed, not the
+# calendar date, so a memory's label never changes with the year: training builds features
+# from dataset files and serving from the graph, and both must label events the same way.
+# Moving it is a feature change: rebuild the dataset and retrain the recall model.
+REF_DATE = date(2026, 1, 1)
+
 
 def year_of(approx_date: str | None) -> int | None:
     """Leading 4-digit year of a date string, if any (lenient: used on model output)."""
@@ -54,11 +60,12 @@ def life_period(
     By age at the event: <18 childhood, <35 young adult, otherwise midlife — except that
     midlife events from the last 10 years are "recent". (Checking age first matters for
     young focal people: for a 20-year-old, everything is within the last 10 years.)
+    `today` defaults to REF_DATE; only the synthetic generator passes its own year.
     """
     year = year_of(approx_date)
     if year is None or focal_birth_year is None:
         return "unknown"
-    today = today or date.today()
+    today = today or REF_DATE
     age = year - focal_birth_year
     if age < 18:
         return "childhood"
