@@ -89,6 +89,26 @@ def test_upload_registers_and_notifies_processor(client, monkeypatch):
     assert client.get(f"/families/fam-b/media/{body['media_item_id']}/status").status_code == 404
 
 
+def test_voice_note_added_to_a_processed_photo_notifies_processor(client, monkeypatch, settings):
+    from reminisce_common import db
+
+    calls = []
+    monkeypatch.setattr(uploads, "notify_processor", lambda mid: calls.append(mid) or True)
+    form = {"notes": "Mom at the lake.", "uploader_name": "Bob A"}
+    photo = {"photo": ("lake.jpg", photo_bytes("navy"), "image/jpeg")}
+    first = client.post("/families/fam-a/uploads", data=form, files=photo).json()
+    with db.connect(settings) as conn:  # the processor has finished with the photo
+        db.execute(
+            conn,
+            "UPDATE media_items SET status = 'done' WHERE family_id = %(family_id)s",
+            family_id="fam-a",
+        )
+    voice = {**photo, "audio": ("note.webm", b"voice bytes", "audio/webm")}
+    body = client.post("/families/fam-a/uploads", data=form, files=voice).json()
+    assert body["media_item_id"] == first["media_item_id"] and body["audio_item_id"]
+    assert calls[-1] == body["audio_item_id"] and body["status"] == "processing"
+
+
 def test_upload_validation(client):
     bad_type = {"photo": ("x.txt", b"hello", "text/plain")}
     form = {"notes": "n", "uploader_name": "u"}

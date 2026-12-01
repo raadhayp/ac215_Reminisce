@@ -474,3 +474,59 @@ def test_a_pair_decided_different_is_never_logged_again(test_db, pool, logger, m
     assert (
         len(after) == 1 and after[0]["status"] == "different" and "again" not in after[0]["signals"]
     )
+
+
+def _add_voice_note(conn, family, base, upload, photo_id):
+    """A voice note added later to an existing photo (the API registers it as a child)."""
+    audio = base / upload["voice_note"]["file"]
+    row = db.execute(
+        conn,
+        """INSERT INTO media_items (family_id, kind, uri, sha256, family_notes, source,
+                                    parent_media_id)
+           SELECT family_id, 'audio', %(uri)s, %(sha)s, family_notes, source, id
+           FROM media_items WHERE family_id = %(family_id)s AND id = %(p)s RETURNING id""",
+        family_id=family["family_id"],
+        uri=path_to_uri(audio),
+        sha=sha256_bytes(audio.read_bytes()),
+        p=photo_id,
+    )
+    return str(row["id"])
+
+
+def _media_rows(conn, family_id):
+    """{media id: status, event id, has a transcript} for one family."""
+    rows = db.fetch_all(
+        conn,
+        """SELECT m.id::text, m.status, em.event_id::text,
+                  EXISTS (SELECT 1 FROM transcripts t WHERE t.media_item_id = m.id) AS heard
+           FROM media_items m LEFT JOIN event_media em ON em.media_item_id = m.id
+           WHERE m.family_id = %(family_id)s""",
+        family_id=family_id,
+    )
+    return {r["id"]: r for r in rows}
+
+
+def test_voice_note_added_to_a_processed_photo_is_processed(test_db, pool, logger):
+    import orchestrator
+
+    family, base = load_family(test_db, "fam-russo")
+    upload = memory(family, "r02")["uploads"][0]
+    with pool.connection() as conn:
+        seed_family(conn, family)
+        photo = register(conn, family, base, upload, with_audio=False)
+    assert orchestrator.process_item(pool, photo, logger) == "done"
+    with pool.connection() as conn:
+        voice = _add_voice_note(conn, family, base, upload, photo)
+    assert orchestrator.pending_uploads(pool) == [voice]
+    assert orchestrator.process_item(pool, voice, logger) == "done"
+    with pool.connection() as conn:
+        media = _media_rows(conn, "fam-russo")
+        events = db.fetch_all(
+            conn,
+            "SELECT id FROM memory_events WHERE family_id = %(family_id)s",
+            family_id="fam-russo",
+        )
+    assert len(events) == 1 and len(media) == 2
+    assert media[voice]["status"] == "done" and media[voice]["heard"]
+    assert media[voice]["event_id"] == media[photo]["event_id"]
+    assert orchestrator.pending_uploads(pool) == []

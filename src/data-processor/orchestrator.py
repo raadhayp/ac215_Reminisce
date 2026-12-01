@@ -611,40 +611,107 @@ def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger)
     return event_id
 
 
+def add_voice_note(conn: psycopg.Connection, photo: dict, voice: dict, logger) -> str:
+    """Fold a voice note added after its photo was processed into the photo's event.
+
+    The same steps as process_upload, for the new audio only: transcribe it, extract with the
+    voice note's own family notes and the photo's stored scene, resolve people, merge the facts
+    into the photo's event (disagreements are flagged, never resolved), attach, rebuild the
+    chunk. Returns the event id.
+    """
+    family_id, item_id = photo["family_id"], str(voice["id"])
+    run_id = str(voice["pipeline_run_id"]) if voice["pipeline_run_id"] else None
+    scope = voice["source"] if voice["source"] in ("synthetic", "generated") else "real"
+    allow_external = _allows_external_models(conn, family_id)
+    notes = FamilyNotes.model_validate(voice["family_notes"])
+    ctx = {"run_id": run_id, "item_id": item_id}
+    event_id = db.fetch_one(
+        conn,
+        """SELECT em.event_id::text AS id FROM event_media em
+           JOIN media_items m ON m.id = em.media_item_id
+           WHERE m.family_id = %(family_id)s AND m.id = %(id)s""",
+        family_id=family_id,
+        id=photo["id"],
+    )["id"]
+    transcript = _store_transcripts(conn, family_id, [voice], scope, allow_external, logger, ctx)
+    scene_row = db.fetch_one(
+        conn,
+        """SELECT s.raw_json FROM scene_descriptions s JOIN media_items m ON m.id = s.media_item_id
+           WHERE m.family_id = %(family_id)s AND m.id = %(id)s""",
+        family_id=family_id,
+        id=photo["id"],
+    )
+    scene = SceneDescription.model_validate(scene_row["raw_json"]) if scene_row else None
+    model = get_settings().extraction_model
+    with log_step(logger, "extract", model=model, **ctx):
+        extracted = extract.run(notes, transcript, scene, scope, allow_external)
+        facts = extract.assign_provenance(extracted, notes, transcript, scene)
+
+    db.lock_family(conn, family_id)
+    with log_step(logger, "resolve", **ctx):
+        uploader_id, person_ids, facts = _resolve_people(conn, voice, notes, facts, logger)
+    # Unverified (model) facts the event already has, e.g. from the same scene, are not repeated.
+    existing = db.fetch_all(
+        conn,
+        "SELECT field, value FROM facts WHERE family_id = %(family_id)s AND event_id = %(id)s",
+        family_id=family_id,
+        id=event_id,
+    )
+    facts = [
+        f
+        for f in facts
+        if f.verified or not any(extract.same_fact(f, e["field"], e["value"]) for e in existing)
+    ]
+    match = link.EventCandidate(event_id, 1.0, None, frozenset())
+    _merge_into_event(conn, family_id, match, facts, item_id, uploader_id, run_id, logger, ctx)
+    _attach(conn, family_id, event_id, person_ids, [item_id])
+    with log_step(logger, "chunk", **ctx):
+        rebuild_chunk(conn, family_id, event_id, run_id, logger, item_id)
+    _set_status(conn, family_id, [item_id], "done")
+    return event_id
+
+
 def process_item(pool, item_id: str, logger: logging.Logger) -> str:
     """Process one media item by id (a child voice note is processed via its photo).
 
-    Returns the final status: 'done' or 'failed'.
+    A voice note added after its photo was processed is folded into the photo's event on its
+    own (add_voice_note). An item that is already done is skipped, so a second processor
+    instance never repeats the work. Returns the final status: 'done' or 'failed'.
     """
     with pool.connection() as conn:
         item = db.fetch_one_global(conn, "SELECT * FROM media_items WHERE id = %(id)s", id=item_id)
         if item is None:
             raise KeyError(item_id)
+        if item["status"] == "done":
+            return "done"
+        root = item
         if item["parent_media_id"]:
-            item = db.fetch_one_global(
+            root = db.fetch_one_global(
                 conn, "SELECT * FROM media_items WHERE id = %(id)s", id=item["parent_media_id"]
             )
-        family_id, root_id = item["family_id"], str(item["id"])
-        ids = [root_id] + [
-            str(r["id"])
-            for r in db.fetch_all(
-                conn,
-                """SELECT id FROM media_items WHERE family_id = %(family_id)s
-                     AND parent_media_id = %(id)s""",
-                family_id=family_id,
-                id=root_id,
-            )
-        ]
+        late = root["status"] == "done"  # only the new voice note is left to do
+        family_id, root_id = root["family_id"], str(root["id"])
+        children = db.fetch_all(
+            conn,
+            """SELECT id FROM media_items WHERE family_id = %(family_id)s
+                 AND parent_media_id = %(id)s""",
+            family_id=family_id,
+            id=root_id,
+        )
+        ids = [str(item["id"])] if late else [root_id] + [str(r["id"]) for r in children]
         _set_status(conn, family_id, ids, "processing")
         conn.commit()
         try:
             with (
                 conn.transaction(),
                 log_step(
-                    logger, "process_upload", item_id=root_id, run_id=str(item["pipeline_run_id"])
+                    logger, "process_upload", item_id=ids[0], run_id=str(root["pipeline_run_id"])
                 ),
             ):
-                process_upload(conn, item, logger)
+                if late:
+                    add_voice_note(conn, root, item, logger)
+                else:
+                    process_upload(conn, root, logger)
             return "done"
         except Exception as exc:  # one bad item must never stop the batch
             _set_status(conn, family_id, ids, "failed", f"{type(exc).__name__}: {exc}")
@@ -653,7 +720,8 @@ def process_item(pool, item_id: str, logger: logging.Logger) -> str:
 
 
 def pending_uploads(pool) -> list[str]:
-    """Ids of every pending upload root, oldest first (the startup batch's work queue)."""
+    """Ids of every pending upload root, plus pending voice notes whose photo is already done
+    (added later), oldest first (the startup batch's work queue)."""
     with pool.connection() as conn:
         # Items left `processing` by a crash or restart are retried.
         db.execute_global(
@@ -661,8 +729,9 @@ def pending_uploads(pool) -> list[str]:
         )
         rows = db.fetch_all_global(
             conn,
-            """SELECT id FROM media_items WHERE status = 'pending' AND parent_media_id IS NULL
-               ORDER BY created_at, id""",
+            """SELECT m.id FROM media_items m LEFT JOIN media_items p ON p.id = m.parent_media_id
+               WHERE m.status = 'pending' AND (m.parent_media_id IS NULL OR p.status = 'done')
+               ORDER BY m.created_at, m.id""",
         )
     return [str(r["id"]) for r in rows]
 

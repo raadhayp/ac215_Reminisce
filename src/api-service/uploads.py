@@ -159,11 +159,11 @@ async def upload(
     photo_id, status = _register(
         conn, family_id, "photo", uri, storage.sha256_bytes(photo_bytes), notes_json
     )
-    audio_id = None
+    audio_id = audio_status = None
     if voice is not None:
         audio_bytes, audio_ext = voice
         audio_uri = storage.save(audio_bytes, family_id=family_id, filename=f"voice{audio_ext}")
-        audio_id, _ = _register(
+        audio_id, audio_status = _register(
             conn,
             family_id,
             "audio",
@@ -174,7 +174,10 @@ async def upload(
         )
     conn.commit()  # the processor must see the rows before we notify it
 
-    queued = status == "pending" and notify_processor(photo_id)
+    if status == "pending":
+        queued = notify_processor(photo_id)
+    else:  # a new voice note for a photo already processed is processed on its own
+        queued = audio_status == "pending" and notify_processor(audio_id)
     return {
         "media_item_id": photo_id,
         "audio_item_id": audio_id,
