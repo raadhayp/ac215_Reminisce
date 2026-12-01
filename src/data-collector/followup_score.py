@@ -145,9 +145,8 @@ def fact_units(memory: dict) -> list[dict]:
         )
     what = content_words(memory["description"]) - {w for u in units for w in u["words"]}
     if what:
-        units.append(
-            {"kind": "what", "label": "description", "words": what, "need": 1 if len(what) <= 3 else 2}
-        )
+        need = 1 if len(what) <= 3 else 2
+        units.append({"kind": "what", "label": "description", "words": what, "need": need})
     return [u for u in units if u["words"]]
 
 
