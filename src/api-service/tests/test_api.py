@@ -239,6 +239,21 @@ def test_baseline_session_flow(client, seeded):
     assert client.post("/families/fam-a/sessions/x/end", json={}).status_code == 404
 
 
+def test_attempt_records_the_start_hint_level(client, seeded):
+    """The recall label needs the level a cue started at, not only where it ended."""
+    sid = client.post("/families/fam-a/sessions", json={"kind": "adaptive"}).json()["id"]
+    event = seeded["fam-a"]["beach"][0]
+    url = f"/families/fam-a/sessions/{sid}/attempts"
+    saved = client.post(url, json={"event_id": event, "hint_level": 2, "start_hint_level": 1})
+    assert saved.status_code == 201 and saved.json()["start_hint_level"] == 1
+    old_client = client.post(url, json={"event_id": event, "hint_level": 0})
+    assert old_client.status_code == 201 and old_client.json()["start_hint_level"] is None
+    later = {"event_id": event, "hint_level": 1, "start_hint_level": 2}  # cannot end below start
+    assert client.post(url, json=later).status_code == 422
+    out_of_range = {"event_id": event, "hint_level": 3, "start_hint_level": 4}
+    assert client.post(url, json=out_of_range).status_code == 422
+
+
 def test_status_never_returns_the_raw_processor_error(client, monkeypatch, settings):
     from reminisce_common import db
 
