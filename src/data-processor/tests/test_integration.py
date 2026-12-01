@@ -579,6 +579,46 @@ def test_a_done_item_is_not_processed_again(test_db, pool, logger):
     assert counts["e"] == 1 and counts["f"] > 0
 
 
+def test_a_fact_conflicting_with_two_facts_makes_one_group(test_db, pool, logger):
+    """'1975' disagrees with both '1967' and '1967-07' (which agree): one group of three."""
+    import orchestrator
+    from reminisce_common.schemas import Fact
+    from steps import link
+
+    family, base = load_family(test_db, "fam-russo")
+    with pool.connection() as conn:
+        seed_family(conn, family)
+        item = register(conn, family, base, memory(family, "r02")["uploads"][0], with_audio=False)
+        event = db.execute(
+            conn,
+            """INSERT INTO memory_events (family_id, title, summary)
+               VALUES (%(family_id)s, 'Lake', 'At the lake.')
+               RETURNING id::text""",
+            family_id="fam-russo",
+        )["id"]
+        for value in ("1967", "1967-07"):
+            db.execute(
+                conn,
+                """INSERT INTO facts (family_id, event_id, field, value, source, verified)
+                   VALUES (%(family_id)s, %(e)s, 'date', %(v)s, 'family_upload', true)""",
+                family_id="fam-russo",
+                e=event,
+                v=value,
+            )
+        new = Fact(field="date", value="1975", source="family_upload", verified=True)
+        match = link.EventCandidate(event, 1.0, None, frozenset())
+        orchestrator._merge_into_event(
+            conn, "fam-russo", match, [new], item, None, None, logger, {}
+        )
+        groups = db.fetch_all(
+            conn,
+            """SELECT conflict_group, count(*) AS n FROM facts
+               WHERE family_id = %(family_id)s GROUP BY conflict_group""",
+            family_id="fam-russo",
+        )
+    assert [(g["conflict_group"] is not None, g["n"]) for g in groups] == [(True, 3)]
+
+
 def test_non_latin_names_resolve_to_different_people(test_db, pool, logger):
     """Names in other scripts must neither crash resolution nor merge into one person."""
     import orchestrator

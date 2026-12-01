@@ -350,19 +350,26 @@ def _merge_into_event(
         conn, family_id, event_id, item_id, uploader_id, [facts[i] for i in keep_idx], run_id
     )
     id_of = dict(zip(keep_idx, new_ids, strict=True))
-    for i, old in conflicts:
-        group = old.conflict_group or str(uuid.uuid4())
+    # One group per new fact: a fact that disagrees with several existing facts joins them
+    # all, and any groups those facts were already in are merged into it (no one-member group).
+    for i in sorted({i for i, _ in conflicts}):
+        olds = [old for j, old in conflicts if j == i]
+        old_groups = sorted({o.conflict_group for o in olds if o.conflict_group})
+        group = old_groups[0] if old_groups else str(uuid.uuid4())
         db.execute(
             conn,
             """UPDATE facts SET conflict_group = %(group)s
-               WHERE family_id = %(family_id)s AND id = ANY(%(ids)s::uuid[])""",
+               WHERE family_id = %(family_id)s
+                 AND (id = ANY(%(ids)s::uuid[]) OR conflict_group = ANY(%(groups)s::uuid[]))""",
             family_id=family_id,
             group=group,
-            ids=[old.id, id_of[i]],
+            ids=[o.id for o in olds] + [id_of[i]],
+            groups=old_groups,
         )
         log(
             logger,
-            f"conflict on {old.field}: fact {old.id} vs new fact {id_of[i]} (group {group})",
+            f"conflict on {olds[0].field}: facts {[o.id for o in olds]} vs new fact "
+            f"{id_of[i]} (group {group})",
             logging.WARNING,
             step="conflict",
             **ctx,
