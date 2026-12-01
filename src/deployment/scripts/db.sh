@@ -33,7 +33,9 @@ unset PASSWORD
 
 say "schema via Cloud Run Job db-init"
 gcloud storage cp "$ROOT/db/init.sql" "gs://$GCS_BUCKET/$RUNTIME_PREFIX/db/init.sql" --quiet
-SCRIPT='if [ -n "$(psql -tAc "select to_regclass('"'"'public.families'"'"')")" ]; then echo "schema already applied"; else psql -v ON_ERROR_STOP=1 -f /init/init.sql && echo "schema applied"; fi'
+gcloud storage cp "$ROOT/db/migrations/"*.sql "gs://$GCS_BUCKET/$RUNTIME_PREFIX/db/" --quiet
+# init.sql only on an empty database; the migrations are idempotent and always run.
+SCRIPT='if [ -n "$(psql -tAc "select to_regclass('"'"'public.families'"'"')")" ]; then echo "schema already applied"; else psql -v ON_ERROR_STOP=1 -f /init/init.sql && echo "schema applied"; fi; for f in /init/m*.sql; do psql -v ON_ERROR_STOP=1 -f "$f" && echo "migration $f applied"; done'
 "${G[@]}" run jobs deploy db-init --region "$GCP_REGION" --image "$PG_IMAGE" \
   --service-account "$RUN_SA_EMAIL" --labels "$LABELS" \
   --set-cloudsql-instances "$SQL_CONN" --max-retries 0 --task-timeout 300 \

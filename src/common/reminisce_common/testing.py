@@ -87,7 +87,11 @@ def require_database(settings: Settings) -> None:
 
 
 def reset_test_database(settings: Settings) -> None:
-    """Create the test database if needed and rebuild its schema from db/init.sql."""
+    """Create the test database if needed and rebuild its schema.
+
+    Applies db/init.sql, then every db/migrations/*.sql in name order, exactly as the
+    postgres container and the cloud db-init job do.
+    """
     if not settings.postgres_db.endswith("_test"):
         raise RuntimeError(f"Refusing to reset non-test database {settings.postgres_db!r}")
     admin = settings.conninfo().replace(f"dbname={settings.postgres_db}", "dbname=postgres")
@@ -97,7 +101,9 @@ def reset_test_database(settings: Settings) -> None:
         ).fetchone()
         if not exists:
             conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(settings.postgres_db)))
-    schema = (repo_root() / "db" / "init.sql").read_text()
+    db_dir = repo_root() / "db"
+    files = [db_dir / "init.sql", *sorted((db_dir / "migrations").glob("*.sql"))]
+    schema = "\n".join(f.read_text() for f in files)
     with psycopg.connect(settings.conninfo(), autocommit=True) as conn:
         conn.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;")
         conn.execute(schema)

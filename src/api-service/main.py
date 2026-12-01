@@ -13,9 +13,13 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 
 import adaptive
+import chat
+import clinician
 import duplicates
 import queries
 import retrieval
+import review
+import schedule
 import sessions
 import uploads
 from deps import get_conn, parse_uuid, require_family
@@ -63,6 +67,10 @@ app.include_router(duplicates.router)
 app.include_router(retrieval.router)
 app.include_router(sessions.router)
 app.include_router(adaptive.router)
+app.include_router(review.router)
+app.include_router(schedule.router)
+app.include_router(clinician.router)
+app.include_router(chat.router)
 
 
 @app.get("/", tags=["meta"])
