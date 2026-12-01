@@ -6,36 +6,38 @@ everything that needs fixing: the collector stops with the full list, and the ge
 feeds it back into a retry.
 """
 
-import re
 from datetime import date
 
+from reminisce_common import names
 from reminisce_common.dates import parse_year
 from reminisce_common.family_data import CollectedFamily, CollectedPerson
 
 MIN_YEAR = 1900
 CHILD_RELATIONSHIPS = {"son", "daughter", "grandson", "granddaughter", "grandchild"}
-HONORIFICS = set(
-    "grandma grandpa grandmother grandfather nonna nonno nne aunt auntie uncle mom "
-    "mum dad mr mrs ms dr".split()
-)
 
 
 class DataValidationError(Exception):
     """Raised with every problem found, one per line."""
 
 
-def find_person(family: CollectedFamily, mention: str) -> CollectedPerson | None:
-    """Exact-ish lookup used only for validation: full name, alias, or first name.
+def resolve_person(family: CollectedFamily, mention: str) -> tuple[CollectedPerson | None, str]:
+    """(family member, rule) for a name mention, decided by names.resolve.
 
-    Honorifics ('Grandma Rosa') are ignored. Anything unmatched is fine here — the
-    processor's entity resolution decides who it is (or flags it for confirmation).
+    The same resolver as the processor and the collector's registration, so a name that
+    passes validation is found again later. Honorifics ('Grandma Rosa') are ignored; the rule
+    is 'ambiguous' when several people match and nothing breaks the tie.
     """
-    words = [w for w in re.findall(r"[a-z]+", mention.lower()) if w not in HONORIFICS]
-    for person in family.people:
-        names = [person.name.lower(), *(a.lower() for a in person.aliases)]
-        if " ".join(words) in names or (words and words[0] == person.name.lower().split()[0]):
-            return person
-    return None
+    people = [
+        names.Candidate(str(i), p.name, tuple(p.aliases), p.relationship)
+        for i, p in enumerate(family.people)
+    ]
+    result = names.resolve(mention, people)
+    return (family.people[int(result.person_id)] if result.person_id else None), result.rule
+
+
+def find_person(family: CollectedFamily, mention: str) -> CollectedPerson | None:
+    """The one family member a mention refers to, or None (unmatched or ambiguous)."""
+    return resolve_person(family, mention)[0]
 
 
 def validate_family(
@@ -77,7 +79,13 @@ def validate_family(
         label = f"{where} upload {i} ({upload.photo_path.name})"
         if not notes.notes.strip():
             problems.append(f"{label}: narrative notes are empty")
-        if family.source != "real" and find_person(family, notes.uploader_name) is None:
+        uploader, rule = resolve_person(family, notes.uploader_name)
+        if rule == "ambiguous":
+            problems.append(
+                f"{label}: uploader {notes.uploader_name!r} matches more than one person; "
+                "use their full name"
+            )
+        elif family.source != "real" and uploader is None:
             problems.append(f"{label}: uploader {notes.uploader_name!r} is not in the family")
         if check_files and not upload.photo_path.is_file():
             problems.append(f"{label}: photo file not found: {upload.photo_path}")
