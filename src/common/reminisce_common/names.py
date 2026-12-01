@@ -16,7 +16,7 @@ Bare kinship words with no name ("Mom", "Dad") are not resolved: without knowing
 speaking and their genders they are ambiguous, so we skip them rather than guess.
 """
 
-import re
+import unicodedata
 from dataclasses import dataclass
 
 HONORIFICS = set(
@@ -84,8 +84,16 @@ class Resolution:
 
 
 def normalize(name: str) -> str:
-    """Lowercase, letters/apostrophes/spaces only."""
-    return " ".join(re.sub(r"[^a-z' ]+", " ", name.lower()).split())
+    """Casefolded letters (any script), apostrophes and single spaces.
+
+    NFKC first, so full-width and composed forms compare equal. Letters and combining marks
+    (Devanagari vowel signs, for instance) are kept. A name with no letters at all (emoji,
+    punctuation) keeps its casefolded text, so a non-empty name never normalises to "" and
+    two such names are never merged into one person.
+    """
+    text = unicodedata.normalize("NFKC", name).casefold()
+    kept = "".join(c if c == "'" or unicodedata.category(c)[0] in "LM" else " " for c in text)
+    return " ".join(kept.split()) or " ".join(text.split())
 
 
 def strip_honorifics(name: str) -> list[str]:

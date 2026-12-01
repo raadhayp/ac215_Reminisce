@@ -530,3 +530,24 @@ def test_voice_note_added_to_a_processed_photo_is_processed(test_db, pool, logge
     assert media[voice]["status"] == "done" and media[voice]["heard"]
     assert media[voice]["event_id"] == media[photo]["event_id"]
     assert orchestrator.pending_uploads(pool) == []
+
+
+def test_non_latin_names_resolve_to_different_people(test_db, pool, logger):
+    """Names in other scripts must neither crash resolution nor merge into one person."""
+    import orchestrator
+
+    family = {
+        "family_id": "fam-u",
+        "family_name": "U",
+        "people": [
+            {"name": "李小龙", "relationship": "self", "birth_year": 1950, "is_focal": True},
+            {"name": "王芳", "relationship": "daughter", "birth_year": 1975},
+        ],
+    }
+    with pool.connection() as conn:
+        ids = seed_family(conn, family)
+        resolved = orchestrator.resolve_mentions(
+            conn, "fam-u", ["李小龙", "王芳", "Ольга"], logger, "item"
+        )
+    assert resolved["李小龙"] == ids["李小龙"] and resolved["王芳"] == ids["王芳"]
+    assert resolved["Ольга"] not in ids.values()  # a new, unconfirmed person
