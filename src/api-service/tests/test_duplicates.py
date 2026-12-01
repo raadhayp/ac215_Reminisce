@@ -56,17 +56,21 @@ def test_same_photo_from_another_relative_is_a_new_item(client, monkeypatch):
     files = {"photo": ("lake.jpg", photo_bytes("maroon"), "image/jpeg")}
     first = client.post(
         "/families/fam-a/uploads",
-        data={"notes": "Mom at the lake.", "uploader_name": "Bob A"},
+        data={"notes": "Mom at the lake.", "uploader_name": "Bob A", "consent_store": "true"},
         files=files,
     ).json()
     second = client.post(
         "/families/fam-a/uploads",
-        data={"notes": "I took this one at the lake.", "uploader_name": "Ann Focal"},
+        data={
+            "notes": "I took this one at the lake.",
+            "uploader_name": "Ann Focal",
+            "consent_store": "true",
+        },
         files=files,
     ).json()
     same_person = client.post(
         "/families/fam-a/uploads",
-        data={"notes": "Mom at the lake.", "uploader_name": " bob  a "},
+        data={"notes": "Mom at the lake.", "uploader_name": " bob  a ", "consent_store": "true"},
         files=files,
     ).json()
     assert first["media_item_id"] != second["media_item_id"]  # Ann's account is kept

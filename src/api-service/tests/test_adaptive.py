@@ -135,7 +135,7 @@ def test_public_demo_blocks_writes_but_not_sessions(client, monkeypatch):
     get_settings.cache_clear()
     try:
         files = {"photo": ("a.jpg", photo_bytes(), "image/jpeg")}
-        form = {"notes": "x", "uploader_name": "Bob A"}
+        form = {"notes": "x", "uploader_name": "Bob A", "consent_store": "true"}
         r = client.post("/families/fam-a/uploads", data=form, files=files)
         assert r.status_code == 403 and "public demo" in r.json()["detail"]
         decision = {"decision": "different", "decided_by": "Bob A"}
