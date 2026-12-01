@@ -109,6 +109,44 @@ def test_voice_note_added_to_a_processed_photo_notifies_processor(client, monkey
     assert calls[-1] == body["audio_item_id"] and body["status"] == "processing"
 
 
+def test_notify_processor_sends_an_id_token_only_when_an_audience_is_set(monkeypatch, settings):
+    """On Cloud Run the processor is private: the API proves who it is with a Google ID token."""
+    import google.oauth2.id_token
+
+    sent = []
+
+    def post(url, headers, timeout):
+        sent.append(headers)
+        return uploads.httpx.Response(202, request=uploads.httpx.Request("POST", url))
+
+    monkeypatch.setattr(uploads.httpx, "post", post)
+    monkeypatch.setattr(settings, "processor_url", "http://processor.test")
+    monkeypatch.setattr(settings, "processor_audience", "")
+    assert uploads.notify_processor("m1") and sent[-1] == {}  # local: no token, no metadata call
+    audiences = []
+    monkeypatch.setattr(
+        google.oauth2.id_token,
+        "fetch_id_token",
+        lambda request, audience: audiences.append(audience) or "tok",
+    )
+    monkeypatch.setattr(settings, "processor_audience", "https://processor.run.app")
+    assert uploads.notify_processor("m1")
+    assert sent[-1] == {"Authorization": "Bearer tok"}
+    assert audiences == ["https://processor.run.app"]
+
+
+def test_notify_processor_without_a_token_leaves_the_item_pending(monkeypatch, settings):
+    import google.auth.exceptions
+    import google.oauth2.id_token
+
+    def no_credentials(request, audience):
+        raise google.auth.exceptions.DefaultCredentialsError("no metadata server")
+
+    monkeypatch.setattr(google.oauth2.id_token, "fetch_id_token", no_credentials)
+    monkeypatch.setattr(settings, "processor_audience", "https://processor.run.app")
+    assert uploads.notify_processor("m1") is False
+
+
 def test_upload_validation(client):
     bad_type = {"photo": ("x.txt", b"hello", "text/plain")}
     form = {"notes": "n", "uploader_name": "u"}

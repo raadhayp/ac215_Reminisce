@@ -58,6 +58,9 @@ class Settings(BaseSettings):
     gcs_bucket: str = ""
 
     processor_url: str = ""
+    # Cloud Run only: the processor's URL as the audience of the Google ID token the API sends
+    # (the processor is private). Empty locally: no token is fetched.
+    processor_audience: str = ""
 
     # Adaptive session (api-service -> recall-service).
     recall_service_url: str = ""  # empty: adaptive next-cue always falls back to the baseline
