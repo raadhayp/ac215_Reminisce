@@ -48,6 +48,9 @@ For each of the 5 memories return:
   (short phrases, max 8 words each, max 8 items). Not opinions or filler.
 - linked_memory_indexes: indexes of the participant's OTHER memories they explicitly brought
   up while talking about this one (not just a shared person).
+- saw_notes: true if the participant shows they could see or were reading their own written
+  description or date while talking ("according to the description", "it says", "the date
+  is listed"), else false.
 - rationale: one short sentence; confidence: high/medium/low."""
 
 ITEM = {
@@ -65,6 +68,7 @@ ITEM = {
         "verified_facts",
         "new_details",
         "linked_memory_indexes",
+        "saw_notes",
         "rationale",
         "confidence",
     ],
@@ -88,6 +92,7 @@ ITEM = {
         },
         "new_details": {"type": "array", "items": {"type": "string"}},
         "linked_memory_indexes": {"type": "array", "items": {"type": "integer"}},
+        "saw_notes": {"type": "boolean"},
         "rationale": {"type": "string"},
         "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
     },
@@ -164,6 +169,7 @@ def to_row(pilot_id: str, item: dict, rule_row: dict) -> dict:
         "new_detail_texts": "; ".join(d.replace(";", ",") for d in item["new_details"]),
         "links_to_other_memories": len(links),
         "linked_memory_indexes": " ".join(map(str, links)),
+        "saw_notes": "yes" if item["saw_notes"] else "no",
         "scored_by": "llm",
         "confidence": item["confidence"],
         "rationale": item["rationale"],

@@ -173,6 +173,7 @@ def review_row(**over):
         "new_detail_texts": "we swam",
         "links_to_other_memories": "0",
         "linked_memory_indexes": "",
+        "saw_notes": "no",
         "scored_by": "rules",
         "confidence": "low",
         "confirmed": "yes",
@@ -203,6 +204,7 @@ def test_attempt_timing_and_gap():
         {"hint_level": "4"},
         {"outcome": "forgot"},
         {"resonance": "huge"},
+        {"saw_notes": "maybe"},
         {"outcome": "unaided", "hint_level": "2"},
         {"outcome": "hinted", "hint_level": "0"},
     ],
@@ -271,6 +273,7 @@ def test_llm_rows_follow_the_rubric():
         "linked_memory_indexes": [2, 1],
         "rationale": "r",
         "confidence": "medium",
+        "saw_notes": True,
     }
     row = followup_llm.to_row("fu-a", item, {"memory_index": 2})
     assert row["hint_level"] == 1 and row["response_latency_ms"] == 2500

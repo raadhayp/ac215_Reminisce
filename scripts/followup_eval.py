@@ -205,6 +205,7 @@ def summary(df: pd.DataFrame) -> dict:
         "latency_n": int(len(lat)),
         "gap_days_min": round(float(df["days_since_last_attempt"].min()), 1),
         "gap_days_max": round(float(df["days_since_last_attempt"].max()), 1),
+        "saw_notes_share": round(float(df["saw_notes"].mean()), 3),
         "scored_by": sorted(df["scored_by"].unique().tolist()),
     }
 
@@ -258,9 +259,13 @@ def main(argv: list[str] | None = None) -> int:
     y = (df["outcome"] == "unaided").astype(float).to_numpy()
     p = predicted_p(df, args.real_dir, args.model_dir)
     meta = json.loads((args.model_dir / "meta.json").read_text())
+    # Cues where the person could read their own notes are not clean unaided recall.
+    clean = ~df["saw_notes"].to_numpy(dtype=bool)
     report = {
         "summary": summary(df),
+        "summary_notes_not_seen": summary(df[clean]) if clean.any() else None,
         "model_check": {"model_version": meta.get("model_version"), **model_check(p, y)},
+        "model_check_notes_not_seen": model_check(p[clean], y[clean]) if clean.any() else None,
         "simulator_check": simulator_check(
             args.synthetic_dir, args.truth_dir, [g for g in args.generated.split(",") if g]
         ),

@@ -54,6 +54,7 @@ def test_report_on_a_synthetic_followup(tmp_path):
             "facts_dropped": [0, 1, 1, 2, 0, 3],
             "new_details": [0, 1, 2, 0, 0, 1],
             "links_to_other_memories": [0, 0, 1, 0, 0, 0],
+            "saw_notes": [False] * 5 + [True],
             "scored_by": "human",
         }
     ).to_parquet(tmp_path / "attempts.parquet")
@@ -82,4 +83,5 @@ def test_report_on_a_synthetic_followup(tmp_path):
     assert sum(b["n"] for b in check["calibration"]) == 6
     assert report["simulator_check"]["healthy_baseline_families"] == 1
     assert 0 <= report["simulator_check"]["simulated_unaided_rate"] <= 1
+    assert report["summary_notes_not_seen"]["n_attempts"] == 5
     assert report["evolve_connect"]["memories_with_a_new_detail"] == 0.5

@@ -32,6 +32,11 @@ HINT_PATTERNS = (
     r"you were (?:there )?with\b",
     r"it was (?:in|on|around) (?:\w+ )?(?:19|20)\d\d",
 )
+# The participant reading their own written notes aloud ("according to the description").
+SAW_NOTES = (
+    r"according to (?:the|my) (?:description|date|notes)|the description|it says"
+    r"|(?:date|it) (?:is|was|s) (?:not )?listed"
+)
 RESONANCE_QUESTION = r"how strongly|a lot,? some,? or a little"
 RESONANCE_ANSWERS = (("a lot", "high"), ("some", "medium"), ("a little", "low"))
 MONTHS = (
@@ -63,6 +68,7 @@ CSV_FIELDS = (
     "new_detail_texts",
     "links_to_other_memories",
     "linked_memory_indexes",
+    "saw_notes",
     "scored_by",
     "confidence",
     "confirmed",
@@ -277,6 +283,7 @@ def score_segment(words: list[dict], memory: dict, others: list[dict]) -> dict:
         "new_detail_texts": "",
         "links_to_other_memories": len(linked),
         "linked_memory_indexes": " ".join(map(str, linked)),
+        "saw_notes": "yes" if find_phrases(words, SAW_NOTES) else "no",
         "scored_by": "rules",
         "confidence": "low" if outcome != "unaided" or not asked else "medium",
     }

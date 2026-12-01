@@ -42,6 +42,7 @@ PARQUET_COLUMNS = (
     "facts_dropped",
     "new_details",
     "links_to_other_memories",
+    "saw_notes",
     "scored_by",
 )
 
@@ -68,6 +69,8 @@ def attempt_from_row(row: dict, call: dict) -> dict:
         raise ReviewError(f"{where}: hint_level must be 0-3")
     if outcome not in OUTCOMES:
         raise ReviewError(f"{where}: outcome must be one of {sorted(OUTCOMES)}")
+    if row["saw_notes"].strip().lower() not in ("yes", "no"):
+        raise ReviewError(f"{where}: saw_notes must be yes or no")
     if resonance not in RESONANCES:
         raise ReviewError(f"{where}: resonance must be high, medium, low or empty")
     # missed/incorrect keep the level actually reached: calls may have moved on before level 3.
@@ -98,6 +101,7 @@ def attempt_from_row(row: dict, call: dict) -> dict:
         "new_details": int(row["new_details"]),
         "new_detail_texts": [t.strip() for t in row["new_detail_texts"].split(";") if t.strip()],
         "links_to_other_memories": int(row["links_to_other_memories"]),
+        "saw_notes": row["saw_notes"].strip().lower() == "yes",
         "scored_by": "human" if row["confirmed"].strip().lower() == "yes" else row["scored_by"],
     }
 
