@@ -72,6 +72,13 @@ class Settings(BaseSettings):
     # Public cloud demo: uploads and duplicate decisions are refused (403); sessions still work.
     public_demo: bool = False
 
+    # Ask (grounded chat, api-service chat.py). Empty CHAT_MODEL: never call a model, only
+    # replay recorded answers or use the template. The score floor was calibrated on the seed
+    # families (docs/api_m4_chat.md).
+    chat_model: str = ""
+    chat_top_k: int = 5
+    chat_min_score: float = 0.62
+
     git_commit: str = "unknown"
 
     def synthetic_set_names(self) -> set[str]:

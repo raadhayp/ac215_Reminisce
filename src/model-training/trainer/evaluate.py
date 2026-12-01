@@ -1,5 +1,8 @@
 """Evaluation framework: score one session, and score policies and models overall.
 
+The credit scale, weights and per-cue functions live in reminisce_common.scoring, so the API's
+progress view scores real sessions the same way.
+
 Scoring one session (a report card; components reported separately):
 - recall credit per cue: unaided 1.0, recalled at hint 1 = 0.67, hint 2 = 0.33, hint 3 = 0.1,
   missed or incorrect 0. Session recall score = mean credit.
@@ -29,40 +32,10 @@ import numpy as np
 import pandas as pd
 
 from reminisce_common.policy import COVERAGE_WINDOW
+from reminisce_common.scoring import WEIGHTS, composite, cue_credit, hint_needed
 from simulator.patient import Patient
 from simulator.policies import AdaptivePolicy, BaselinePolicy, RandomPolicy
 from simulator.simulate import simulate
-
-CREDIT = {0: 1.0, 1: 0.67, 2: 0.33, 3: 0.1}
-WEIGHTS = {
-    "proposed": (0.6, 0.2, 0.2),
-    "recall_light": (0.4, 0.3, 0.3),
-    "recall_heavy": (0.8, 0.1, 0.1),
-}
-
-
-def cue_credit(outcome: str, hint_level: int) -> float:
-    """Recall credit for one cue."""
-    return CREDIT[hint_level] if outcome in ("unaided", "hinted") else 0.0
-
-
-def hint_needed(outcome: str, hint_level: int) -> int:
-    """Hint level the person needed; 4 if they never recalled it (or recalled it wrongly)."""
-    return hint_level if outcome in ("unaided", "hinted") else 4
-
-
-def composite(
-    recall: float,
-    high_share: float,
-    hint_cost: float,
-    coverage_ok: bool,
-    weights: tuple[float, float, float] = WEIGHTS["proposed"],
-) -> float:
-    """The weighted summary score, zero if the session broke the coverage rule."""
-    if not coverage_ok:
-        return 0.0
-    w_recall, w_res, w_hint = weights
-    return w_recall * recall + w_res * high_share + w_hint * (1 - hint_cost / 4)
 
 
 def session_report(cues: pd.DataFrame, coverage_ok: bool) -> dict:
