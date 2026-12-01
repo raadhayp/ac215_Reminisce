@@ -1,0 +1,14 @@
+# api-service: questions answered by Ask (POST /families/{id}/chat), one per "chat answered" line.
+# The `source` label says where the answer came from: model, cached, template or not_found.
+description: Ask questions answered
+filter: >-
+  resource.type="cloud_run_revision" AND resource.labels.service_name="api-service"
+  AND jsonPayload.step="chat"
+labelExtractors:
+  source: EXTRACT(jsonPayload.source)
+metricDescriptor:
+  metricKind: DELTA
+  valueType: INT64
+  labels:
+    - key: source
+      valueType: STRING
