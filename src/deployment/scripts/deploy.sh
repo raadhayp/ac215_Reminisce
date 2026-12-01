@@ -2,7 +2,13 @@
 # make deploy: build and push every image, upload the runtime data, deploy the Cloud Run
 # services and jobs, run the ingestion jobs, print the URLs. Safe to re-run (redeploy).
 #
-#   deploy.sh [all|build|data|services|jobs|ingest]   (default: all)
+#   deploy.sh [all|build|data|migrate|services|jobs|ingest]   (default: all)
+#
+# CD (.github/workflows/cd.yml) runs build, migrate, services, then smoke.sh. `migrate` re-runs
+# the db-init job, which applies db/migrations/*.sql; that job is created by `make gcp-db`, so
+# run `make gcp-db` once after pulling a new migration's job script (Milestone 4).
+# build refuses a working tree with uncommitted changes under src/ (images are tagged with the
+# commit), unless ALLOW_DIRTY=1.
 #
 # Cloud Run services: recall-service, api-service, data-processor, frontend
 # Cloud Run jobs:     data-collector, data-processor-batch (PROCESSOR_MODE=batch), db-init (db.sh)
@@ -20,6 +26,11 @@ trap 'rm -rf "$TMP"' EXIT
 image() { echo "$REGISTRY/$1:$TAG"; }
 
 build() {
+  if [ "${ALLOW_DIRTY:-0}" != 1 ] && [ -n "$(git -C "$ROOT" status --porcelain -- src)" ]; then
+    echo "refusing to build: uncommitted changes under src/, but images are tagged $TAG." >&2
+    echo "Commit them first, or set ALLOW_DIRTY=1 to build anyway." >&2
+    exit 1
+  fi
   say "build and push images (linux/amd64, tag $TAG)"
   gcloud auth configure-docker "$GCP_REGION-docker.pkg.dev" --quiet >/dev/null
   local name dockerfile context
@@ -47,6 +58,16 @@ upload_data() {
     echo "REAL_IN_CLOUD=true: uploading real families to the private bucket"
     gcloud storage rsync "$ROOT/data/raw/real" "$dest/real" --recursive --quiet
   fi
+}
+
+# Apply db/migrations/*.sql (idempotent) by re-running the db-init job that db.sh deployed; the
+# job skips init.sql on a database that already has the schema.
+migrate() {
+  say "schema migrations via Cloud Run Job db-init"
+  "${G[@]}" run jobs describe db-init --region "$GCP_REGION" >/dev/null 2>&1 ||
+    { echo "job db-init not found: run make gcp-db first" >&2; exit 1; }
+  gcloud storage cp "$ROOT/db/migrations/"*.sql "gs://$GCS_BUCKET/$RUNTIME_PREFIX/db/" --quiet
+  "${G[@]}" run jobs execute db-init --region "$GCP_REGION" --wait
 }
 
 # Environment shared by the Python services (reminisce_common.config.Settings), as YAML.
@@ -201,9 +222,10 @@ urls() {
 case "$STEP" in
   build) build ;;
   data) upload_data ;;
+  migrate) migrate ;;
   services) deploy_services; urls ;;
   jobs) deploy_jobs ;;
   ingest) ingest ;;
-  all) build; upload_data; deploy_jobs; ingest; deploy_services; urls ;;
-  *) echo "usage: deploy.sh [all|build|data|services|jobs|ingest]"; exit 2 ;;
+  all) build; upload_data; migrate; deploy_jobs; ingest; deploy_services; urls ;;
+  *) echo "usage: deploy.sh [all|build|data|migrate|services|jobs|ingest]"; exit 2 ;;
 esac

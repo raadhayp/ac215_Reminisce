@@ -1,0 +1,88 @@
+# CD: after CI passes on a push to milestone4, build and push the images, apply the database
+# migrations, redeploy the Cloud Run services, then smoke-test them. Also runs by hand
+# (Actions > cd > Run workflow, or `gh workflow run cd.yml --ref milestone4`).
+#
+# GitHub runs workflow_run and workflow_dispatch workflows from the default branch, so this
+# file must be on the default branch (milestone4 for Milestone 4; main from Milestone 5, which
+# also moves the branch name below).
+#
+# No key file: google-github-actions/auth exchanges the job's GitHub OIDC token for the
+# reminisce-deploy service account through Workload Identity Federation. The pool, provider,
+# service account and its roles come from `make cicd-setup` (src/deployment/scripts/cicd.sh),
+# which also prints the repository variables read below. Nothing here is secret.
+#
+# Only `deploy.sh build`, `migrate` and `services` run, never `all`: uploading data needs the
+# local DVC data, and re-running ingestion is a manual step. The same steps run from a laptop
+# with `make deploy STEP=build`, `STEP=migrate`, `STEP=services`, then `make smoke-cloud`.
+name: cd
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [milestone4]
+  workflow_dispatch:
+
+permissions: {}
+
+# One deploy at a time; a newer one waits instead of cancelling a half-finished rollout.
+concurrency:
+  group: cd
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # A green CI run for a push to milestone4 (not a PR), or a manual run from milestone4.
+    if: >-
+      (github.event_name == 'workflow_run'
+        && github.event.workflow_run.conclusion == 'success'
+        && github.event.workflow_run.event == 'push')
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/milestone4')
+    runs-on: ubuntu-24.04
+    permissions:
+      id-token: write  # the OIDC token Workload Identity Federation exchanges
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      GCP_PROJECT: ${{ vars.GCP_PROJECT }}
+      GCP_REGION: ${{ vars.GCP_REGION }}
+      GCS_BUCKET: ${{ vars.GCS_BUCKET }}
+      WANDB_ENTITY: ${{ vars.WANDB_ENTITY }}
+      WANDB_BASE_URL: ${{ vars.WANDB_BASE_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # The commit CI tested (workflow_run), else the dispatched ref.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093  # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db  # v3.0.1
+      - name: Build and push the images (tagged with the commit)
+        run: bash src/deployment/scripts/deploy.sh build
+      - name: Apply database migrations (db-init job)
+        run: bash src/deployment/scripts/deploy.sh migrate
+      - name: Deploy the Cloud Run services
+        run: bash src/deployment/scripts/deploy.sh services | tee deploy.log
+      - name: Smoke test
+        run: bash src/deployment/scripts/smoke.sh | tee smoke.log
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Deploy of $(git rev-parse --short HEAD): ${{ job.status }}"
+            echo
+            echo '```'
+            sed -n '/== URLs/,$p' deploy.log 2>/dev/null || true
+            echo '```'
+            echo '<details><summary>Smoke test output</summary>'
+            echo
+            echo '```'
+            cat smoke.log 2>/dev/null || true
+            echo '```'
+            echo '</details>'
+          } >> "$GITHUB_STEP_SUMMARY"
