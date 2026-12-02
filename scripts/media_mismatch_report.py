@@ -1,9 +1,11 @@
-"""Photo/voice match scores, to choose MEDIA_MISMATCH_THRESHOLD.
+"""Photo/voice match scores, to choose MEDIA_MISMATCH_MARGIN.
 
-For every upload with a voice note it scores the true pair (the photo with its own voice note
-and notes) and, as negatives, the same family's other photos with that voice note: what a
-swap inside one family would look like. A good threshold flags few true pairs and many
-swapped ones. `--swap pilot-07:3:5` also prints the scores of one specific swap.
+For every upload with a voice note it scores the true pairing (each photo with its own voice
+note and notes) and simulated swaps: for every two photos of a family, the same family with
+those two voice notes exchanged. The processor's rule (steps/media_check.py) flags two photos
+when exchanging their voice notes raises the summed cosine by more than the margin. A good
+margin flags few genuine photos and catches most swaps. For comparison it also prints the
+old absolute rule (cosine below a threshold). `--swap pilot-07:3:5` prints one specific swap.
 
 Replays recorded model responses only (MOCK_MODELS=true: no API calls, no cost); an upload
 with no recorded response gets the processor's stub and is reported. Prints scores and
@@ -23,15 +25,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "src" / "data-processor"), str(ROOT / "src" / "data-collector")]
-THRESHOLDS = (0.50, 0.52, 0.55, 0.56, 0.57, 0.58, 0.60)
+THRESHOLDS = (0.50, 0.56, 0.60)  # the old absolute rule; 0.56 was its default
+MARGINS = (0.0, 0.01, 0.02, 0.03, 0.04, 0.05)
 
 
 def vectors(families, scope: str) -> dict[str, dict[int, tuple[list, list, bool]]]:
     """family -> upload number -> (scene vector, spoken vector, replayed from the cache)."""
     import models
-    from reminisce_common.embeddings import embed
     from reminisce_common.storage import sha256_file
-    from steps import describe
+    from steps import describe, media_check
 
     settings = models.get_settings()
     out: dict = {}
@@ -48,15 +50,43 @@ def vectors(families, scope: str) -> dict[str, dict[int, tuple[list, list, bool]
             )
             scene = describe.scene_text(models.describe_photo(upload.photo_path, scope, False))
             transcript = models.transcribe(upload.audio_path, scope, False)
-            # The same text media_check.match_score builds.
-            spoken = " ".join(t for t in (transcript.text, upload.notes.notes) if t.strip())
-            scene_vec, spoken_vec = embed([scene, spoken])
+            spoken = media_check.spoken_text(transcript.text, upload.notes.notes)
+            scene_vec, spoken_vec = media_check.pair_vectors(scene, spoken)
             out.setdefault(family.family_id, {})[n] = (scene_vec, spoken_vec, recorded)
     return out
 
 
 def _cos(a: list, b: list) -> float:
-    return sum(x * y for x, y in zip(a, b, strict=True))
+    from steps.media_check import cosine
+
+    return cosine(a, b)
+
+
+def _flagged(items: dict, voice_of: dict[int, int], margin: float) -> set[int]:
+    """Photos the processor's rule flags when photo n carries upload voice_of[n]'s voice note."""
+    from steps.media_check import suspected_swaps
+
+    pairs = {n: (items[n][0], items[voice_of[n]][1]) for n in items}
+    others = {n: {m: p for m, p in pairs.items() if m != n} for n in pairs}
+    return {n for n in pairs if suspected_swaps(pairs[n], others[n], margin)}
+
+
+def relative(items_by_family: dict, margin: float) -> tuple[int, int, int, int, int]:
+    """(genuine photos flagged, genuine photos, swapped photos flagged, swapped photos,
+    swaps caught by at least one flag), over every two-photo swap inside each family."""
+    genuine = swapped = caught = n_swapped = 0
+    for items in items_by_family.values():
+        own = {n: n for n in items}
+        genuine += len(_flagged(items, own, margin))
+        for a in items:
+            for b in items:
+                if a < b:
+                    flags = _flagged(items, own | {a: b, b: a}, margin) & {a, b}
+                    swapped += len(flags)
+                    caught += bool(flags)
+                    n_swapped += 2
+    n_genuine = sum(len(items) for items in items_by_family.values())
+    return genuine, n_genuine, swapped, n_swapped, caught
 
 
 def _stats(values: list[float]) -> str:
@@ -71,7 +101,9 @@ def _stats(values: list[float]) -> str:
 
 
 def report(label: str, vecs: dict, swaps: list[tuple[str, int, int]]) -> None:
-    """True-pair and within-family swapped-pair distributions, and each threshold's rates."""
+    """Genuine and swapped cosine distributions, and each rule's flag and catch rates."""
+    from steps.media_check import swap_gain
+
     true = {(f, n): _cos(s, v) for f, items in vecs.items() for n, (s, v, _) in items.items()}
     swapped = [
         _cos(items[a][0], items[b][1])
@@ -88,19 +120,15 @@ def report(label: str, vecs: dict, swaps: list[tuple[str, int, int]]) -> None:
         flagged_true = sum(s < t for s in true.values())
         caught = sum(s < t for s in swapped)
         print(
-            f"  threshold {t:.2f}: flags {flagged_true}/{len(true)} true pairs, "
-            f"catches {caught}/{len(swapped)} swapped pairs"
+            f"  absolute threshold {t:.2f}: flags {flagged_true}/{len(true)} genuine photos, "
+            f"catches {caught}/{len(swapped)} swapped photos"
         )
-    # Pairwise view: for two uploads of one family, is the actual pairing the better one?
-    own_wins = [
-        _cos(items[a][0], items[a][1]) + _cos(items[b][0], items[b][1])
-        > _cos(items[a][0], items[b][1]) + _cos(items[b][0], items[a][1])
-        for items in vecs.values()
-        for a in items
-        for b in items
-        if a < b
-    ]
-    print(f"  pairwise: own pairing beats the swap for {sum(own_wins)}/{len(own_wins)} pairs")
+    for m in MARGINS:
+        genuine, n_genuine, flagged, n_flagged, caught = relative(vecs, m)
+        print(
+            f"  relative margin {m:.2f}: flags {genuine}/{n_genuine} genuine photos, "
+            f"{flagged}/{n_flagged} swapped photos; catches {caught}/{n_flagged // 2} swaps"
+        )
     lowest = sorted(true.items(), key=lambda kv: kv[1])[:5]
     print("  lowest true pairs: " + ", ".join(f"{f} #{n} {s:.3f}" for (f, n), s in lowest))
     for family, a, b in swaps:
@@ -109,7 +137,8 @@ def report(label: str, vecs: dict, swaps: list[tuple[str, int, int]]) -> None:
             print(
                 f"  swap {family} {a}<->{b}: true {true[(family, a)]:.3f}/"
                 f"{true[(family, b)]:.3f}, swapped {_cos(items[a][0], items[b][1]):.3f}/"
-                f"{_cos(items[b][0], items[a][1]):.3f}"
+                f"{_cos(items[b][0], items[a][1]):.3f}, gain "
+                f"{swap_gain(items[a][:2], items[b][:2]):.3f}"
             )
 
 
