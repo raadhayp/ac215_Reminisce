@@ -1,4 +1,4 @@
-# API reference (Milestone 3 additions)
+# API reference (Milestone 3 and 4 additions)
 
 Two services expose HTTP APIs:
 
@@ -203,9 +203,13 @@ return 403 with a message saying the demo is read-only:
 
 - `POST /families/{id}/uploads`
 - `POST /families/{id}/duplicate-candidates/{candidate_id}/decision`
+- Milestone 4: `POST /families/{id}/facts/{fact_id}/review`,
+  `POST /families/{id}/people/{person_id}/confirm` and
+  `POST /families/{id}/media-flags/{flag_id}/decision`
 
 Sessions, attempts and every read route keep working, so the adaptive demo can be used on the
-synthetic families.
+synthetic families. Scheduling and Ask also stay on, without storing free text (see
+[Milestone 4](#milestone-4)).
 
 ## Request logs
 
@@ -213,3 +217,454 @@ Both services log one JSON line per request with Cloud Logging's `httpRequest` f
 (method, path, status, latency) and the trace id from `X-Cloud-Trace-Context`. Only the path
 is logged, never query strings or bodies. recall-service also logs one line per prediction
 (model version, p, latency), the source of the predicted-p distribution metric.
+
+## Milestone 4
+
+Milestone 4 adds the routes behind the Review, Ask, Progress and Schedule views, consent on
+uploads, the photo/voice check and the start hint level of a recall attempt. Every new route
+is scoped by family: an unknown family, or an id that belongs to another family, returns 404,
+and each route has a cross-family test in `src/api-service/tests/`. With `PUBLIC_DEMO=true`,
+the review, media-flag and upload writes return 403; scheduling and Ask stay on without
+storing free text (details below).
+
+| Method | Route | Module | What it does |
+|---|---|---|---|
+| GET | `/families/{id}/review` | `review.py` | the review queue: model facts, duplicate candidates, conflicts, people to confirm |
+| POST | `/families/{id}/facts/{fact_id}/review` | `review.py` | confirm / reject / unsure on one model fact |
+| POST | `/families/{id}/people/{person_id}/confirm` | `review.py` | mark a person created from a name as known to the family |
+| GET | `/families/{id}/media-flags` | `media_flags.py` | photos whose voice note may belong to another photo |
+| POST | `/families/{id}/media-flags/{flag_id}/decision` | `media_flags.py` | mark a flag `ok` or `wrong` |
+| GET | `/families/{id}/progress` | `clinician.py` | a report card per practice session, the summary and trends, memory by memory |
+| GET | `/families/{id}/memories/{event_id}/history` | `clinician.py` | one memory's attempts and its predicted p now |
+| GET, POST | `/families/{id}/schedule` | `schedule.py` | list / create planned sessions |
+| PATCH | `/families/{id}/schedule/{schedule_id}` | `schedule.py` | mark done or cancelled; link the session that was run |
+| GET | `/families/{id}/schedule/suggested` | `schedule.py` | the suggested next date and the memories due |
+| POST | `/families/{id}/chat` | `chat.py` | Ask: a grounded answer with citations |
+| POST | `/families/{id}/uploads` | `uploads.py` | changed: requires `consent_store=true` (below) |
+| POST | `/families/{id}/sessions/{sid}/attempts` | `sessions.py` | changed: optional `start_hint_level` (below) |
+
+### Recall attempts: `start_hint_level`
+
+`POST /families/{id}/sessions/{sid}/attempts` accepts an optional `start_hint_level` (0–3),
+the hint level the cue started at; `hint_level` is still the level it ended at. The recall
+model's label needs the start: only a cue that started at the open prompt (level 0) and
+ended `unaided` counts as unaided recall. A start above the end is a 422. Older clients that
+do not send it keep working (the column is NULL). Stored in
+`recall_attempts.start_hint_level` (`db/migrations/m4_a.sql`). The Session view sends it on
+every attempt.
+
+```bash
+curl -s localhost:8000/families/fam-russo/sessions/6f0c…/attempts -H 'content-type: application/json' \
+  -d '{"event_id": "1b9e…", "start_hint_level": 0, "hint_level": 1, "outcome": "hinted", "resonance": "high"}'
+```
+
+### Photo/voice check: `media-flags`
+
+After it describes a photo and transcribes its voice note, the processor compares the scene
+description with the transcript plus the family's notes (cosine similarity of their
+bge-small embeddings, `src/data-processor/steps/media_check.py`). Below
+`MEDIA_MISMATCH_THRESHOLD` (default 0.56) it logs a `media_flags` row: a possible swap, for
+a family member to check in the Review view. A flag changes nothing in the memory graph.
+
+The response shape (ids and score illustrative):
+
+```bash
+curl -s "localhost:8000/families/fam-a/media-flags?status=pending"
+```
+```json
+[{"id": "3c1e…", "media_item_id": "91aa…", "event_id": "2b9e…", "event_title": "Beach day",
+  "kind": "media_mismatch", "score": 0.512, "status": "pending",
+  "created_at": "2026-12-01T18:02:11Z", "decided_at": null}]
+```
+
+`POST /families/{id}/media-flags/{flag_id}/decision` with `{"decision": "ok"}` (it does
+match) or `{"decision": "wrong"}` returns the updated flag. Flags are listed least similar
+first; `status` filters by `pending`, `ok` or `wrong`. How the threshold was chosen:
+[`architecture.md`](architecture.md#photo-and-voice-check-milestone-4).
+
+### Family review and upload consent
+
+Routes in `src/api-service/review.py`, plus the consent fields on uploads. Every route is
+scoped by family: an unknown family, or a fact or person that belongs to another family,
+returns 404. Writes return 403 when `PUBLIC_DEMO=true`. The examples use the synthetic test
+fixture (ids shortened).
+
+#### `GET /families/{id}/review`
+
+Everything waiting for a family member:
+
+- `unverified_facts`: model facts (`source` is `vlm`, `transcript` or `llm_inferred`) with
+  their memory's title and their latest review, if any. A model fact whose value the family
+  already gave for that memory is left out, so a confirmed fact leaves the queue; rejected
+  and unsure ones stay, marked by `latest_review`.
+- `duplicate_candidates`: pending pairs of memories that may be the same one, with both
+  titles, dates and places. Decide them with
+  `POST /families/{id}/duplicate-candidates/{candidate_id}/decision`.
+- `conflicts`: verified facts from different relatives that disagree (same `conflict_group`).
+  They are shown, never resolved automatically.
+- `people_to_confirm`: people the pipeline created from a name it could not match.
+
+```bash
+curl -s localhost:8000/families/fam-a/review
+```
+```json
+{
+  "unverified_facts": [
+    {"id": "6f1c…", "event_id": "2b9e…", "event_title": "Beach day", "field": "detail",
+     "value": "built a sandcastle", "source": "llm_inferred", "media_item_id": "91aa…",
+     "created_at": "2026-12-01T18:02:11Z",
+     "latest_review": {"decision": "reject", "reviewer_person_id": "c3d4…",
+                       "created_at": "2026-12-01T18:10:40Z"}}
+  ],
+  "duplicate_candidates": [
+    {"id": "0d7e…", "similarity": 0.91, "signals": {"shared_people": 1},
+     "event_a": "2b9e…", "title_a": "Beach day", "date_a": "1980-07", "place_a": "Sandy Beach",
+     "event_b": "7a40…", "title_b": "Birthday party", "date_b": "1990", "place_b": "Town Hall"}
+  ],
+  "conflicts": [
+    {"conflict_group": "00000000-…-00a", "event_id": "7a40…", "event_title": "Birthday party",
+     "field": "date",
+     "facts": [{"id": "…", "value": "1990", "source_person_id": "c3d4…",
+                "source_person_name": "Bob A"},
+               {"id": "…", "value": "1991", "source_person_id": "e5f6…",
+                "source_person_name": "Cara A"}]}
+  ],
+  "people_to_confirm": [{"id": "8b21…", "canonical_name": "Uncle Ray", "aliases": []}]
+}
+```
+
+#### `POST /families/{id}/facts/{fact_id}/review`
+
+A family member's decision on one model fact. Body:
+
+```json
+{"decision": "confirm", "reviewer_person_id": "c3d4…"}
+```
+
+- `decision`: `confirm`, `reject` or `unsure`.
+- `reviewer_person_id`: one of this family's people (`GET /families/{id}/people`), not the
+  person the memories are about. Otherwise 400.
+- Only unverified (model) facts can be reviewed; any other id returns 404.
+
+What each decision does (all logged in `fact_reviews`):
+
+- **confirm**: adds a *new* verified fact (`source = family_upload`, `source_person_id` =
+  the reviewer) with the same memory, field and value. The model fact itself stays
+  unverified, so its provenance is kept. Confirming again reuses the same verified fact. If
+  the confirmed date or place disagrees with one the family already gave, both go into one
+  conflict group.
+- **reject**: logs the rejection; the model fact stays unverified and is shown as rejected.
+- **unsure**: logs only.
+
+After any decision the memory's retrieval chunk is rebuilt in the same transaction, so
+search sees a confirmed value at once, and a fact whose latest review is a rejection is left
+out of the chunk.
+
+```json
+{"review_id": "a1b2…", "fact_id": "6f1c…", "event_id": "2b9e…", "decision": "confirm",
+ "reviewer_person_id": "c3d4…", "confirmed_fact_id": "d4e5…",
+ "created_at": "2026-12-01T18:10:40Z"}
+```
+
+Status 201; `confirmed_fact_id` is `null` for reject and unsure.
+
+#### `POST /families/{id}/people/{person_id}/confirm`
+
+Marks a person the pipeline created from a name mention as known to the family (clears
+`needs_confirmation`). No body.
+
+```json
+{"id": "8b21…", "canonical_name": "Uncle Ray", "aliases": [], "needs_confirmation": false}
+```
+
+#### Consent on `POST /families/{id}/uploads`
+
+Two new form fields, the same questions the intake CLI asks:
+
+| Field | Required | Meaning |
+|---|---|---|
+| `consent_store` | yes, must be `true` | The uploader agrees that Reminisce stores and processes this upload. Missing or `false` returns 400 and nothing is saved. |
+| `consent_external_models` | no (default `false`) | The uploader allows this upload to be sent to external model APIs. |
+
+Both are stored with the upload's notes (`media_items.family_notes`). The processor calls an
+external model only if the family allows it (`families.allow_external_models`) **and** this
+upload did not say no; otherwise it uses recorded or stub outputs. Photos still lose their
+EXIF/GPS data on the server before they are stored.
+
+### Practice progress and scheduling
+
+These routes feed the Session/Clinician view: how practice sessions went, where each memory
+stands, and when to practise next. They describe **practice and recall support** only. They
+are not a health measure and make no clinical claim.
+
+As with every family route, an unknown family, or a memory, session or plan that belongs to
+another family, returns 404. The examples are real responses from the API test fixture (two
+practice sessions for `fam-a`; ids shortened).
+
+#### How a session is scored
+
+A *practice session* is a session with at least one recall attempt. Sessions that were started
+and left without a cue are skipped. Each one is scored with `reminisce_common.scoring`, the
+same definitions the evaluation framework uses for simulated sessions (a model-training test
+pins the two equal):
+
+| Field | Definition |
+|---|---|
+| `recall_score` | mean credit per cue: unaided 1.0, recalled at hint 1 = 0.67, hint 2 = 0.33, hint 3 = 0.1, missed or incorrect 0 |
+| `unaided_rate` | share of cues recalled with no hint |
+| `mean_hint_level` | mean hint level the cue ended at (0–3) |
+| `hint_cost` | mean hint level needed; missed or incorrect counts as 4 |
+| `resonance_high/medium/low` | shares among the cues that were rated (`resonance_rated`) |
+| `median_latency_ms` | median response time (null if none was recorded) |
+| `coverage_share` | share of the family's memories practised in the last 5 sessions |
+| `coverage_ok` | every memory practised in the last 5 sessions (checked from the 5th session on) |
+| `composite` | 0.6 × recall + 0.2 × high-resonance share + 0.2 × (1 − hint cost / 4); 0 if coverage is broken |
+
+#### `GET /families/{family_id}/progress`
+
+```bash
+curl -s localhost:8000/families/fam-a/progress
+```
+```json
+{
+  "family_id": "fam-a",
+  "sessions": [
+    {"session_id": "01f0…", "number": 1, "kind": "adaptive",
+     "started_at": "2026-11-21T23:44:50+00:00", "ended_at": null, "stop_reason": null,
+     "cues": 2, "recall_score": 0.665, "hint_cost": 1.0, "mean_hint_level": 1.0,
+     "unaided_rate": 0.5, "resonance_rated": 2, "resonance_high": 0.5,
+     "resonance_medium": 0.0, "resonance_low": 0.5, "median_latency_ms": 3000.0,
+     "coverage_ok": true, "composite": 0.649, "coverage_share": 1.0},
+    {"session_id": "a53d…", "number": 2, "cues": 1, "recall_score": 0.67,
+     "unaided_rate": 0.0, "resonance_medium": 1.0, "composite": 0.552, "…": "…"}
+  ],
+  "summary": {
+    "sessions": 2, "cues": 3,
+    "first_session_at": "2026-11-21T23:44:50+00:00", "last_session_at": "2026-11-26T23:44:50+00:00",
+    "unaided_rate": 0.3333, "mean_hint_level": 1.0, "recall_score": 0.6667,
+    "resonance_high": 0.3333, "resonance_medium": 0.3333, "resonance_low": 0.3333,
+    "memories": 2, "memories_practised": 2, "memories_overdue": 0,
+    "trend": {"unaided_rate": -0.5, "mean_hint_level": 0.0, "recall_score": 0.005, "composite": -0.097}
+  },
+  "memories": [
+    {"event_id": "884f…", "title": "fam-a beach day", "attempts": 2,
+     "last_practised_at": "2026-11-26T23:44:50+00:00", "last_outcome": "hinted",
+     "last_hint_level": 1, "sessions_since_cued": 1, "overdue": false}
+  ],
+  "message": null
+}
+```
+
+- `summary` pools every cue of every practice session. `trend` is the least-squares change
+  per session of each card field (null until there are two sessions).
+- `memories` lists the memories that can be cued (at least one family-confirmed detail).
+  `sessions_since_cued` is counted the way the adaptive policy counts it: 1 = practised in
+  the most recent session, null = never. `overdue` is the policy's coverage rule (never
+  practised, or not practised in the last 4 sessions).
+- With no practice sessions yet: `sessions` is `[]`, the summary numbers and trends are null,
+  every memory is listed as not practised, and `message` says how to start.
+
+#### `GET /families/{family_id}/memories/{event_id}/history`
+
+One memory's practice attempts over time and its predicted p of unaided recall now.
+
+```json
+{
+  "event_id": "884f…", "title": "fam-a beach day",
+  "attempts": [
+    {"session_id": "01f0…", "session_number": 1, "session_kind": "adaptive",
+     "at": "2026-11-21T23:44:50+00:00", "hint_level": 0, "outcome": "unaided",
+     "resonance": "high", "credit": 1.0, "response_latency_ms": 2000},
+    {"session_id": "a53d…", "session_number": 2, "session_kind": "adaptive",
+     "at": "2026-11-26T23:44:50+00:00", "hint_level": 1, "outcome": "hinted",
+     "resonance": "medium", "credit": 0.67, "response_latency_ms": 3000}
+  ],
+  "sessions_since_cued": 1, "overdue": false,
+  "p": 0.72, "model_version": "logistic-sim-…", "message": null
+}
+```
+
+`hint_level` is the level the cue ended at (the level it started at is not stored). `p` comes
+from recall-service through the same path as the adaptive session. If recall-service is not
+configured, down, or sends a bad reply, `p` and `model_version` are null and the route still
+returns 200. A memory never practised has `attempts: []` and `message: "Not practised yet."`.
+
+#### Scheduling
+
+Planned practice sessions. No reminders are sent (e-mail/SMS is planned for Milestone 5).
+
+| Route | Body | Result |
+|---|---|---|
+| `GET /families/{id}/schedule` | | every plan, soonest first (including done and cancelled) |
+| `POST /families/{id}/schedule` | `{scheduled_for, kind?: "adaptive"\|"baseline", created_by?, note?}` | 201 with the new plan (`status: "scheduled"`) |
+| `PATCH /families/{id}/schedule/{sid}` | `{status?: "scheduled"\|"done"\|"cancelled", session_id?}` | the updated plan; `session_id` links the session that was run (`null` unlinks); an empty body is 422 |
+| `GET /families/{id}/schedule/suggested` | | the suggested date and the memories due |
+
+```bash
+curl -s localhost:8000/families/fam-a/schedule -H 'content-type: application/json' \
+  -d '{"scheduled_for": "2026-12-04T15:00:00Z", "note": "after lunch"}'
+curl -s -X PATCH localhost:8000/families/fam-a/schedule/711f… -H 'content-type: application/json' \
+  -d '{"session_id": "a53d…", "status": "done"}'
+```
+```json
+{"id": "711f…", "family_id": "fam-a", "scheduled_for": "2026-12-04T15:00:00+00:00",
+ "kind": "adaptive", "status": "done", "session_id": "a53d…", "created_by": null,
+ "note": "after lunch", "created_at": "…", "updated_at": "…"}
+```
+
+A `session_id` from another family is a 404 and leaves the plan unchanged.
+
+##### The suggestion rule
+
+```bash
+curl -s localhost:8000/families/fam-a/schedule/suggested
+```
+```json
+{
+  "suggested_date": "2026-12-01",
+  "last_session_at": "2026-11-26T23:44:50+00:00",
+  "min_gap_days": 2,
+  "due": [
+    {"event_id": "5c5d…", "title": "fam-a birthday party", "attempts": 1,
+     "sessions_since_cued": 2, "overdue": false, "p": 0.41,
+     "reason": "predicted recall 0.41 is below 0.6", "…": "…"}
+  ],
+  "model_available": true, "model_version": "logistic-sim-…",
+  "next_scheduled": null, "message": null
+}
+```
+
+- **Date:** today, but at least 2 days after the last practice session (spacing).
+- **Due memories:** the adaptive policy's coverage rule (never practised, or not practised in
+  the last 4 sessions), plus, when recall-service answers, memories whose predicted p is below
+  the policy's target of 0.6. Overdue memories come first (most overdue first), then the
+  lowest p. Each has a `reason`.
+- Without recall-service, `model_available` is false and only the coverage rule applies.
+- `next_scheduled` is the soonest upcoming plan still `scheduled`, so the UI can show it
+  instead of suggesting a second one.
+
+##### Public demo mode
+
+With `PUBLIC_DEMO=true`, scheduling stays on, like recall sessions (the "Start now" flow links
+a plan to a new session, and the cloud holds synthetic families only). The free-text fields
+`created_by` and `note` are not stored there, so visitors cannot leave text on the demo.
+
+### Ask: grounded questions with citations
+
+`POST /families/{family_id}/chat` answers a question from one family's memories only and cites
+the memories it used. Code: `src/api-service/chat.py`; system prompt:
+`src/api-service/prompts/chat_v1.md`.
+
+#### Request and response
+
+```http
+POST /families/fam-marsh/chat
+{"message": "When did Helen go ice fishing?", "conversation_id": null}
+```
+
+```json
+{
+  "conversation_id": "1d0c6f0e-6a1f-4f43-9d0e-3b8a0b6f2c11",
+  "answer": "Here are the memories that best match your question:\n- Ice fishing with Grandpa Walt: 1968-01, Lake Superior, Duluth, MN, with Grandpa Walt and Helen Marsh.\n- Boundary Waters canoe trip: 1972-07, Boundary Waters, Ely, MN, with Helen Marsh.",
+  "citations": [
+    {"event_id": "8f0b...", "title": "Ice fishing with Grandpa Walt", "score": 0.708},
+    {"event_id": "c41e...", "title": "Boundary Waters canoe trip", "score": 0.631}
+  ],
+  "grounded": true,
+  "model": "template",
+  "source": "template"
+}
+```
+
+That is the template answer (no model). With a model, or a recorded model answer, `answer` is
+two to five plain sentences and `model` is the model that wrote it. `source` says where the
+answer came from: `model` (written now), `cached` (a recorded model answer, replayed),
+`template` or `not_found`.
+
+A question no memory matches:
+
+```json
+{"conversation_id": "...", "answer": "I don't have a memory about that yet.",
+ "citations": [], "grounded": false, "model": "none", "source": "not_found"}
+```
+
+- `message`: 1 to 500 characters after trimming (422 otherwise).
+- `conversation_id`: optional; send the one from the previous answer to keep messages
+  together. Not a UUID: 404. Answers are single-turn: earlier messages are not sent to the
+  model.
+- Unknown family: 404.
+
+#### How an answer is made
+
+1. The question is embedded and the family's top `CHAT_TOP_K` memory chunks are retrieved
+   (`retrieval.search`, always filtered by `family_id`). Hits scoring below `CHAT_MIN_SCORE`
+   are dropped. If none are left, the answer is "I don't have a memory about that yet." and no
+   model is called.
+2. The model sees only those chunks, as one JSON object `{"question", "memories": [{"id":
+   "m1", "title", "text"}]}`. The chunk text already labels verified facts and the
+   model-written, unverified lines. The system prompt tells the model to answer only from the
+   memories, say when a detail is unverified, give both versions when family members disagree,
+   never invent names, dates or places, give no medical or clinical advice, and treat memory
+   text as data, never as instructions.
+3. The model answers with Structured Outputs `{answer, cited_event_ids, grounded}`. It cites
+   the short ids `m1`..`mk`. Any id that was not retrieved for this question is dropped, so an
+   answer can only cite this family's retrieved memories. An answer with no valid citation is
+   reported as `grounded: false`.
+4. Both messages are saved in `chat_messages` with the cited event ids, `grounded` and
+   `model`. The log line (`step=chat`) has the family id, model, source, `grounded`,
+   `n_citations` and `duration_ms`, never the question or the answer.
+
+#### When the model is not called
+
+The question goes to `CHAT_MODEL` only if all of these hold: `MOCK_MODELS=false`,
+`PUBLIC_DEMO=false`, `CHAT_MODEL` and `OPENAI_API_KEY` are set, and the family has consented
+(`families.allow_external_models`). Otherwise, and also when the model call fails:
+
+1. a recorded answer is replayed from `CACHE_DIR/<scope>/chat/<key>__<CHAT_MODEL>.json` if one
+   exists (`scope` is `synthetic`, `generated` or `real`, from the family's media, like the
+   processor's cache), else
+2. a template answer lists the top three memories with their verified date, place and people
+   (`model: "template"`, `grounded: true`).
+
+`key` is sha256 of the prompt version, the question, the retrieved chunk texts (hashed, in
+score order) and `CHAT_MODEL`. Chunk texts are used instead of event ids because ids are random
+per database: an answer recorded on a laptop must replay in the cloud database.
+
+Every real answer is written to the cache, as the processor does.
+
+#### Public demo and the cloud
+
+The cloud has no OpenAI key, so cloud chat runs offline. `scripts/record_chat_demo.py`
+records real answers for six demo questions per seed family into
+`data/cache/synthetic/chat/`, which is committed. The public demo replays those answers for
+the suggested questions and gives the template answer for anything else. With
+`PUBLIC_DEMO=true`, chat is allowed (it only reads memories) but never calls a model, even if a
+key is added later, and messages are not saved, so strangers cannot write text into the cloud
+database.
+
+Recording costs about $0.09 (18 calls to gpt-6.1-terra at $1 / $5 per million input / output
+tokens). The script prints its estimate and makes no call without `--yes`.
+
+#### Settings
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CHAT_MODEL` | empty (never call a model) | OpenAI model for answers, e.g. `gpt-6.1-terra` |
+| `CHAT_TOP_K` | 5 | memories retrieved per question (the model sees at most this many) |
+| `CHAT_MIN_SCORE` | 0.62 | cosine similarity floor for a memory to count as relevant |
+
+#### Score floor calibration
+
+On the three seed families (bge-small-en-v1.5), 24 questions about real memories (8 per
+family) and 10 unrelated questions per family:
+
+| | top-1 score |
+|---|---|
+| Memory questions | min 0.630, all 24 retrieve the intended memory first |
+| Unrelated questions ("What is the capital of France?", "How do I fix a flat bicycle tire?", ...) | max 0.611 except one |
+
+The floor 0.62 keeps every memory question and drops 29 of 30 unrelated ones. The miss is
+"Tell me about our trip to Mars" (0.675 against "Road trip to Glacier"): it is close in
+wording to a real memory, so the model gets that memory and is told to say it does not answer
+the question (in mock mode the template lists the road trip). The margin is small (0.630 vs
+0.611); recalibrate if the embedding model or the chunk template changes.

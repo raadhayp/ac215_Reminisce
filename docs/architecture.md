@@ -209,6 +209,32 @@ middle band, and **keep separate** below it. Family decisions recalibrate the ba
 A link never overwrites facts (each relative's account stays a separate set of facts) and can
 be undone.
 
+Status at the end of Milestone 4: the review UI exists (the Review view lists duplicate
+candidates for a family decision), but decisions are only recorded; the three bands and
+recalibration from decisions move to Milestone 5.
+
+## Photo and voice check (Milestone 4)
+
+In the pilot, two photos had each other's voice notes and nothing noticed. After describing a
+photo and transcribing its voice note, the processor now embeds the scene description and the
+family's words about the photo (transcript plus notes) and compares them
+(`steps/media_check.py`). Below `MEDIA_MISMATCH_THRESHOLD` it writes a `media_flags` row; the
+family marks it ok or wrong in the Review view. Nothing in the graph changes.
+
+`scripts/media_mismatch_report.py` chose the threshold from recorded responses only (no API
+call, no text printed). It scores every true photo/voice pair and, as negatives, every swap
+inside the same family:
+
+| Threshold 0.56 | True pairs flagged (false alarms) | Swapped pairs caught |
+|---|---|---|
+| Seed set (3 families) | 1 / 12 | 33 / 36 |
+| Pilot (10 people) | 11 / 50 | 148 / 200 |
+
+So about 1 in 5 genuine pilot photos is flagged for a quick check, and about 3 in 4 swaps are
+caught, including the pilot's known swap. A relative test (is the photo's own voice note its
+best match within the family?) ranks correctly for 98 / 100 pilot pairs, but needs the
+family's other photos processed first; it is a Milestone 5 option.
+
 ## What happens when something fails
 
 | Failure | Behaviour |
