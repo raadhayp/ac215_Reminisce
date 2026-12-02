@@ -200,6 +200,22 @@ def test_no_consent_means_no_external_call(client, live):
     assert len(live.calls) == 1
 
 
+def test_upload_that_opted_out_of_outside_ai_is_never_sent(client, seeded, live):
+    with db.connect(get_settings()) as conn:
+        db.execute(
+            conn,
+            """UPDATE media_items m SET family_notes = family_notes
+                   || '{"consent_external_models": false}'::jsonb
+               FROM event_media em
+               WHERE em.media_item_id = m.id AND m.family_id = %(family_id)s
+                 AND em.event_id = %(event)s""",
+            family_id="fam-a",
+            event=seeded["fam-a"]["beach"][0],
+        )
+    body = ask(client)  # the family consents, but the retrieved memory's uploader did not
+    assert live.calls == [] and body["model"] == "template"
+
+
 @pytest.mark.parametrize("missing", ["OPENAI_API_KEY", "CHAT_MODEL"])
 def test_no_key_or_model_means_no_external_call(client, live, env, missing):
     env(**{missing: ""})

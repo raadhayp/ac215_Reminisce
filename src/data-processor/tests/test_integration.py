@@ -545,6 +545,40 @@ def test_voice_note_added_to_a_processed_photo_is_processed(test_db, pool, logge
     assert orchestrator.pending_uploads(pool) == []
 
 
+def test_late_voice_note_respects_its_uploaders_no_to_outside_ai(
+    test_db, pool, logger, monkeypatch
+):
+    """The family consents, but the relative adding a voice note said no: no API call."""
+    import models
+    import orchestrator
+
+    family, base = load_family(test_db, "fam-russo")
+    upload = memory(family, "r02")["uploads"][0]
+    with pool.connection() as conn:
+        seed_family(conn, family)
+        photo = register(conn, family, base, upload, with_audio=False)
+    assert orchestrator.process_item(pool, photo, logger) == "done"
+
+    monkeypatch.setattr(test_db, "mock_models", False)
+
+    def no_client():
+        raise AssertionError("external API must not be called for a declined upload")
+
+    monkeypatch.setattr(models, "_client", no_client)
+    with pool.connection() as conn:
+        db.execute_global(conn, "UPDATE families SET allow_external_models = true")
+        voice = _add_voice_note(conn, family, base, upload, photo)
+        db.execute(
+            conn,
+            """UPDATE media_items SET family_notes = family_notes
+                   || '{"consent_store": true, "consent_external_models": false}'
+               WHERE family_id = %(family_id)s AND id = %(id)s""",
+            family_id="fam-russo",
+            id=voice,
+        )
+    assert orchestrator.process_item(pool, voice, logger) == "done"
+
+
 def test_only_stale_processing_items_are_retried(test_db, pool, logger):
     """Another instance may still be working on a fresh `processing` item: leave it alone."""
     import orchestrator

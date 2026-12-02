@@ -200,6 +200,20 @@ def external_allowed(allow_external: bool) -> bool:
     )
 
 
+def any_opted_out(conn: psycopg.Connection, family_id: str, hits: list) -> bool:
+    """True if any retrieved memory includes an upload whose uploader said no to outside AI."""
+    row = db.fetch_one(
+        conn,
+        """SELECT EXISTS (
+               SELECT 1 FROM event_media em JOIN media_items m ON m.id = em.media_item_id
+               WHERE m.family_id = %(family_id)s AND em.event_id = ANY(%(ids)s::uuid[])
+                 AND m.family_notes->>'consent_external_models' = 'false') AS opted_out""",
+        family_id=family_id,
+        ids=[h.event_id for h in hits],
+    )
+    return bool(row["opted_out"])
+
+
 def answer_question(
     conn: psycopg.Connection, family_id: str, question: str, allow_external: bool
 ) -> dict:
@@ -219,7 +233,7 @@ def answer_question(
     model = get_settings().chat_model
     path = cache_path(family_scope(conn, family_id), cache_key(question, hits, model), model)
     raw, source = None, "model"
-    if external_allowed(allow_external):
+    if external_allowed(allow_external) and not any_opted_out(conn, family_id, hits):
         try:
             raw = call_model(question, hits, model)
             path.parent.mkdir(parents=True, exist_ok=True)
