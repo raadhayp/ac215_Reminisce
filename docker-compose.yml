@@ -59,6 +59,7 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
       - ./db/migrations/m4.sql:/docker-entrypoint-initdb.d/02-m4.sql:ro
+      - ./db/migrations/m4_a.sql:/docker-entrypoint-initdb.d/03-m4_a.sql:ro
     ports:
       - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
     healthcheck:
@@ -86,6 +87,8 @@ services:
       <<: *settings-env
       PROCESSOR_PORT: ${PROCESSOR_PORT:-8100}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}  # transcription, vision and extraction calls in real mode
+      PROCESSING_LEASE_MINUTES: ${PROCESSING_LEASE_MINUTES:-15}
+      MEDIA_MISMATCH_THRESHOLD: ${MEDIA_MISMATCH_THRESHOLD:-0.56}
     build:
       context: ./src
       dockerfile: data-processor/Dockerfile
@@ -120,6 +123,11 @@ services:
       RECALL_TIMEOUT_S: ${RECALL_TIMEOUT_S:-2.0}
       ADAPTIVE_START_LEVELS: ${ADAPTIVE_START_LEVELS:-zero}
       PUBLIC_DEMO: ${PUBLIC_DEMO:-false}
+      PROCESSOR_AUDIENCE: ${PROCESSOR_AUDIENCE:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}  # Ask answers in real mode (families that allow external models)
+      CHAT_MODEL: ${CHAT_MODEL:-gpt-6.1-terra}
+      CHAT_TOP_K: ${CHAT_TOP_K:-5}
+      CHAT_MIN_SCORE: ${CHAT_MIN_SCORE:-0.62}
     build:
       context: ./src
       dockerfile: api-service/Dockerfile

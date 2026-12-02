@@ -528,7 +528,6 @@ The memory graph and its RAG pipeline: the data-collector validates data and enf
 - [Schema overview](docs/architecture.md#schema-overview) of `db/init.sql`.
 - [Design decisions (Milestone 2)](docs/architecture.md#design-decisions-milestone-2) and [credentials and security](docs/architecture.md#credentials-and-security).
 
-A study guide for the Q&A: [`docs/m2_walkthrough.md`](docs/m2_walkthrough.md).
 
 #### Milestone 2 requirements and where to find them
 

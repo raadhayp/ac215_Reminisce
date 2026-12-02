@@ -124,8 +124,8 @@ curl -s localhost:8000/families/fam-russo/sessions -H 'content-type: application
 ### `GET /families/{family_id}/adaptive/next-cue[?session_id=…]`
 
 The next memory to cue, chosen by the recall model and the shared policy
-(`reminisce_common/policy.py`): memories not cued in the last 4 sessions come first (the
-coverage rule), then the one whose predicted p is closest to 0.6. The start hint level is 0
+(`reminisce_common/policy.py`): memories whose `sessions_since_cued` is at least 4, or that were
+never cued, come first, so every memory is cued at least once every 5 sessions (the coverage rule), then the one whose predicted p is closest to 0.6. The start hint level is 0
 (the open prompt) by default (`ADAPTIVE_START_LEVELS=zero`). With
 `ADAPTIVE_START_LEVELS=spec` it comes from p (≥ 0.7 → 0, 0.5–0.7 → 1, 0.3–0.5 → 2, < 0.3 → 3);
 see [`m3_results.md`](m3_results.md) for why the default changed. With `session_id`,
@@ -182,7 +182,8 @@ curl -s localhost:8000/families/fam-russo/recall-predictions
 ```
 
 `sessions_since_cued` counts sessions since the memory was last cued (null if never), the
-quantity the coverage rule uses.
+quantity the coverage rule uses. Only sessions with at least one attempt count, so an abandoned
+empty session does not make memories look overdue.
 
 ### Recording attempts and ending a session
 

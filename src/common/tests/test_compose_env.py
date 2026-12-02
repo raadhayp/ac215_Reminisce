@@ -10,7 +10,7 @@ from reminisce_common.config import Settings
 from reminisce_common.testing import env_example, repo_root
 
 PIPELINE = ("data-collector", "data-processor", "api-service")
-CALLS_OPENAI = {"data-processor", "synthetic-generator"}
+CALLS_OPENAI = {"api-service", "data-processor", "synthetic-generator"}  # api-service: Ask
 
 
 @pytest.fixture(scope="module")
