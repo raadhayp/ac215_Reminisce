@@ -68,7 +68,11 @@ where forgetting shows up in this population.
 |---|---|---|
 | "Do not record audio in the follow-up" | The calls were recorded on Zoom with every participant's consent (to recording and to OpenAI transcription) | Allowed scoring from the recording instead of live; the rule in `followup_session.md` is updated. Audio stays on the team laptop: never in git, the bucket or the cloud |
 | The interviewer logs each attempt in the app | Scored afterwards from a local transcript (draft scores by rules, optionally an LLM, then a human confirms every row) | Response latency comes from word timestamps, so it is measured from the photo prompt, not a stopwatch |
-| Hints read exactly as the app shows them | Recorded in [`followup_results.md`](followup_results.md) once the review confirms it per call | Hint levels are coded from what was actually said, never invented |
+| Hints read exactly as the app shows them, then "how strongly did it come back?" | No interviewer hint or resonance question is audible in any of the 10 recordings: each participant talked through their 5 photos in order (draft finding, confirmed row by row in the review) | In practice wave 2 ran A's free-recall step only (level 0 for every photo), which already measures what the model predicts (unaided recall). Hint levels are coded 0 as observed, never invented; resonance is empty |
+| The participant sees only the photo | A few memories show the participant reading their own earlier description or date | Flagged per memory (`saw_notes`); results are also reported without those cues |
+
+For wave 3 the interviewer runs the app's session screen (photo only, hints from the app,
+the resonance question), so the hint ladder and resonance are actually exercised.
 
 ## Wave 3 (6–8 weeks after the first session, January 2027): an A/B design
 
