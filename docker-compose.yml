@@ -107,7 +107,7 @@ services:
       PROCESSOR_PORT: ${PROCESSOR_PORT:-8100}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}  # transcription, vision and extraction calls in real mode
       PROCESSING_LEASE_MINUTES: ${PROCESSING_LEASE_MINUTES:-15}
-      MEDIA_MISMATCH_THRESHOLD: ${MEDIA_MISMATCH_THRESHOLD:-0.56}
+      MEDIA_MISMATCH_MARGIN: ${MEDIA_MISMATCH_MARGIN:-0.02}
     build:
       context: ./src
       dockerfile: data-processor/Dockerfile

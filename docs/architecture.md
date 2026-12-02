@@ -216,24 +216,39 @@ recalibration from decisions move to Milestone 5.
 ## Photo and voice check (Milestone 4)
 
 In the pilot, two photos had each other's voice notes and nothing noticed. After describing a
-photo and transcribing its voice note, the processor now embeds the scene description and the
-family's words about the photo (transcript plus notes) and compares them
-(`steps/media_check.py`). Below `MEDIA_MISMATCH_THRESHOLD` it writes a `media_flags` row; the
-family marks it ok or wrong in the Review view. Nothing in the graph changes.
+photo and transcribing its voice note, the processor embeds the scene description and the
+family's words about the photo (transcript plus notes) and compares them with the family's
+other photos (`steps/media_check.py`). The test is relative: two photos of one family are a
+suspected swap when exchanging their voice notes raises the summed cosine by more than
+`MEDIA_MISMATCH_MARGIN` (0.02). Both photos get a `media_flags` row; the family marks each ok
+or wrong in the Review view. Nothing in the graph changes. The check runs under the family
+lock, so each pair is tested when the later of its two photos is processed, and the query
+only reads photos of the same family.
 
-`scripts/media_mismatch_report.py` chose the threshold from recorded responses only (no API
-call, no text printed). It scores every true photo/voice pair and, as negatives, every swap
-inside the same family:
+`scripts/media_mismatch_report.py` chose the margin from recorded responses only (no API
+call, no text printed). It scores every genuine photo/voice pair and, as negatives, every
+swap of two photos inside the same family. The old absolute rule (cosine below 0.56) is shown
+for comparison:
 
-| Threshold 0.56 | True pairs flagged (false alarms) | Swapped pairs caught |
-|---|---|---|
-| Seed set (3 families) | 1 / 12 | 33 / 36 |
-| Pilot (10 people) | 11 / 50 | 148 / 200 |
+| | Genuine photos flagged | Swapped photos flagged | Swaps caught |
+|---|---|---|---|
+| Pilot, absolute 0.56 (before) | 11 / 50 | 148 / 200 | |
+| Pilot, relative margin 0 | 4 / 50 | 196 / 200 | 98 / 100 |
+| **Pilot, relative margin 0.02 (default)** | **2 / 50** | **188 / 200** | **94 / 100** |
+| Pilot, relative margin 0.05 | 0 / 50 | 162 / 200 | 81 / 100 |
+| Seed set (3 families), relative 0.02 | 0 / 12 | 36 / 36 | 18 / 18 |
 
-So about 1 in 5 genuine pilot photos is flagged for a quick check, and about 3 in 4 swaps are
-caught, including the pilot's known swap. A relative test (is the photo's own voice note its
-best match within the family?) ranks correctly for 98 / 100 pilot pairs, but needs the
-family's other photos processed first; it is a Milestone 5 option.
+So 1 in 25 genuine pilot photos is flagged (one pair) and about 19 in 20 swaps are caught,
+including the pilot's known swap (gain 0.108). Comparing two pairings of the same photos and
+voices cancels photos or voices that score high or low against everything, which is what made
+the absolute threshold flag genuine photos. A simpler relative rule (flag a voice note that
+fits any other family photo better than its own) was worse on the pilot: 6 / 50 genuine
+photos flagged for 160 / 200 swapped ones at margin 0.03.
+
+There is no absolute fallback for a photo with no other voiced photo in its family: a swap
+needs two photos of the same family, and the later one is checked against the first, while
+the absolute rule would have flagged about 1 in 5 genuine first photos. A voice note that
+belongs to no photo of the family is not caught.
 
 ## What happens when something fails
 

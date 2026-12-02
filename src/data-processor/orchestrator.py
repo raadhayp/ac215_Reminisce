@@ -499,23 +499,56 @@ def _check_media(
     logger: logging.Logger,
     ctx: dict,
 ) -> None:
-    """Flag the photo for family review if its voice note and notes do not seem to match it."""
+    """Flag this photo and any photo of the same family it looks swapped with.
+
+    Called under the family lock, so every other photo of the family that is already
+    processed is visible; each pair is therefore tested when the later of its two photos is
+    processed. A photo's own match score (cosine of scene and voice) is stored with its flag.
+    """
     with log_step(logger, "media_check", **ctx) as info:
-        score = media_check.match_score(describe.scene_text(scene), transcript.text, notes.notes)
-        info["score"] = round(score, 4)
-        if score >= get_settings().media_mismatch_threshold:
-            return
-        info["flagged"] = True
-        db.execute(
+        own = media_check.pair_vectors(
+            describe.scene_text(scene), media_check.spoken_text(transcript.text, notes.notes)
+        )
+        # Other processed photos of this family with a voice note: their scene, latest
+        # transcript and notes (the same inputs process_upload uses for its own photo).
+        rows = db.fetch_all(
             conn,
-            """INSERT INTO media_flags (family_id, media_item_id, kind, score)
-               SELECT %(family_id)s, id, 'media_mismatch', %(score)s FROM media_items
-               WHERE family_id = %(family_id)s AND id = %(id)s
-               ON CONFLICT (media_item_id, kind) DO NOTHING""",
+            """SELECT DISTINCT ON (m.id) m.id::text AS id, s.raw_json AS scene,
+                   t.text AS transcript, m.family_notes->>'notes' AS notes
+               FROM media_items m
+               JOIN scene_descriptions s ON s.media_item_id = m.id
+               JOIN media_items a ON a.parent_media_id = m.id AND a.family_id = m.family_id
+               JOIN transcripts t ON t.media_item_id = a.id
+               WHERE m.family_id = %(family_id)s AND m.kind = 'photo' AND m.id <> %(id)s
+               ORDER BY m.id, a.created_at DESC""",
             family_id=family_id,
             id=photo_id,
-            score=score,
         )
+        others = {
+            r["id"]: media_check.pair_vectors(
+                describe.scene_text(SceneDescription.model_validate(r["scene"])),
+                media_check.spoken_text(r["transcript"], r["notes"]),
+            )
+            for r in rows
+        }
+        swapped = media_check.suspected_swaps(own, others, get_settings().media_mismatch_margin)
+        info["compared"] = len(others)
+        if not swapped:
+            return
+        info["flagged"] = len(swapped) + 1
+        scores = {pid: media_check.cosine(*others[pid]) for pid in swapped}
+        scores[photo_id] = media_check.cosine(*own)
+        for pid, score in scores.items():
+            db.execute(
+                conn,
+                """INSERT INTO media_flags (family_id, media_item_id, kind, score)
+                   SELECT %(family_id)s, id, 'media_mismatch', %(score)s FROM media_items
+                   WHERE family_id = %(family_id)s AND id = %(id)s
+                   ON CONFLICT (media_item_id, kind) DO NOTHING""",
+                family_id=family_id,
+                id=pid,
+                score=score,
+            )
 
 
 def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger) -> str:
@@ -559,13 +592,13 @@ def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger)
         if item["kind"] == "photo"
         else None
     )
-    if scene and transcript:
-        _check_media(conn, family_id, item_id, scene, transcript, notes, logger, ctx)
     with log_step(logger, "extract", model=settings.extraction_model, **ctx):
         extracted = extract.run(notes, transcript, scene, scope, allow_external)
         facts = extract.assign_provenance(extracted, notes, transcript, scene)
 
     db.lock_family(conn, family_id)
+    if scene and transcript:
+        _check_media(conn, family_id, item_id, scene, transcript, notes, logger, ctx)
     with log_step(logger, "resolve", **ctx):
         uploader_id, person_ids, facts = _resolve_people(conn, item, notes, facts, logger)
 
@@ -690,14 +723,14 @@ def add_voice_note(conn: psycopg.Connection, photo: dict, voice: dict, logger) -
         id=photo["id"],
     )
     scene = SceneDescription.model_validate(scene_row["raw_json"]) if scene_row else None
-    if scene and transcript:
-        _check_media(conn, family_id, str(photo["id"]), scene, transcript, notes, logger, ctx)
     model = get_settings().extraction_model
     with log_step(logger, "extract", model=model, **ctx):
         extracted = extract.run(notes, transcript, scene, scope, allow_external)
         facts = extract.assign_provenance(extracted, notes, transcript, scene)
 
     db.lock_family(conn, family_id)
+    if scene and transcript:
+        _check_media(conn, family_id, str(photo["id"]), scene, transcript, notes, logger, ctx)
     with log_step(logger, "resolve", **ctx):
         uploader_id, person_ids, facts = _resolve_people(conn, voice, notes, facts, logger)
     # Unverified (model) facts the event already has, e.g. from the same scene, are not repeated.

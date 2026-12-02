@@ -261,10 +261,12 @@ curl -s localhost:8000/families/fam-russo/sessions/6f0c…/attempts -H 'content-
 ### Photo/voice check: `media-flags`
 
 After it describes a photo and transcribes its voice note, the processor compares the scene
-description with the transcript plus the family's notes (cosine similarity of their
-bge-small embeddings, `src/data-processor/steps/media_check.py`). Below
-`MEDIA_MISMATCH_THRESHOLD` (default 0.56) it logs a `media_flags` row: a possible swap, for
-a family member to check in the Review view. A flag changes nothing in the memory graph.
+description and the transcript plus the family's notes with those of the family's other
+photos (bge-small embeddings, `src/data-processor/steps/media_check.py`). When two photos'
+voice notes fit each other's photos better than their own by more than
+`MEDIA_MISMATCH_MARGIN` (default 0.02, summed cosine), it logs a `media_flags` row for each:
+a possible swap, for a family member to check in the Review view. `score` is the photo's
+cosine with its own voice note. A flag changes nothing in the memory graph.
 
 The response shape (ids and score illustrative):
 
@@ -279,7 +281,7 @@ curl -s "localhost:8000/families/fam-a/media-flags?status=pending"
 
 `POST /families/{id}/media-flags/{flag_id}/decision` with `{"decision": "ok"}` (it does
 match) or `{"decision": "wrong"}` returns the updated flag. Flags are listed least similar
-first; `status` filters by `pending`, `ok` or `wrong`. How the threshold was chosen:
+first; `status` filters by `pending`, `ok` or `wrong`. How the margin was chosen:
 [`architecture.md`](architecture.md#photo-and-voice-check-milestone-4).
 
 ### Family review and upload consent
