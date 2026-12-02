@@ -117,7 +117,7 @@ people), conflicts, people, voice-note presence and graph connectivity
 (`reminisce_common.features.memory_infos_from_family`). The simulator draws outcomes from the
 hidden ground truth. So **writer and persona text diversity does not reach the recall model**;
 a v3 written by templates and a v3 written by three LLMs give the recall model the same rows.
-The model's gains come from **more families, memories and simulated timelines** (333 simulated
+The model's gains come from **more families, memories and simulated timelines** (332 simulated
 people instead of 33), which the free planner and simulator provide.
 
 Text diversity matters where text is read: retrieval, chat and event linking. We measure it

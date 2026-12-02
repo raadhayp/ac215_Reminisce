@@ -71,6 +71,24 @@ Scored on the test families' held-out cues with the selected model's predictions
 
 The three per-memory targets were set in Milestone 4 before the v3 results were computed.
 
+**Milestone 4 (v3, selected MLP, test families; [`examples/experiments_v3.md`](examples/experiments_v3.md))
+against these targets:**
+
+| Target | Milestone 4 (v3) | Met? |
+|---|---|---|
+| Unaided rate ≥ 10 points higher (selection-only vs baseline) | 0.599 vs 0.598 | no |
+| ≥ 20 % fewer hints | hint cost 0.905 vs 0.915, −0.010 [−0.014, −0.007], about 1 % fewer | no |
+| Recall model AUC ≥ 0.75 | test AUC 0.675; the simulator's own probability reaches 0.730 | no (above the ceiling) |
+| Log-loss below both simple predictors | validation 0.6330 vs per-memory rate 0.6659 and constant 0.6764 | yes (validation) |
+| Coverage kept in every compared run | adaptive and baseline 1.000; random 0.994 | adaptive and baseline: yes |
+| Per-memory calibration | median 0.063, 90th percentile 0.135, 76.6 % within 0.10 | yes |
+| Recall by life period and emotional weight (≤ 0.05) | every group within 0.014 except recent memories, −0.050 (predicted 0.499 vs observed 0.549) | no (just) |
+| Per-memory trajectory | correlation 0.172, MAE 0.189 | no |
+
+Selection-only adaptive beats the baseline by +0.002 [+0.001, +0.003] on the composite (M3:
++0.012 [+0.008, +0.015]); the gain shrank with ten times the people. The pre-registered
+hint-start policy loses again (−0.271 [−0.275, −0.267]).
+
 These targets are the smallest gaps we would consider meaningful, and we will revisit them
 after the first M3 results.
 
@@ -103,7 +121,8 @@ ECE ≤ 0.05. The targets above are what we report against, not the gate.
 | Real memories from the team (pilot) | 2 families (team-raadhay, team-zani), 11 memories, 11 photos, 20 people, with consent, collected with `docs/real_data_protocol.md` | done (M2) |
 | Real pilot batch (`data-v3`) | 10 participants, 50 memories, 50 photos, 50 voice clips (67 min), consented, ingested with real models | done (M3) |
 | Simulated sessions | 33 simulated people (3 seed + 30 generated) × 2 policies × 3 seeds × 30 sessions = 5,940 sessions, 40,626 cues (`sim-61252b2a-da44f9`) | done (M3) |
-| Generated synthetic dataset v3 | 300 families, text only (placeholder media), three writer providers, a persona per uploader (`docs/synthetic_data.md`) | built (M4) |
+| Generated synthetic dataset v3 | 299 families (300 planned), text only (placeholder media), three writer providers, a persona per uploader (`docs/synthetic_data.md`) | done (M4, `data-v5`) |
+| Simulated sessions, M4 | 332 simulated people (3 seed + 30 v2 + 299 v3), 59,760 sessions, 403,264 cues (`sim-8567dcad-4da811`) | done (M4) |
 | Recall-model method check | Duolingo half-life regression dataset (public) | moved to M5 (below) |
 
 ## Moved to Milestone 5
