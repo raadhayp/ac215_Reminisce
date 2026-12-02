@@ -70,7 +70,7 @@ generator prints a cost estimate first and stops if it is above `max_cost_usd` u
 | `MOCK_MODELS` | `true` (default): templates and placeholder media, no API calls |
 | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` | real mode; a provider without a key hands its families to the fallback |
 | `GENERATOR_MODEL_OPENAI` / `_ANTHROPIC` / `_GEMINI` | each provider's writer model (the OpenAI one falls back to `GENERATOR_MODEL`, then `EXTRACTION_MODEL`) |
-| `GCP_PROJECT`, `GEMINI_LOCATION` | Gemini on Vertex AI with Application Default Credentials (`global`; default) |
+| `GCP_PROJECT`, `GEMINI_LOCATION` | Gemini on Vertex AI with Application Default Credentials (`global`; default). Unset `GOOGLE_APPLICATION_CREDENTIALS` if it points at the DVC key, which cannot call Vertex AI |
 | `GEMINI_API_KEY` | optional: use the Gemini API instead of Vertex AI |
 | `GENERATOR_CONCURRENCY` | families written at the same time in real mode (default 8) |
 | `IMAGE_GEN_MODEL`, `TTS_MODEL` | photos and voice notes in real mode |
