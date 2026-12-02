@@ -195,8 +195,8 @@ Figure: `docs/screenshots/m4_cloud_monitoring.png` (drawn from Cloud Monitoring 
 - Calibrate the model and the simulator on real data (both under-predict the pilot: 0.51 and
   0.44 vs 1.0); the follow-up rows are model-scored, not human-reviewed.
 
-Speaker note: name two limits ourselves (the trajectory target, 1 in 5 photo-check false
-alarms) before the TF asks.
+Speaker note: name two limits ourselves (the trajectory target, and that no person reviewed
+the follow-up rows) before the TF asks.
 
 ---
 
@@ -290,9 +290,10 @@ needed; captions in brackets.
     fallbacks, and Ask answers by source and ungrounded questions. A 5xx alert e-mails us.
 22. **What breaks on December 11?** The processor's gpt-5-mini models shut down; the demo runs
     in mock mode so it is unaffected. Migrating them is the first M5 item.
-23. **How does the photo/voice check work?** We compare the photo's scene description with
-    what the family said about it by embedding similarity and flag pairs below 0.56. On the
-    pilot it catches about 3 in 4 swaps and flags about 1 in 5 genuine photos for a quick check.
+23. **How does the photo/voice check work?** We embed each photo's scene description and what
+    the family said about it, and flag two photos of the same family when their voice notes fit
+    each other's photos better than their own. On the pilot it catches 94 of 100 swaps and
+    flags 2 of 50 genuine photos for a quick check.
 24. **Is the scheduling clinical?** No: it suggests a date at least two days after the last
     session, with memories not practised recently or predicted below 0.6. No reminders are sent
     and nothing is a health measure.

@@ -641,7 +641,6 @@ of Milestone 3 is fixed ([`docs/decisions_m4.md`](docs/decisions_m4.md#backend-f
 | Data | The follow-up rows (`data-v4`) were scored by two models with a rubric cross-check; no person reviewed them (no team time before the deadline) | a human pass over the 50 rows if time allows; wave 3 reviewed by a person |
 | Model | The M3 logistic model (mean p 0.512) and the simulator (0.44) both under-predict the pilot's real unaided recall (1.0) | M5: calibrate on real data |
 | Review | A confirmation cannot be undone in the app: the verified copy stays, and the fact leaves the review queue | M5: an undo that retires the verified copy |
-| Review | The photo/voice check flags about 1 in 5 genuine pilot photos (11 of 50) to catch about 3 in 4 swaps | M5: a relative test within the family (98 of 100 pilot pairs rank correctly) |
 | Review | Duplicate-candidate and photo-flag decisions are recorded but not acted on (no merge yet) | M5: linking in three bands, recalibrated from decisions |
 | Ask | The score floor (0.62) has a thin margin on the seed families (lowest memory question 0.630, highest unrelated 0.611); one unrelated question still retrieves a memory | recalibrate if the embedding model or chunk template changes |
 | Schedule | The suggested date is computed in UTC, so late in the evening (US time) it can say "tomorrow's" date | M5: use the family's time zone |

@@ -294,7 +294,7 @@ sequenceDiagram
     P->>M: extract event with a claimed source per field
     P->>P: provenance in code, resolve people
     P->>DB: link at 0.94 + shared person + date rule, or new event
-    P->>DB: conflicts flagged, media check below 0.56 flagged
+    P->>DB: conflicts flagged, suspected photo/voice swaps flagged
     P->>DB: rebuild chunk, embed, upsert, status done
     loop every 1.5 s
         FE->>API: GET /media/{id}/status
@@ -545,9 +545,11 @@ Review.
 ### Photo/voice check
 
 A voice note can be attached to the wrong photo (two were swapped in the pilot). The
-processor compares the scene description with the transcript and notes by embedding
-similarity and flags pairs below **0.56** for review. On the pilot it flags 11 of 50 genuine
-pairs (about 1 in 5) and catches 148 of 200 simulated swaps, including the known one
+processor embeds each photo's scene description and its transcript plus notes, and flags two
+photos of the same family for review when their voice notes fit each other's photos better
+than their own by a margin of **0.02** (summed cosine). On the pilot it flags 2 of 50 genuine
+photos and catches 94 of 100 simulated swaps, including the known one; the absolute threshold
+it replaced (0.56) flagged 11 of 50 to catch about 3 in 4
 ([`architecture.md`](architecture.md#photo-and-voice-check-milestone-4)).
 
 ### Real data: the pilot and its follow-up
@@ -758,7 +760,7 @@ are pinned per service; tests live in each service's `tests/` folder.
   adaptive gain on v3 is tiny (+0.002); the per-memory trajectory target and the recent-memory
   group target are not met.
 - Duplicate candidates and photo/voice flags are recorded but not acted on; the photo/voice
-  check flags about 1 in 5 genuine pilot photos.
+  check only sees swaps inside one family, not a voice note that belongs to no photo.
 - No login: the role switch is a view, real data cannot go to the cloud, and the cloud demo
   is read-only.
 - The processor's `gpt-5-mini` models shut down on December 11, 2026; the cloud runs in mock
