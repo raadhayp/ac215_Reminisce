@@ -72,10 +72,23 @@ export default function ReviewTab({ familyId }) {
   const [reviewer, setReviewer] = useState(() => readReviewer(familyId))
   const [busy, setBusy] = useState(null)
   const [readOnly, setReadOnly] = useState(null)
+  const [mergeInto, setMergeInto] = useState({})
 
-  const reviewers = (people.data || []).filter((p) => !p.is_focal && !p.needs_confirmation)
+  const known = (people.data || []).filter((p) => !p.needs_confirmation)
+  const reviewers = known.filter((p) => !p.is_focal)
   const chosen = reviewers.find((p) => p.id === reviewer)
   const canDecide = Boolean(chosen) && !readOnly
+  const nameOf = (id) => (people.data || []).find((p) => p.id === id)?.canonical_name || 'a family member'
+  // Only the family member who made a decision can undo it.
+  const undoButton = (f) =>
+    f.latest_review?.reviewer_person_id === reviewer &&
+    button(
+      `fact-${f.id}-undo`,
+      'Undo',
+      () => api.undoReview(familyId, f.id, reviewer),
+      'Undone. The detail is back to review.',
+      'quiet',
+    )
 
   function chooseReviewer(id) {
     setReviewer(id)
@@ -151,17 +164,41 @@ export default function ReviewTab({ familyId }) {
       <Async result={queue} loadingLabel="Gathering things to review…" skeleton={{ variant: 'text', count: 3, lines: 3 }} emptyTitle="Nothing to review">
         {(data) => {
           const pendingFlags = flags.data || []
+          const recent = data.recently_confirmed || []
           const total =
             data.unverified_facts.length +
             data.duplicate_candidates.length +
             data.conflicts.length +
             data.people_to_confirm.length +
             pendingFlags.length
+          const recentSection = recent.length > 0 && (
+            <Section
+              id="review-recent"
+              title="Recently confirmed"
+              lede="Confirmed by mistake? The person who confirmed a detail can undo it, and it goes back to review."
+            >
+              {recent.map((f) => (
+                <Card as="article" key={f.id} className="review__item" aria-labelledby={`recent-${f.id}`}>
+                  <div className="review__badges">
+                    <FactBadge kind="verified" />
+                  </div>
+                  <p className="review__memory">{f.event_title}</p>
+                  <p id={`recent-${f.id}`} className="review__claim">
+                    {FIELD_LABELS[f.field] || f.field}: <strong>{f.value}</strong> — confirmed by {nameOf(f.latest_review.reviewer_person_id)}
+                  </p>
+                  <Actions>{undoButton(f)}</Actions>
+                </Card>
+              ))}
+            </Section>
+          )
           if (total === 0)
             return (
-              <Empty title="Nothing to review" icon="review">
-                Everything the models suggested has been looked at. New uploads may add more.
-              </Empty>
+              <>
+                <Empty title="Nothing to review" icon="review">
+                  Everything the models suggested has been looked at. New uploads may add more.
+                </Empty>
+                {recentSection}
+              </>
             )
           return (
             <>
@@ -190,7 +227,7 @@ export default function ReviewTab({ familyId }) {
                             `fact-${f.id}-confirm`,
                             'Confirm',
                             () => api.reviewFact(familyId, f.id, 'confirm', reviewer),
-                            'Confirmed. It is now a verified fact.',
+                            'Confirmed. It is now a verified fact. You can undo it under “Recently confirmed”.',
                             'primary',
                           )}
                           {button(
@@ -206,6 +243,7 @@ export default function ReviewTab({ familyId }) {
                             'Saved as not sure.',
                             'quiet',
                           )}
+                          {past && undoButton(f)}
                         </Actions>
                       </Card>
                     )
@@ -268,7 +306,7 @@ export default function ReviewTab({ familyId }) {
                             `flag-${flag.id}-wrong`,
                             'Wrong photo',
                             () => api.decideMediaFlag(familyId, flag.id, 'wrong'),
-                            'Thanks, marked as the wrong photo.',
+                            'Thanks. The voice note is no longer used for this memory.',
                           )}
                         </Actions>
                       </div>
@@ -309,24 +347,52 @@ export default function ReviewTab({ familyId }) {
                   title="Who is this?"
                   lede="These names came up in uploads but did not match anyone the app knows."
                 >
-                  {data.people_to_confirm.map((p) => (
-                    <Card as="article" key={p.id} className="review__item review__person" aria-labelledby={`person-${p.id}`}>
-                      <p id={`person-${p.id}`} className="review__claim">
-                        <strong>{p.canonical_name}</strong>
-                      </p>
-                      <Actions>
-                        {button(
-                          `person-${p.id}`,
-                          'Yes, we know them',
-                          () => api.confirmPerson(familyId, p.id),
-                          `${p.canonical_name} is confirmed.`,
+                  {data.people_to_confirm.map((p) => {
+                    const into = known.find((k) => k.id === mergeInto[p.id])
+                    return (
+                      <Card as="article" key={p.id} className="review__item review__person" aria-labelledby={`person-${p.id}`}>
+                        <p id={`person-${p.id}`} className="review__claim">
+                          <strong>{p.canonical_name}</strong>
+                        </p>
+                        <Actions>
+                          {button(
+                            `person-${p.id}`,
+                            'Yes, we know them',
+                            () => api.confirmPerson(familyId, p.id),
+                            `${p.canonical_name} is confirmed.`,
+                          )}
+                        </Actions>
+                        {known.length > 0 && (
+                          <>
+                            <Field label="Or is this someone already listed?" hint="Their memories move to that person, and this name is kept as another name for them.">
+                              <select value={into ? into.id : ''} onChange={(e) => setMergeInto({ ...mergeInto, [p.id]: e.target.value })}>
+                                <option value="">Choose a person</option>
+                                {known.map((k) => (
+                                  <option key={k.id} value={k.id}>
+                                    {k.canonical_name}
+                                  </option>
+                                ))}
+                              </select>
+                            </Field>
+                            <Actions>
+                              {into
+                                ? button(
+                                    `person-${p.id}-merge`,
+                                    `Same person as ${into.canonical_name}`,
+                                    () => api.mergePerson(familyId, p.id, into.id),
+                                    `${p.canonical_name} is now another name for ${into.canonical_name}.`,
+                                  )
+                                : null}
+                            </Actions>
+                          </>
                         )}
-                      </Actions>
-                    </Card>
-                  ))}
+                      </Card>
+                    )
+                  })}
                 </Section>
               )}
 
+              {recentSection}
             </>
           )
         }}
