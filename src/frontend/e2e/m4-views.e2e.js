@@ -11,7 +11,7 @@ test.fixme('Ask: a question gets a grounded answer and a citation opens the memo
 test.fixme('Review: confirming an unverified fact shows it as verified', async () => {
   // openFamily -> openTab(/review/i) -> choose a reviewer from the family's people
   // -> Confirm the first unverified fact -> it leaves the list
-  // -> openTab(/graph/i) -> that memory shows one more verified fact -> expectAccessible
+  // -> openTab(/memories/i) -> that memory shows one more verified fact -> expectAccessible
 })
 
 test.fixme('Schedule: adding a session makes it appear in the list', async () => {

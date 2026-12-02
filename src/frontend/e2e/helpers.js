@@ -12,22 +12,27 @@ export async function openFamily(page, familyId = FAMILY) {
   await page.getByRole('combobox', { name: /^Family/ }).selectOption(familyId)
 }
 
-/** Switch to a section by its tab name (a regex, so small wording changes survive). */
+/**
+ * Switch to a section by its name in the navigation (a regex, so small wording changes survive).
+ * Sections belong to the Family or the Sessions view; if the name is not in the current view's
+ * navigation, switch view first.
+ */
 export async function openTab(page, name) {
-  const tab = page.getByRole('tab', { name })
+  const nav = page.getByRole('navigation')
+  let tab = nav.getByRole('button', { name })
+  if ((await tab.count()) === 0) {
+    const other = page.getByRole('group', { name: 'View' }).getByRole('radio', { checked: false })
+    await other.check()
+    tab = nav.getByRole('button', { name })
+  }
   await tab.click()
-  await expect(tab).toHaveAttribute('aria-selected', 'true')
+  await expect(tab).toHaveAttribute('aria-current', 'page')
 }
-
-// shortcut: the pre-redesign palette fails colour contrast on 3-25 elements per view; the rule
-// is off until the Milestone 4 restyle lands, then delete this list so contrast is enforced.
-const KNOWN_FAILING_RULES = ['color-contrast']
 
 /** WCAG 2.1 A/AA check of the current view with axe; fails on any violation. */
 export async function expectAccessible(page) {
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .disableRules(KNOWN_FAILING_RULES)
     .analyze()
   const summary = violations.map((v) => `${v.impact} ${v.id}: ${v.help} (${v.nodes.length} nodes)`)
   expect(summary, 'axe accessibility violations').toEqual([])

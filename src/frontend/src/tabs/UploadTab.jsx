@@ -1,8 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { useApi } from '../useApi.js'
+import { Button } from '../components/Button.jsx'
+import { Card } from '../components/Card.jsx'
+import { Field } from '../components/Field.jsx'
+import { Icon } from '../components/Icon.jsx'
+import { PageHeader } from '../components/PageHeader.jsx'
+import { SegmentedControl } from '../components/SegmentedControl.jsx'
 import { ErrorState } from '../components/States.jsx'
 import { VoiceRecorder } from '../components/VoiceRecorder.jsx'
+import { useObjectUrlRef } from '../components/useObjectUrl.js'
 
 const POLL_MS = 1500
 const EMPTY_FORM = {
@@ -15,6 +22,7 @@ const EMPTY_FORM = {
   people: '',
   emotional_weight: '',
 }
+const WEIGHTS = [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: String(n) }))
 
 function ProcessingStatus({ familyId, mediaId, onDone }) {
   const [status, setStatus] = useState({ status: 'processing' })
@@ -41,30 +49,60 @@ function ProcessingStatus({ familyId, mediaId, onDone }) {
     }
   }, [familyId, mediaId])
 
-  const steps = ['Saved', 'Transcribing & describing', 'Linking to the family graph', 'Done']
+  const steps = ['Saved', 'Transcribing and describing', 'Linking to the family memories', 'Done']
   const reached = status.status === 'done' ? 3 : status.status === 'failed' ? 0 : 1
   return (
     <div className={`status status--${status.status}`} role="status" aria-live="polite">
       <ol className="status__steps">
         {steps.map((s, i) => (
-          <li key={s} className={i <= reached ? 'is-reached' : ''}>
+          <li key={s} className={i <= reached ? 'is-reached' : ''} aria-current={i === reached ? 'step' : undefined}>
+            <span className="status__dot" aria-hidden="true">
+              {i <= reached && <Icon name="check" size={16} />}
+            </span>
             {s}
           </li>
         ))}
       </ol>
       {status.status === 'done' && (
-        <p>
+        <p className="status__note">
           Memory added.{' '}
           <button type="button" className="link" onClick={onDone}>
-            See it in the memory graph →
+            See it in Memories
           </button>
         </p>
       )}
       {status.status === 'pending' && (
-        <p>Saved. Processing will start as soon as the processor is available — nothing is lost.</p>
+        <p className="status__note">Saved. Processing starts as soon as the processor is available, and nothing is lost.</p>
       )}
-      {status.status === 'failed' && <p className="field-error">Processing failed: {status.error}</p>}
+      {status.status === 'failed' && <p className="field__error">Processing failed: {status.error}</p>}
     </div>
+  )
+}
+
+function PhotoPicker({ photo, setPhoto }) {
+  const previewRef = useObjectUrlRef(photo)
+  return (
+    <label className={`dropzone ${photo ? 'has-photo' : ''}`}>
+      {photo ? (
+        <figure className="print print--large">
+          <img ref={previewRef} alt="Selected photo preview" />
+        </figure>
+      ) : (
+        <span className="dropzone__prompt">
+          <Icon name="photo" size={32} />
+          <strong>Choose a photo</strong>
+          <span>JPG, PNG or WebP, up to 15 MB</span>
+        </span>
+      )}
+      {photo && <span className="dropzone__change">Choose a different photo</span>}
+      <input
+        type="file"
+        accept=".jpg,.jpeg,.png,.webp"
+        required
+        onChange={(e) => setPhoto(e.target.files[0] || null)}
+        aria-label="Photo"
+      />
+    </label>
   )
 }
 
@@ -75,9 +113,6 @@ export default function UploadTab({ familyId, onViewGraph }) {
   const [photo, setPhoto] = useState(null)
   const [audio, setAudio] = useState(null)
   const [submit, setSubmit] = useState({ status: 'idle' })
-  const photoPreview = photo ? URL.createObjectURL(photo) : null
-
-  useEffect(() => () => photoPreview && URL.revokeObjectURL(photoPreview), [photoPreview])
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
   const knownPeople = people.data || []
@@ -106,130 +141,94 @@ export default function UploadTab({ familyId, onViewGraph }) {
 
   if (submit.status === 'sent') {
     return (
-      <section className="upload upload--sent">
-        <div className="section-head">
-          <h2>Thank you for sharing this memory</h2>
-          <p>
-            {submit.result.duplicate
-              ? 'This photo was already uploaded for this family, so we kept the original.'
-              : 'Your notes are stored exactly as you wrote them. Model suggestions are kept separate and marked unverified.'}
-          </p>
-        </div>
-        <ProcessingStatus familyId={familyId} mediaId={submit.result.media_item_id} onDone={onViewGraph} />
-        <button type="button" className="btn btn--quiet" onClick={reset}>
+      <section className="upload upload--sent" aria-label="Memory shared">
+        <PageHeader title="Thank you for sharing this memory">
+          {submit.result.duplicate
+            ? 'This photo was already uploaded for this family, so we kept the original.'
+            : 'Your notes are stored exactly as you wrote them. Model suggestions are kept separate and marked unverified.'}
+        </PageHeader>
+        <Card>
+          <ProcessingStatus familyId={familyId} mediaId={submit.result.media_item_id} onDone={onViewGraph} />
+        </Card>
+        <Button variant="secondary" icon="upload" onClick={reset}>
           Share another memory
-        </button>
+        </Button>
       </section>
     )
   }
 
   return (
     <section className="upload" aria-label="Share a memory">
-      <div className="section-head">
-        <h2>Share a memory</h2>
-        <p>A photo and a few sentences in your own words are enough. Only what you write here is treated as fact.</p>
-      </div>
+      <PageHeader title="Share a memory">
+        A photo and a few sentences in your own words are enough. Only what you write here is treated as fact.
+      </PageHeader>
       <form className="upload__form" onSubmit={onSubmit}>
-        <div className="upload__photo">
-          <label className={`dropzone ${photo ? 'has-photo' : ''}`}>
-            {photo ? (
-              <figure className="print print--large">
-                <img src={photoPreview} alt="Selected photo preview" />
-              </figure>
-            ) : (
-              <span className="dropzone__prompt">
-                <strong>Choose a photo</strong>
-                JPG, PNG or WebP, up to 15 MB
-              </span>
-            )}
-            <input
-              type="file"
-              accept=".jpg,.jpeg,.png,.webp"
-              required
-              onChange={(e) => setPhoto(e.target.files[0] || null)}
-              aria-label="Photo"
-            />
-          </label>
-          <fieldset className="field">
-            <legend>Voice note (optional)</legend>
+        <div className="upload__media">
+          <PhotoPicker photo={photo} setPhoto={setPhoto} />
+          <fieldset className="fieldset">
+            <legend className="field__label">
+              Voice note <span className="field__optional">(optional)</span>
+            </legend>
             <VoiceRecorder audio={audio} setAudio={setAudio} />
           </fieldset>
         </div>
 
-        <div className="upload__fields">
+        <Card className="upload__fields">
           <div className="row">
-            <label className="field">
-              Your name
-              <input required list="family-people" value={form.uploader_name} onChange={set('uploader_name')} />
-              <datalist id="family-people">
-                {knownPeople.map((p) => (
-                  <option key={p.id} value={p.canonical_name} />
-                ))}
-              </datalist>
-            </label>
-            <label className="field">
-              Relationship
-              <input
-                value={form.uploader_relationship}
-                onChange={set('uploader_relationship')}
-                placeholder="e.g. daughter"
-              />
-            </label>
+            <Field label="Your name">
+              <input required list="family-people" autoComplete="name" value={form.uploader_name} onChange={set('uploader_name')} />
+            </Field>
+            <datalist id="family-people">
+              {knownPeople.map((p) => (
+                <option key={p.id} value={p.canonical_name} />
+              ))}
+            </datalist>
+            <Field label="Relationship" hint="To the person you are remembering with, e.g. daughter">
+              <input value={form.uploader_relationship} onChange={set('uploader_relationship')} />
+            </Field>
           </div>
-          <label className="field">
-            What is this memory? Tell it in your own words.
-            <textarea
-              required
-              rows={6}
-              maxLength={5000}
-              value={form.notes}
-              onChange={set('notes')}
-              placeholder="Who was there, where it was, what happened, why it matters…"
-            />
-          </label>
-          <label className="field">
-            A short caption <span className="optional">optional</span>
+          <Field label="What is this memory?" hint="Tell it in your own words: who was there, where, what happened, why it matters.">
+            <textarea required rows={6} maxLength={5000} value={form.notes} onChange={set('notes')} />
+          </Field>
+          <Field label="A short caption" optional>
             <input value={form.caption} onChange={set('caption')} maxLength={200} />
-          </label>
+          </Field>
           <div className="row">
-            <label className="field">
-              Roughly when <span className="optional">YYYY, YYYY-MM or 1970s</span>
+            <Field label="Roughly when" optional hint="A year, year and month, or decade: 1985, 1985-06 or 1970s">
               <input
                 value={form.approx_date}
                 onChange={set('approx_date')}
                 pattern="\d{4}(s|-\d{2}|-\d{2}-\d{2})?"
-                placeholder="1985-06"
+                inputMode="numeric"
               />
-            </label>
-            <label className="field">
-              Where <span className="optional">optional</span>
-              <input value={form.place} onChange={set('place')} placeholder="Duluth, MN" />
-            </label>
+            </Field>
+            <Field label="Where" optional hint="A town or a place, e.g. Duluth, MN">
+              <input value={form.place} onChange={set('place')} />
+            </Field>
           </div>
-          <label className="field">
-            Who is in it <span className="optional">names, separated by commas</span>
-            <input value={form.people} onChange={set('people')} placeholder="Helen, Grandpa Walt" />
-          </label>
-          <fieldset className="field weight">
-            <legend>How much does this memory mean to the family?</legend>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <label key={n} className="weight__option">
-                <input
-                  type="radio"
-                  name="weight"
-                  value={n}
-                  checked={form.emotional_weight === String(n)}
-                  onChange={set('emotional_weight')}
-                />
-                <span>{n}</span>
-              </label>
-            ))}
-          </fieldset>
+          <Field label="Who is in it" optional hint="Names, separated by commas">
+            <input value={form.people} onChange={set('people')} />
+          </Field>
+          <SegmentedControl
+            legend="How much does this memory mean to the family? (1 a little, 5 a great deal)"
+            name="weight"
+            options={WEIGHTS}
+            value={form.emotional_weight}
+            onChange={(v) => setForm({ ...form, emotional_weight: v })}
+          />
           {submit.status === 'error' && <ErrorState error={submit.error} />}
-          <button className="btn btn--primary" type="submit" disabled={!photo || submit.status === 'sending'}>
-            {submit.status === 'sending' ? 'Saving…' : 'Add to the family memories'}
-          </button>
-        </div>
+          <Button
+            variant="primary"
+            size="lg"
+            type="submit"
+            disabled={!photo}
+            busy={submit.status === 'sending'}
+            busyLabel="Saving…"
+          >
+            Add to the family memories
+          </Button>
+          {!photo && <p className="field__hint">Choose a photo first.</p>}
+        </Card>
       </form>
     </section>
   )

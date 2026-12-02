@@ -1,14 +1,31 @@
 import { useEffect, useRef, useState } from 'react'
+import { Button } from './Button.jsx'
+import { Icon } from './Icon.jsx'
+import { audioExtension, useObjectUrlRef } from './useObjectUrl.js'
 
-// Record a short voice note in the browser (falls back to choosing a file).
+/**
+ * Record a short voice note in the browser (falls back to choosing a file).
+ * The file name's extension comes from the recorder's real MIME type, the preview URL is
+ * revoked when it changes, and a recording in progress is stopped if the view goes away.
+ */
 export function VoiceRecorder({ audio, setAudio }) {
   const [recording, setRecording] = useState(false)
   const [error, setError] = useState(null)
   const recorder = useRef(null)
+  const previewRef = useObjectUrlRef(audio)
   const supported = typeof window !== 'undefined' && 'MediaRecorder' in window && navigator.mediaDevices
-  const preview = audio ? URL.createObjectURL(audio) : null
 
-  useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview])
+  // Leaving the page mid-recording: release the microphone and drop the half-made note.
+  useEffect(
+    () => () => {
+      const rec = recorder.current
+      if (rec && rec.state !== 'inactive') {
+        rec.onstop = () => rec.stream.getTracks().forEach((t) => t.stop())
+        rec.stop()
+      }
+    },
+    [],
+  )
 
   async function start() {
     setError(null)
@@ -20,13 +37,13 @@ export function VoiceRecorder({ audio, setAudio }) {
       rec.onstop = () => {
         stream.getTracks().forEach((t) => t.stop())
         const type = rec.mimeType || 'audio/webm'
-        setAudio(new File(chunks, `voice-note.${type.includes('mp4') ? 'm4a' : 'webm'}`, { type }))
+        setAudio(new File(chunks, `voice-note.${audioExtension(type)}`, { type }))
       }
       rec.start()
       recorder.current = rec
       setRecording(true)
     } catch {
-      setError('Microphone not available. You can choose an audio file instead.')
+      setError('The microphone is not available. You can choose an audio file instead.')
     }
   }
 
@@ -38,26 +55,33 @@ export function VoiceRecorder({ audio, setAudio }) {
   return (
     <div className="recorder">
       {supported && (
-        <button
-          type="button"
-          className={`btn btn--record ${recording ? 'is-recording' : ''}`}
+        <Button
+          variant={recording ? 'danger' : 'secondary'}
+          className={recording ? 'is-recording' : ''}
+          icon={recording ? undefined : 'mic'}
           onClick={recording ? stop : start}
         >
-          <span className="dot" aria-hidden="true" />
+          {recording && <span className="rec-dot" aria-hidden="true" />}
           {recording ? 'Stop recording' : audio ? 'Record again' : 'Record a voice note'}
-        </button>
+        </Button>
       )}
       <label className="file-link">
-        or choose an audio file
-        <input type="file" accept=".mp3,.m4a,.wav,.webm,.ogg" onChange={(e) => setAudio(e.target.files[0] || null)} />
+        <Icon name="upload" size={20} />
+        {supported ? 'Or choose an audio file' : 'Choose an audio file'}
+        <input
+          className="sr-only"
+          type="file"
+          accept=".mp3,.m4a,.wav,.webm,.ogg"
+          onChange={(e) => setAudio(e.target.files[0] || null)}
+        />
       </label>
-      {error && <p className="field-error">{error}</p>}
+      {error && <p className="field__error">{error}</p>}
       {audio && !recording && (
         <div className="recorder__preview">
-          <audio controls src={preview} />
-          <button type="button" className="btn btn--quiet" onClick={() => setAudio(null)}>
+          <audio controls ref={previewRef} aria-label="Your voice note" />
+          <Button variant="quiet" onClick={() => setAudio(null)}>
             Remove
-          </button>
+          </Button>
         </div>
       )}
     </div>

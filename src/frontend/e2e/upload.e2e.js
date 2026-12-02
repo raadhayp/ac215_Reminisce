@@ -4,7 +4,7 @@ import { expectAccessible, openFamily, openTab, silentVoiceNote, syntheticPhoto 
 
 test('upload a photo and voice note; it is processed and appears in the graph', async ({ page }) => {
   await openFamily(page)
-  await openTab(page, /graph/i)
+  await openTab(page, /memories/i)
   const memories = page.getByRole('region', { name: 'Memories' }).getByRole('article')
   await expect(memories.first()).toBeVisible()
   const before = await memories.count()
@@ -23,6 +23,6 @@ test('upload a photo and voice note; it is processed and appears in the graph', 
 
   await expect(page.getByRole('heading', { name: 'Thank you for sharing this memory' })).toBeVisible()
   await expect(page.getByText('Memory added.')).toBeVisible({ timeout: 90_000 })
-  await page.getByRole('button', { name: /See it in the memory graph/ }).click()
+  await page.getByRole('button', { name: /See it in Memories/ }).click()
   await expect(memories).toHaveCount(before + 1)
 })

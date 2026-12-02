@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { api } from '../api.js'
+import { Button } from '../components/Button.jsx'
+import { Card } from '../components/Card.jsx'
+import { PageHeader } from '../components/PageHeader.jsx'
 import { Empty, ErrorState, Loading } from '../components/States.jsx'
 
 const EXAMPLES = ['a wedding in the rain', 'cooking for the holidays', 'graduation day', 'a trip back home']
@@ -24,15 +27,13 @@ export default function SearchTab({ familyId }) {
 
   return (
     <section className="search" aria-label="Search memories">
-      <div className="section-head">
-        <h2>Search memories</h2>
-        <p>
-          Ask in plain words. Your question is embedded and compared with each memory&apos;s chunk, only within this
-          family. The exact retrieved text is shown below.
-        </p>
-      </div>
+      <PageHeader title="Search memories">
+        Ask in plain words. Your question is compared with each of this family&apos;s memories, and the exact text that
+        matched is shown with each result.
+      </PageHeader>
       <form
         className="search__form"
+        role="search"
         onSubmit={(e) => {
           e.preventDefault()
           search()
@@ -50,19 +51,26 @@ export default function SearchTab({ familyId }) {
           maxLength={500}
         />
         <label className="search__k">
-          top
+          <span>Results</span>
           <select value={k} onChange={(e) => setK(Number(e.target.value))}>
             {[3, 5, 10].map((n) => (
               <option key={n}>{n}</option>
             ))}
           </select>
         </label>
-        <button className="btn" type="submit" disabled={!query.trim() || state.status === 'loading'}>
+        <Button
+          variant="primary"
+          icon="search"
+          type="submit"
+          disabled={!query.trim()}
+          busy={state.status === 'loading'}
+          busyLabel="Searching…"
+        >
           Search
-        </button>
+        </Button>
       </form>
       <div className="search__examples">
-        Try:{' '}
+        <span>Try</span>
         {EXAMPLES.map((ex) => (
           <button key={ex} type="button" className="chip chip--button" onClick={() => search(ex)}>
             {ex}
@@ -70,21 +78,30 @@ export default function SearchTab({ familyId }) {
         ))}
       </div>
 
-      {state.status === 'idle' && <Empty title="Nothing searched yet">Results appear here with their scores.</Empty>}
-      {state.status === 'loading' && <Loading label="Searching…" />}
+      {state.status === 'idle' && (
+        <Empty title="Nothing searched yet" icon="search">
+          Results appear here, closest match first.
+        </Empty>
+      )}
+      {state.status === 'loading' && <Loading label="Searching…" skeleton={{ variant: 'text', count: 3, lines: 2 }} />}
       {state.status === 'error' && <ErrorState error={state.error} onRetry={() => search()} />}
       {state.status === 'done' &&
         (state.data.results.length === 0 ? (
-          <Empty title="No memories found">This family has no memories to search yet.</Empty>
+          <Empty title="No memories found" icon="search">
+            This family has no memories to search yet.
+          </Empty>
         ) : (
           <ol className="results">
             {state.data.results.map((r, i) => (
-              <li key={r.event_id} className="result" style={{ '--i': i }}>
+              <Card as="li" key={r.event_id} className="result" style={{ '--i': i }}>
                 <div className="result__head">
-                  <span className="result__rank">{i + 1}</span>
+                  <span className="result__rank" aria-label={`Result ${i + 1}`}>
+                    {i + 1}
+                  </span>
                   <h3>{r.title}</h3>
                   <span className="result__score" title="Cosine similarity">
                     <span className="meter" style={{ '--v': Math.max(0, r.score) }} aria-hidden="true" />
+                    <span className="sr-only">Similarity </span>
                     {r.score.toFixed(3)}
                   </span>
                 </div>
@@ -92,13 +109,13 @@ export default function SearchTab({ familyId }) {
                   <summary>Retrieved chunk text</summary>
                   <pre>{r.chunk_text}</pre>
                 </details>
-              </li>
+              </Card>
             ))}
           </ol>
         ))}
       {state.status === 'done' && (
         <p className="fineprint">
-          Embedding model: {state.data.embedding_model} · family: {state.data.family_id}
+          Embedding model: {state.data.embedding_model}. Family: {state.data.family_id}
         </p>
       )}
     </section>
