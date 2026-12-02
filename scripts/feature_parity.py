@@ -31,6 +31,8 @@ SEED = REPO / "data" / "synthetic" / "families"
 KNOWN = {
     ("fam-marsh", "h08"): "notes name Grandpa Walt; people_mentioned does not",
     ("fam-marsh", "h01"): "connectivity: shares Grandpa Walt with h08 (same cause)",
+    ("fam-russo", "r07"): "notes name Nonno Vito; people_mentioned does not",
+    ("fam-russo", "r01"): "connectivity: shares Nonno Vito with r07 (same cause)",
 }
 
 
