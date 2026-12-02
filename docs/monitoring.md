@@ -30,6 +30,8 @@ only.
 | `recall_prediction_latency` | log-based distribution of `latency_ms` on prediction lines | The model must answer well inside the API's timeout, or the API falls back |
 | `recall_predicted_p` | log-based distribution of `p` (10 buckets of 0.1), by model version | The start of drift monitoring: a shift in predicted p means the inputs or the population changed |
 | `adaptive_fallback` | log-based counter of `step = "adaptive_fallback"` in api-service | How often an adaptive session silently became a baseline session |
+| `chat_requests` (M4) | log-based counter of `step = "chat"` lines in api-service, labelled by `source` (`model`, `cached`, `template`, `not_found`) | How Ask is used, and how often it answers from a recorded answer or the template instead of a model |
+| `chat_not_found` (M4) | log-based counter of chat lines with `grounded = false` | Questions Ask could not ground in a memory: a rising share means the score floor or retrieval needs a look |
 | Alert: api-service 5xx | more than 5 server errors in 5 minutes | One alert only, to keep noise low |
 
 The alert sends an e-mail to the team's gcloud account (`make gcp-monitoring` creates the
@@ -41,6 +43,9 @@ under Monitoring → Alerting.
 - **Dashboard "Reminisce (M3)"**: Cloud Console → Monitoring → Dashboards. `make gcp-monitoring`
   prints the direct link. Seven charts: API requests by status class, latency p95 per service,
   error lines per service, prediction latency p50/p95, predicted-p heatmap, fallbacks, instances.
+  The two Ask metrics (M4) are created by the same `make gcp-monitoring` but have no dashboard
+  chart yet: open them in Monitoring → Metrics Explorer (`logging/user/chat_requests`, grouped
+  by `source`).
 - **Alert policy**: Monitoring → Alerting → "Reminisce api-service 5xx responses".
 - **Logs**: Logging → Logs Explorer, project `reminisce-512220`, with the queries below.
 

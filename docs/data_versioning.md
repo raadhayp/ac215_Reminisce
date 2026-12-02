@@ -8,7 +8,7 @@ kept in git on purpose (see below).
 
 ```
 data/synthetic/families/        3 hand-built seed families: the in-git sample and test fixtures   git
-data/synthetic/generated/       generated datasets, one folder per dataset (v2, ...)              DVC → GCS
+data/synthetic/generated/       generated datasets, one folder per dataset (v2, v3)               DVC → GCS
 data/ground_truth/              ground truth for the 3 seed families (small JSON)                 git
 data/ground_truth/generated/    ground truth for generated datasets                               DVC → GCS
 data/cache/synthetic/           recorded model responses for the seed families (~300 KB)          git
@@ -16,6 +16,7 @@ data/cache/generated/           recorded model responses for generated data, and
                                 own LLM writer cache                                              DVC → GCS
 data/cache/real/                recorded model responses for real data                            DVC → GCS
 data/raw/real/                  real photos, voice notes and manifests                            DVC → GCS
+data/raw/real/followup/         confirmed follow-up rows (attempts.parquet, manifest.json)       DVC → GCS
 data/uploads/                   files uploaded through the app (runtime data, local or GCS)       neither
 ```
 
@@ -114,6 +115,18 @@ this rule the ID hashed every file in the folder, so the two tags gave `gen-0a58
 `gen-ee8517dc`, and the seed set was `syn-10d00691`.) `data-v3` adds the 10-person pilot batch
 to `data/raw/real` (`real.dvc`: 133 files, `real-da94557b`); the batch's recorded model responses
 were added to `data/cache/real` in a later commit (`ba16bb6`).
+
+### Milestone 4: `data-v4` and `data-v5` (pending)
+
+| Tag | Adds | Where | Status |
+|---|---|---|---|
+| `data-v4` | the pilot's follow-up (wave 2) rows: one human-confirmed `recall_attempts` row per memory shown, with outcome, hint level, latency, `saw_notes` and the per-memory detail counts | `data/raw/real/followup/attempts.parquet` + `manifest.json`, inside `data/raw/real.dvc` (so the `real-…` part of the ID changes) | pending: set after a team member has confirmed all 50 rows and `followup.py load` + `make intake ARGS="publish"` have run |
+| `data-v5` | generated dataset `v3`: 300 families, text only | `data/{synthetic,ground_truth,cache}/generated/v3/` (the `generated.dvc` folders) | pending: set after the real-writer v3 run is validated and `make synth-push` has run |
+
+Recordings, transcripts and draft scores of the follow-up calls are never versioned: they stay
+on the team laptop, outside the repository. Only the confirmed rows go to DVC.
+<!-- FILL: data-v4 real-… ID and commit once the follow-up rows are confirmed and pushed -->
+<!-- FILL: data-v5 gen-… ID and commit once the real-writer v3 is validated and pushed -->
 
 `data-v5` (Milestone 4; `data-v4` holds the follow-up session rows) adds generated dataset
 `v3`: 300 families written by three LLM providers with personas, text only (placeholder

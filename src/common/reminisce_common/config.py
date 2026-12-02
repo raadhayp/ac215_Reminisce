@@ -81,7 +81,7 @@ class Settings(BaseSettings):
 
     # Ask (grounded chat, api-service chat.py). Empty CHAT_MODEL: never call a model, only
     # replay recorded answers or use the template. The score floor was calibrated on the seed
-    # families (docs/api_m4_chat.md).
+    # families (docs/api.md, "Score floor calibration").
     chat_model: str = ""
     chat_top_k: int = 5
     chat_min_score: float = 0.62
