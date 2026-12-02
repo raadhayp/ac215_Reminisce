@@ -137,6 +137,7 @@ services:
       - ./data/synthetic:/data/synthetic:ro
       - ./data/raw:/data/raw:ro
       - ./data/uploads:/data/uploads
+      - ./data/cache:/data/cache:ro  # recorded Ask answers replayed in mock mode
       - ./logs:/logs
     ports:
       - "127.0.0.1:${API_PORT:-8000}:${API_PORT:-8000}"  # no login yet: localhost only
