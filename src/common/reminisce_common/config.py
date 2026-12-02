@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     # Two photos whose 64-bit perceptual hashes differ in at most this many bits are the same
     # picture (re-saved, resized or re-scanned).
     phash_max_distance: int = 6
+    # A photo whose scene description and voice note + notes are less similar than this is
+    # flagged for family review (a possible swap). Chosen from the seed and pilot scores
+    # (scripts/media_mismatch_report.py): it catches the pilot's known swap.
+    media_mismatch_threshold: float = 0.56
     baseline_seed: int = 42
 
     # Paths (inside the container, or on the host for tests)
@@ -58,6 +62,12 @@ class Settings(BaseSettings):
     gcs_bucket: str = ""
 
     processor_url: str = ""
+    # Cloud Run only: the processor's URL as the audience of the Google ID token the API sends
+    # (the processor is private). Empty locally: no token is fetched.
+    processor_audience: str = ""
+    # An item left `processing` for longer than this is assumed abandoned (crash, restart) and
+    # is queued again; a younger one may still be in the hands of another processor instance.
+    processing_lease_minutes: float = 15.0
 
     # Adaptive session (api-service -> recall-service).
     recall_service_url: str = ""  # empty: adaptive next-cue always falls back to the baseline

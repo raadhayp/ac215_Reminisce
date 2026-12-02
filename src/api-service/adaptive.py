@@ -47,7 +47,11 @@ def _day(ts: datetime) -> float:
 
 
 def history(conn, family_id: str) -> tuple[list[Attempt], list[dict]]:
-    """Past attempts (as feature-builder Attempts) and the family's sessions, oldest first."""
+    """Past attempts (as feature-builder Attempts) and the family's sessions, oldest first.
+
+    Only sessions with at least one attempt count: an abandoned, empty session must not make
+    every memory look one session more overdue.
+    """
     rows = db.fetch_all(
         conn,
         """SELECT event_id::text AS event_id, session_id::text AS session_id, hint_level,
@@ -57,8 +61,10 @@ def history(conn, family_id: str) -> tuple[list[Attempt], list[dict]]:
     )
     session_rows = db.fetch_all(
         conn,
-        """SELECT id::text AS id FROM sessions WHERE family_id = %(family_id)s
-           ORDER BY started_at, id""",
+        """SELECT s.id::text AS id FROM sessions s WHERE s.family_id = %(family_id)s
+             AND EXISTS (SELECT 1 FROM recall_attempts a
+                         WHERE a.family_id = s.family_id AND a.session_id = s.id)
+           ORDER BY s.started_at, s.id""",
         family_id=family_id,
     )
     attempts = [
@@ -69,8 +75,12 @@ def history(conn, family_id: str) -> tuple[list[Attempt], list[dict]]:
     ]
 
 
-def predict(rows: list[dict]) -> tuple[list[dict], str]:
-    """Batch prediction from recall-service: ([{p, half_life_days}], model_version)."""
+def predict(rows: list[dict]) -> tuple[list[tuple[float, float | None]], str]:
+    """Batch prediction from recall-service: ([(p, half_life_days)], model_version).
+
+    Any reply we cannot use (wrong shape, wrong length, p not a probability) raises
+    RecallServiceError, like a timeout, so the caller falls back to the baseline.
+    """
     settings = get_settings()
     if not settings.recall_service_url:
         raise RecallServiceError("RECALL_SERVICE_URL is not set")
@@ -82,8 +92,13 @@ def predict(rows: list[dict]) -> tuple[list[dict], str]:
         )
         response.raise_for_status()
         body = response.json()
-        return body["predictions"], body["model_version"]
-    except (httpx.HTTPError, ValueError, KeyError) as exc:
+        preds = [(float(pred["p"]), pred.get("half_life_days")) for pred in body["predictions"]]
+        if len(preds) != len(rows):
+            raise ValueError(f"{len(preds)} predictions for {len(rows)} memories")
+        if not all(0.0 <= p <= 1.0 for p, _ in preds):  # also rejects NaN
+            raise ValueError("p outside [0, 1]")
+        return preds, str(body["model_version"])
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as exc:
         raise RecallServiceError(f"{type(exc).__name__}: {exc}") from exc
 
 
@@ -110,14 +125,14 @@ def predictions(conn, family_id: str, session_id: str | None = None) -> dict:
     memories = [
         {
             "event_id": m.memory_id,
-            "p": round(pred["p"], 4),
-            "half_life_days": pred.get("half_life_days"),
+            "p": round(p, 4),
+            "half_life_days": half_life,
             "sessions_since_cued": current - last_cued[m.memory_id]
             if m.memory_id in last_cued
             else None,
             "cued_this_session": m.memory_id in cued_now,
         }
-        for m, pred in zip(infos, preds, strict=True)
+        for m, (p, half_life) in zip(infos, preds, strict=True)
     ]
     return {"model_version": version, "memories": memories}
 
@@ -149,7 +164,10 @@ def adaptive_next_cue(
 ):
     """Next memory and start hint level from the recall model; baseline if it is unavailable."""
     if session_id is not None:
-        session_id = str(sessions._require_session(conn, family_id, session_id)["id"])
+        session = sessions._require_session(conn, family_id, session_id)
+        if session["ended_at"] is not None:
+            raise HTTPException(status_code=409, detail="session already ended")
+        session_id = str(session["id"])
     start = time.perf_counter()
     try:
         state = predictions(conn, family_id, session_id)

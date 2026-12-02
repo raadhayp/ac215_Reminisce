@@ -21,7 +21,7 @@ from reminisce_common.embeddings import embed
 from reminisce_common.logging import log, log_step
 from reminisce_common.schemas import Fact, FamilyNotes, SceneDescription, Transcript
 from reminisce_common.storage import local_path
-from steps import chunk, describe, extract, link, photo_hash, resolve, transcribe
+from steps import chunk, describe, extract, link, media_check, photo_hash, resolve, transcribe
 
 
 def _family_people(conn: psycopg.Connection, family_id: str) -> list[resolve.Candidate]:
@@ -350,19 +350,26 @@ def _merge_into_event(
         conn, family_id, event_id, item_id, uploader_id, [facts[i] for i in keep_idx], run_id
     )
     id_of = dict(zip(keep_idx, new_ids, strict=True))
-    for i, old in conflicts:
-        group = old.conflict_group or str(uuid.uuid4())
+    # One group per new fact: a fact that disagrees with several existing facts joins them
+    # all, and any groups those facts were already in are merged into it (no one-member group).
+    for i in sorted({i for i, _ in conflicts}):
+        olds = [old for j, old in conflicts if j == i]
+        old_groups = sorted({o.conflict_group for o in olds if o.conflict_group})
+        group = old_groups[0] if old_groups else str(uuid.uuid4())
         db.execute(
             conn,
             """UPDATE facts SET conflict_group = %(group)s
-               WHERE family_id = %(family_id)s AND id = ANY(%(ids)s::uuid[])""",
+               WHERE family_id = %(family_id)s
+                 AND (id = ANY(%(ids)s::uuid[]) OR conflict_group = ANY(%(groups)s::uuid[]))""",
             family_id=family_id,
             group=group,
-            ids=[old.id, id_of[i]],
+            ids=[o.id for o in olds] + [id_of[i]],
+            groups=old_groups,
         )
         log(
             logger,
-            f"conflict on {old.field}: fact {old.id} vs new fact {id_of[i]} (group {group})",
+            f"conflict on {olds[0].field}: facts {[o.id for o in olds]} vs new fact "
+            f"{id_of[i]} (group {group})",
             logging.WARNING,
             step="conflict",
             **ctx,
@@ -482,6 +489,35 @@ def _log_candidate(
     )
 
 
+def _check_media(
+    conn: psycopg.Connection,
+    family_id: str,
+    photo_id: str,
+    scene: SceneDescription,
+    transcript: Transcript,
+    notes: FamilyNotes,
+    logger: logging.Logger,
+    ctx: dict,
+) -> None:
+    """Flag the photo for family review if its voice note and notes do not seem to match it."""
+    with log_step(logger, "media_check", **ctx) as info:
+        score = media_check.match_score(describe.scene_text(scene), transcript.text, notes.notes)
+        info["score"] = round(score, 4)
+        if score >= get_settings().media_mismatch_threshold:
+            return
+        info["flagged"] = True
+        db.execute(
+            conn,
+            """INSERT INTO media_flags (family_id, media_item_id, kind, score)
+               SELECT %(family_id)s, id, 'media_mismatch', %(score)s FROM media_items
+               WHERE family_id = %(family_id)s AND id = %(id)s
+               ON CONFLICT (media_item_id, kind) DO NOTHING""",
+            family_id=family_id,
+            id=photo_id,
+            score=score,
+        )
+
+
 def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger) -> str:
     """Run every step for one upload and write the results. Returns the event id."""
     settings = get_settings()
@@ -523,6 +559,8 @@ def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger)
         if item["kind"] == "photo"
         else None
     )
+    if scene and transcript:
+        _check_media(conn, family_id, item_id, scene, transcript, notes, logger, ctx)
     with log_step(logger, "extract", model=settings.extraction_model, **ctx):
         extracted = extract.run(notes, transcript, scene, scope, allow_external)
         facts = extract.assign_provenance(extracted, notes, transcript, scene)
@@ -614,40 +652,116 @@ def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger)
     return event_id
 
 
+def add_voice_note(conn: psycopg.Connection, photo: dict, voice: dict, logger) -> str:
+    """Fold a voice note added after its photo was processed into the photo's event.
+
+    The same steps as process_upload, for the new audio only: transcribe it, extract with the
+    voice note's own family notes and the photo's stored scene, resolve people, merge the facts
+    into the photo's event (disagreements are flagged, never resolved), attach, rebuild the
+    chunk. Returns the event id.
+    """
+    family_id, item_id = photo["family_id"], str(voice["id"])
+    run_id = str(voice["pipeline_run_id"]) if voice["pipeline_run_id"] else None
+    scope = voice["source"] if voice["source"] in ("synthetic", "generated") else "real"
+    allow_external = _allows_external_models(conn, family_id)
+    notes = FamilyNotes.model_validate(voice["family_notes"])
+    ctx = {"run_id": run_id, "item_id": item_id}
+    event_id = db.fetch_one(
+        conn,
+        """SELECT em.event_id::text AS id FROM event_media em
+           JOIN media_items m ON m.id = em.media_item_id
+           WHERE m.family_id = %(family_id)s AND m.id = %(id)s""",
+        family_id=family_id,
+        id=photo["id"],
+    )["id"]
+    transcript = _store_transcripts(conn, family_id, [voice], scope, allow_external, logger, ctx)
+    scene_row = db.fetch_one(
+        conn,
+        """SELECT s.raw_json FROM scene_descriptions s JOIN media_items m ON m.id = s.media_item_id
+           WHERE m.family_id = %(family_id)s AND m.id = %(id)s""",
+        family_id=family_id,
+        id=photo["id"],
+    )
+    scene = SceneDescription.model_validate(scene_row["raw_json"]) if scene_row else None
+    if scene and transcript:
+        _check_media(conn, family_id, str(photo["id"]), scene, transcript, notes, logger, ctx)
+    model = get_settings().extraction_model
+    with log_step(logger, "extract", model=model, **ctx):
+        extracted = extract.run(notes, transcript, scene, scope, allow_external)
+        facts = extract.assign_provenance(extracted, notes, transcript, scene)
+
+    db.lock_family(conn, family_id)
+    with log_step(logger, "resolve", **ctx):
+        uploader_id, person_ids, facts = _resolve_people(conn, voice, notes, facts, logger)
+    # Unverified (model) facts the event already has, e.g. from the same scene, are not repeated.
+    existing = db.fetch_all(
+        conn,
+        "SELECT field, value FROM facts WHERE family_id = %(family_id)s AND event_id = %(id)s",
+        family_id=family_id,
+        id=event_id,
+    )
+    facts = [
+        f
+        for f in facts
+        if f.verified or not any(extract.same_fact(f, e["field"], e["value"]) for e in existing)
+    ]
+    match = link.EventCandidate(event_id, 1.0, None, frozenset())
+    _merge_into_event(conn, family_id, match, facts, item_id, uploader_id, run_id, logger, ctx)
+    _attach(conn, family_id, event_id, person_ids, [item_id])
+    with log_step(logger, "chunk", **ctx):
+        rebuild_chunk(conn, family_id, event_id, run_id, logger, item_id)
+    _set_status(conn, family_id, [item_id], "done")
+    return event_id
+
+
 def process_item(pool, item_id: str, logger: logging.Logger) -> str:
     """Process one media item by id (a child voice note is processed via its photo).
 
-    Returns the final status: 'done' or 'failed'.
+    A voice note added after its photo was processed is folded into the photo's event on its
+    own (add_voice_note). An item that is already done, or `processing` within its lease (another
+    instance has it), is skipped, so the work is never repeated. Returns the final status:
+    'done' or 'failed', or 'processing' for an item skipped because it is leased elsewhere.
     """
     with pool.connection() as conn:
-        item = db.fetch_one_global(conn, "SELECT * FROM media_items WHERE id = %(id)s", id=item_id)
+        item = db.fetch_one_global(
+            conn,
+            """SELECT *, updated_at >= now() - %(lease)s * interval '1 minute' AS leased
+               FROM media_items WHERE id = %(id)s""",
+            id=item_id,
+            lease=get_settings().processing_lease_minutes,
+        )
         if item is None:
             raise KeyError(item_id)
+        if item["status"] == "done" or (item["status"] == "processing" and item["leased"]):
+            return item["status"]
+        root = item
         if item["parent_media_id"]:
-            item = db.fetch_one_global(
+            root = db.fetch_one_global(
                 conn, "SELECT * FROM media_items WHERE id = %(id)s", id=item["parent_media_id"]
             )
-        family_id, root_id = item["family_id"], str(item["id"])
-        ids = [root_id] + [
-            str(r["id"])
-            for r in db.fetch_all(
-                conn,
-                """SELECT id FROM media_items WHERE family_id = %(family_id)s
-                     AND parent_media_id = %(id)s""",
-                family_id=family_id,
-                id=root_id,
-            )
-        ]
+        late = root["status"] == "done"  # only the new voice note is left to do
+        family_id, root_id = root["family_id"], str(root["id"])
+        children = db.fetch_all(
+            conn,
+            """SELECT id FROM media_items WHERE family_id = %(family_id)s
+                 AND parent_media_id = %(id)s""",
+            family_id=family_id,
+            id=root_id,
+        )
+        ids = [str(item["id"])] if late else [root_id] + [str(r["id"]) for r in children]
         _set_status(conn, family_id, ids, "processing")
         conn.commit()
         try:
             with (
                 conn.transaction(),
                 log_step(
-                    logger, "process_upload", item_id=root_id, run_id=str(item["pipeline_run_id"])
+                    logger, "process_upload", item_id=ids[0], run_id=str(root["pipeline_run_id"])
                 ),
             ):
-                process_upload(conn, item, logger)
+                if late:
+                    add_voice_note(conn, root, item, logger)
+                else:
+                    process_upload(conn, root, logger)
             return "done"
         except Exception as exc:  # one bad item must never stop the batch
             _set_status(conn, family_id, ids, "failed", f"{type(exc).__name__}: {exc}")
@@ -656,16 +770,23 @@ def process_item(pool, item_id: str, logger: logging.Logger) -> str:
 
 
 def pending_uploads(pool) -> list[str]:
-    """Ids of every pending upload root, oldest first (the startup batch's work queue)."""
+    """Ids of every pending upload root, plus pending voice notes whose photo is already done
+    (added later), oldest first (the startup batch's work queue)."""
     with pool.connection() as conn:
-        # Items left `processing` by a crash or restart are retried.
+        # Items left `processing` by a crash or restart are retried once their lease is over;
+        # younger ones may belong to another running instance.
         db.execute_global(
-            conn, "UPDATE media_items SET status = 'pending' WHERE status = 'processing'"
+            conn,
+            """UPDATE media_items SET status = 'pending', updated_at = now()
+               WHERE status = 'processing'
+                 AND updated_at < now() - %(lease)s * interval '1 minute'""",
+            lease=get_settings().processing_lease_minutes,
         )
         rows = db.fetch_all_global(
             conn,
-            """SELECT id FROM media_items WHERE status = 'pending' AND parent_media_id IS NULL
-               ORDER BY created_at, id""",
+            """SELECT m.id FROM media_items m LEFT JOIN media_items p ON p.id = m.parent_media_id
+               WHERE m.status = 'pending' AND (m.parent_media_id IS NULL OR p.status = 'done')
+               ORDER BY m.created_at, m.id""",
         )
     return [str(r["id"]) for r in rows]
 

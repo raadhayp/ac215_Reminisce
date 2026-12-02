@@ -16,6 +16,7 @@ import psycopg
 from reminisce_common import db
 from reminisce_common.family_data import CollectedFamily, CollectedPerson
 from reminisce_common.storage import path_to_uri, sha256_bytes
+from reminisce_common.validation import resolve_person
 
 
 def upsert_family(conn: psycopg.Connection, family: CollectedFamily) -> None:
@@ -66,7 +67,7 @@ def register_media(
     family_id: str,
     kind: str,
     path: Path,
-    uploader_id: str,
+    uploader_id: str | None,
     notes: dict,
     source: str,
     run_id: str,
@@ -114,13 +115,18 @@ def register_family(conn: psycopg.Connection, family: CollectedFamily, run_id: s
     """Register one family and all its uploads; returns counts for pipeline_runs."""
     upsert_family(conn, family)
     person_ids = {p.name: upsert_person(conn, family.family_id, p) for p in family.people}
-    by_first = {name.split()[0]: pid for name, pid in person_ids.items()}
     counts = {"photos": 0, "audio": 0, "new_items": 0}
     for upload in family.uploads:
         notes = upload.notes
-        uploader_id = (
-            person_ids.get(notes.uploader_name) or by_first[notes.uploader_name.split()[0]]
-        )
+        # The resolver validation used; validation already rejected ambiguous names, this
+        # guards callers that skip it. Unmatched (real data only): the processor decides.
+        uploader, rule = resolve_person(family, notes.uploader_name)
+        if rule == "ambiguous":
+            raise ValueError(
+                f"{family.family_id}: uploader {notes.uploader_name!r} matches more than one "
+                "person; use their full name"
+            )
+        uploader_id = person_ids[uploader.name] if uploader else None
         notes_json = notes.model_dump(mode="json")
         photo_id, new = register_media(
             conn,

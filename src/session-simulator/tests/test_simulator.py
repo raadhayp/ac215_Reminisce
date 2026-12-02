@@ -7,7 +7,7 @@ import pytest
 
 from simulator import recall
 from simulator.__main__ import build_dataset
-from simulator.patient import FORGETTING_RULES, load_patients
+from simulator.patient import FORGETTING_RULES, inputs_hash, load_patients
 from simulator.policies import AdaptivePolicy, BaselinePolicy, RandomPolicy
 from simulator.simulate import schedule, simulate
 
@@ -120,3 +120,15 @@ def test_adaptive_policy_keeps_coverage_over_20_simulated_sessions(patients):
             sessions = sorted(set(df[df.event_id == memory.memory_id].session_index))
             gaps = [b - a for a, b in zip([-1, *sessions], [*sessions, 20], strict=True)]
             assert max(gaps) <= 5, (patient.family_id, memory.memory_id, sessions)
+
+
+def test_inputs_hash_covers_every_truth_file(tmp_path):
+    """A seed family's truth file changes the data version whatever the family is called."""
+    import shutil
+
+    syn, truth = tmp_path / "synthetic", tmp_path / "truth"
+    shutil.copytree(SYN / "families", syn / "families")
+    shutil.copytree(TRUTH, truth, ignore=shutil.ignore_patterns("generated*", "*.md"))
+    before = inputs_hash(syn, truth, [])
+    (truth / "pilot-01.json").write_text("{}")
+    assert inputs_hash(syn, truth, []) != before

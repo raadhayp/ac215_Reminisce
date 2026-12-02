@@ -90,6 +90,64 @@ def test_upload_registers_and_notifies_processor(client, monkeypatch):
     assert client.get(f"/families/fam-b/media/{body['media_item_id']}/status").status_code == 404
 
 
+def test_voice_note_added_to_a_processed_photo_notifies_processor(client, monkeypatch, settings):
+    from reminisce_common import db
+
+    calls = []
+    monkeypatch.setattr(uploads, "notify_processor", lambda mid: calls.append(mid) or True)
+    form = {"notes": "Mom at the lake.", "uploader_name": "Bob A", "consent_store": "true"}
+    photo = {"photo": ("lake.jpg", photo_bytes("navy"), "image/jpeg")}
+    first = client.post("/families/fam-a/uploads", data=form, files=photo).json()
+    with db.connect(settings) as conn:  # the processor has finished with the photo
+        db.execute(
+            conn,
+            "UPDATE media_items SET status = 'done' WHERE family_id = %(family_id)s",
+            family_id="fam-a",
+        )
+    voice = {**photo, "audio": ("note.webm", b"voice bytes", "audio/webm")}
+    body = client.post("/families/fam-a/uploads", data=form, files=voice).json()
+    assert body["media_item_id"] == first["media_item_id"] and body["audio_item_id"]
+    assert calls[-1] == body["audio_item_id"] and body["status"] == "processing"
+
+
+def test_notify_processor_sends_an_id_token_only_when_an_audience_is_set(monkeypatch, settings):
+    """On Cloud Run the processor is private: the API proves who it is with a Google ID token."""
+    import google.oauth2.id_token
+
+    sent = []
+
+    def post(url, headers, timeout):
+        sent.append(headers)
+        return uploads.httpx.Response(202, request=uploads.httpx.Request("POST", url))
+
+    monkeypatch.setattr(uploads.httpx, "post", post)
+    monkeypatch.setattr(settings, "processor_url", "http://processor.test")
+    monkeypatch.setattr(settings, "processor_audience", "")
+    assert uploads.notify_processor("m1") and sent[-1] == {}  # local: no token, no metadata call
+    audiences = []
+    monkeypatch.setattr(
+        google.oauth2.id_token,
+        "fetch_id_token",
+        lambda request, audience: audiences.append(audience) or "tok",
+    )
+    monkeypatch.setattr(settings, "processor_audience", "https://processor.run.app")
+    assert uploads.notify_processor("m1")
+    assert sent[-1] == {"Authorization": "Bearer tok"}
+    assert audiences == ["https://processor.run.app"]
+
+
+def test_notify_processor_without_a_token_leaves_the_item_pending(monkeypatch, settings):
+    import google.auth.exceptions
+    import google.oauth2.id_token
+
+    def no_credentials(request, audience):
+        raise google.auth.exceptions.DefaultCredentialsError("no metadata server")
+
+    monkeypatch.setattr(google.oauth2.id_token, "fetch_id_token", no_credentials)
+    monkeypatch.setattr(settings, "processor_audience", "https://processor.run.app")
+    assert uploads.notify_processor("m1") is False
+
+
 def test_upload_validation(client):
     bad_type = {"photo": ("x.txt", b"hello", "text/plain")}
     form = {"notes": "n", "uploader_name": "u", "consent_store": "true"}
@@ -220,6 +278,21 @@ def test_baseline_session_flow(client, seeded):
         == 409
     )
     assert client.post("/families/fam-a/sessions/x/end", json={}).status_code == 404
+
+
+def test_attempt_records_the_start_hint_level(client, seeded):
+    """The recall label needs the level a cue started at, not only where it ended."""
+    sid = client.post("/families/fam-a/sessions", json={"kind": "adaptive"}).json()["id"]
+    event = seeded["fam-a"]["beach"][0]
+    url = f"/families/fam-a/sessions/{sid}/attempts"
+    saved = client.post(url, json={"event_id": event, "hint_level": 2, "start_hint_level": 1})
+    assert saved.status_code == 201 and saved.json()["start_hint_level"] == 1
+    old_client = client.post(url, json={"event_id": event, "hint_level": 0})
+    assert old_client.status_code == 201 and old_client.json()["start_hint_level"] is None
+    later = {"event_id": event, "hint_level": 1, "start_hint_level": 2}  # cannot end below start
+    assert client.post(url, json=later).status_code == 422
+    out_of_range = {"event_id": event, "hint_level": 3, "start_hint_level": 4}
+    assert client.post(url, json=out_of_range).status_code == 422
 
 
 def test_status_never_returns_the_raw_processor_error(client, monkeypatch, settings):

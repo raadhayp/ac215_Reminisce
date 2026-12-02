@@ -15,7 +15,7 @@ from typing import Literal
 
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 import hints
 import queries
@@ -32,10 +32,19 @@ class SessionCreate(BaseModel):
 
 class AttemptCreate(BaseModel):
     event_id: str
-    hint_level: int = Field(ge=0, le=3)
+    hint_level: int = Field(ge=0, le=3)  # the level the cue ended at
+    # The level it started at (None from older clients); hints only go up during a cue.
+    start_hint_level: int | None = Field(default=None, ge=0, le=3)
     outcome: Literal["unaided", "hinted", "missed", "incorrect"] | None = None
     resonance: Literal["high", "medium", "low"] | None = None
     response_latency_ms: int | None = Field(default=None, ge=0, le=3_600_000)  # at most 1 hour
+
+    @model_validator(mode="after")
+    def _start_not_above_end(self):
+        """A cue cannot end at a lower hint level than it started at."""
+        if self.start_hint_level is not None and self.start_hint_level > self.hint_level:
+            raise ValueError("start_hint_level must be <= hint_level")
+        return self
 
 
 class SessionEnd(BaseModel):
@@ -156,10 +165,11 @@ def record_attempt(
         raise HTTPException(status_code=404, detail="memory not found")
     row = db.execute(
         conn,
-        """INSERT INTO recall_attempts (session_id, family_id, event_id, hint_level, outcome,
-                                        resonance, response_latency_ms, days_since_last_attempt)
-           VALUES (%(session)s, %(family_id)s, %(event)s, %(hint)s, %(outcome)s, %(resonance)s,
-                   %(latency)s,
+        """INSERT INTO recall_attempts (session_id, family_id, event_id, hint_level,
+                                        start_hint_level, outcome, resonance,
+                                        response_latency_ms, days_since_last_attempt)
+           VALUES (%(session)s, %(family_id)s, %(event)s, %(hint)s, %(start)s, %(outcome)s,
+                   %(resonance)s, %(latency)s,
                    (SELECT EXTRACT(EPOCH FROM now() - max(created_at)) / 86400
                     FROM recall_attempts
                     WHERE family_id = %(family_id)s AND event_id = %(event)s))
@@ -168,6 +178,7 @@ def record_attempt(
         session=session["id"],
         event=event["id"],
         hint=body.hint_level,
+        start=body.start_hint_level,
         outcome=body.outcome,
         resonance=body.resonance,
         latency=body.response_latency_ms,

@@ -80,10 +80,15 @@ def test_adaptive_session_cues_each_memory_once(client, seeded, fake_recall):
         assert saved.status_code == 201
     assert set(seen) == {ev for ev, _ in seeded["fam-a"].values()}
     assert client.get(f"/families/fam-a/adaptive/next-cue?session_id={sid}").status_code == 409
-    # A new session: both were cued one session ago, so neither is overdue yet.
+    assert client.post(f"/families/fam-a/sessions/{sid}/end", json={}).status_code == 200
+    ended = client.get(f"/families/fam-a/adaptive/next-cue?session_id={sid}")
+    assert ended.status_code == 409 and "ended" in ended.json()["detail"]
+    # Two new sessions, one abandoned with no attempts: an empty session does not count, so
+    # both memories were cued one session ago and neither is overdue yet.
+    client.post("/families/fam-a/sessions", json={"kind": "adaptive"})
     sid2 = client.post("/families/fam-a/sessions", json={"kind": "adaptive"}).json()["id"]
     preds = client.get("/families/fam-a/recall-predictions").json()
-    assert {m["sessions_since_cued"] for m in preds["memories"]} == {2}
+    assert {m["sessions_since_cued"] for m in preds["memories"]} == {1}
     assert client.get(f"/families/fam-a/adaptive/next-cue?session_id={sid2}").status_code == 200
 
 
@@ -123,6 +128,29 @@ def test_fallback_on_timeout_or_error(client, recall_url, monkeypatch, failure):
 
     monkeypatch.setattr(adaptive.httpx, "post", fail)
     assert client.get("/families/fam-a/adaptive/next-cue").json()["policy"] == "baseline_fallback"
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        {"predictions": [{"q": 1}], "model_version": "m-1"},  # no p
+        {"predictions": [{"p": 0.5}], "model_version": "m-1"},  # too few for two memories
+        {"predictions": None, "model_version": "m-1"},
+        {"predictions": [{"p": "high"}, {"p": 0.2}], "model_version": "m-1"},
+        {"predictions": [{"p": 1.7}, {"p": 0.2}], "model_version": "m-1"},
+        {"predictions": [[0.5], [0.2]], "model_version": "m-1"},
+        ["not", "an", "object"],
+    ],
+)
+def test_fallback_on_malformed_reply(client, recall_url, monkeypatch, reply):
+    """A 200 with a body we cannot use is a recall-service failure, not a 500."""
+
+    def bad(url, json, timeout):
+        return httpx.Response(200, json=reply, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(adaptive.httpx, "post", bad)
+    assert client.get("/families/fam-a/adaptive/next-cue").json()["policy"] == "baseline_fallback"
+    assert client.get("/families/fam-a/recall-predictions").status_code == 503
 
 
 def test_fallback_without_recall_url(client):
