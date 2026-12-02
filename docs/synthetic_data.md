@@ -77,8 +77,8 @@ Credentials (`GCP_PROJECT`, `GEMINI_LOCATION=global`; the model is not served fr
 so it is billed to the Google Cloud project; `GEMINI_API_KEY` switches to the Gemini API.
 Application Default Credentials prefer `GOOGLE_APPLICATION_CREDENTIALS`: if `.env` points it at the
 DVC service-account key, which has no Vertex AI role, every Gemini call gets a 403 and falls back
-to OpenAI. Unset it for the run (`env -u GOOGLE_APPLICATION_CREDENTIALS make synth ...`) so your
-`gcloud auth application-default login` is used. The first real v3 attempt hit exactly this.
+to OpenAI. `make synth` re-reads `.env`, so comment that line out for the run (or call the
+generator directly with the variable unset); your `gcloud auth application-default login` is then used. The first real v3 attempt hit exactly this.
 
 **Fallback.** A provider without credentials, or one that fails a family twice (an API error
 after the SDK's own retries, or text that fails the checks), hands that family to the OpenAI
