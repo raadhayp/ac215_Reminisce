@@ -4,10 +4,18 @@ GET  /families/{id}/media-flags                  flags logged by the processor's
 POST /families/{id}/media-flags/{fid}/decision   mark one "ok" (it matches) or "wrong"
 
 The processor compares each photo's scene description with its voice note and notes; below
-MEDIA_MISMATCH_THRESHOLD it logs a flag. A flag changes nothing in the memory graph: it only
-asks the family to look, like a duplicate candidate.
+MEDIA_MISMATCH_THRESHOLD it logs a flag. A flag by itself changes nothing in the memory graph:
+it only asks the family to look.
+
+"ok" clears the flag. "wrong" detaches the photo's voice notes from the photo's memory: their
+event_media links are removed, and the details they gave are retired as 'wrong_photo' (facts
+from a voice note processed on its own, and transcript facts made together with the photo),
+so the chunk, hints, recall features and review queue stop using them. Nothing is deleted.
+The memory's title and summary, which the model wrote from the voice note too, stay as they
+are; the chunk labels the summary unverified. A flag is decided once (409 after that).
 """
 
+import logging
 from datetime import datetime
 from typing import Literal
 
@@ -17,8 +25,11 @@ from pydantic import BaseModel
 
 from deps import get_conn, parse_uuid, refuse_in_public_demo, require_family
 from reminisce_common import db
+from reminisce_common.chunks import rebuild_chunk
+from review import settle_conflicts
 
 router = APIRouter(tags=["media-flags"])
+logger = logging.getLogger("api-service")
 
 Status = Literal["pending", "ok", "wrong"]
 
@@ -75,16 +86,56 @@ def decide(
     family_id: str = Depends(require_family),
     conn: psycopg.Connection = Depends(get_conn),
 ):
-    """Record whether the voice note does belong to the photo (404 if not this family's)."""
+    """Record whether the voice note belongs to the photo and act on it (see above).
+
+    404 if the flag is not this family's, 409 if it was already decided. The photo's memory
+    chunk is rebuilt after "wrong".
+    """
     fid = parse_uuid(flag_id, "flag")
-    row = db.execute(
+    flag = db.fetch_one(
+        conn, SELECT + " AND f.id = %(id)s FOR UPDATE OF f", family_id=family_id, id=fid
+    )
+    if flag is None:
+        raise HTTPException(status_code=404, detail="flag not found")
+    if flag["status"] != "pending":
+        raise HTTPException(status_code=409, detail="this check was already answered")
+    db.execute(
         conn,
         """UPDATE media_flags SET status = %(decision)s, decided_at = now()
-           WHERE family_id = %(family_id)s AND id = %(id)s RETURNING id""",
+           WHERE family_id = %(family_id)s AND id = %(id)s""",
         family_id=family_id,
         id=fid,
         decision=body.decision,
     )
-    if row is None:
-        raise HTTPException(status_code=404, detail="flag not found")
+    if body.decision == "wrong" and flag["event_id"]:
+        _detach_voice(conn, family_id, flag["event_id"], flag["media_item_id"])
     return db.fetch_one(conn, SELECT + " AND f.id = %(id)s", family_id=family_id, id=fid)
+
+
+def _detach_voice(conn: psycopg.Connection, family_id: str, event_id: str, photo_id: str) -> None:
+    """Retire the facts the photo's voice notes gave its memory and unlink the voice notes."""
+    params = {"family_id": family_id, "event": event_id, "photo": photo_id}
+    # From a voice note processed on its own (its own media id), or a transcript fact made
+    # together with the photo (stored under the photo's id).
+    retired = db.fetch_all(
+        conn,
+        """UPDATE facts SET retired_at = now(), retired_reason = 'wrong_photo'
+           WHERE family_id = %(family_id)s AND event_id = %(event)s AND retired_at IS NULL
+             AND (media_item_id IN (SELECT id FROM media_items
+                                    WHERE family_id = %(family_id)s
+                                      AND parent_media_id = %(photo)s AND kind = 'audio')
+                  OR (media_item_id = %(photo)s AND source = 'transcript'))
+           RETURNING field, conflict_group::text""",
+        **params,
+    )
+    settle_conflicts(conn, family_id, retired)
+    db.execute(
+        conn,
+        """DELETE FROM event_media
+           WHERE event_id = %(event)s
+             AND media_item_id IN (SELECT id FROM media_items
+                                   WHERE family_id = %(family_id)s
+                                     AND parent_media_id = %(photo)s AND kind = 'audio')""",
+        **params,
+    )
+    rebuild_chunk(conn, family_id, event_id, None, logger, photo_id)
