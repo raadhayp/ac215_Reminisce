@@ -1,0 +1,106 @@
+{
+  "best_per_family": {
+    "constant": {
+      "params": {},
+      "auc": 0.5,
+      "log_loss": 0.6764040148958517,
+      "brier": 0.2416594492538267,
+      "ece": 0.020788987454355312,
+      "n": 81772,
+      "base_rate": 0.5936628674852028,
+      "run": "E1-constant"
+    },
+    "per_memory": {
+      "params": {},
+      "auc": 0.6188009155943478,
+      "log_loss": 0.665945342626011,
+      "brier": 0.23600944363742074,
+      "ece": 0.06723297290380534,
+      "n": 81772,
+      "base_rate": 0.5936628674852028,
+      "run": "E1-per_memory"
+    },
+    "hlr": {
+      "params": {
+        "alpha": 0,
+        "l2": 0.001
+      },
+      "auc": 0.6220609100947359,
+      "log_loss": 0.6979294679464811,
+      "brier": 0.24239597892285686,
+      "ece": 0.09635652764216837,
+      "n": 81772,
+      "base_rate": 0.5936628674852028,
+      "run": "E3-hlr-alpha=0-l2=0.001"
+    },
+    "lightgbm": {
+      "params": {
+        "num_leaves": 7,
+        "learning_rate": 0.03,
+        "n_estimators": 300
+      },
+      "auc": 0.6649671898200249,
+      "log_loss": 0.6321554766130646,
+      "brier": 0.22078266228132112,
+      "ece": 0.004869879005786819,
+      "n": 81772,
+      "base_rate": 0.5936628674852028,
+      "run": "E3-lightgbm-num_leaves=7-learning_rate=0.03-n_estimators=300"
+    },
+    "logistic": {
+      "params": {
+        "C": 10
+      },
+      "auc": 0.6564731166951363,
+      "log_loss": 0.6386182230544045,
+      "brier": 0.2237379418189812,
+      "ece": 0.011696181073711709,
+      "n": 81772,
+      "base_rate": 0.5936628674852028,
+      "run": "E3-logistic-C=10"
+    },
+    "mlp": {
+      "params": {
+        "hidden": [
+          64
+        ],
+        "alpha": 0.01
+      },
+      "auc": 0.664002703798668,
+      "log_loss": 0.6329551037048468,
+      "brier": 0.22112124669169717,
+      "ece": 0.011035463814381119,
+      "n": 81772,
+      "base_rate": 0.5936628674852028,
+      "run": "E3-mlp-hidden=64-alpha=0.01"
+    }
+  },
+  "rejected_for_calibration": [
+    "hlr",
+    "per_memory"
+  ],
+  "per_memory_val_auc": 0.6188009155943478,
+  "winner": "mlp",
+  "reason": null,
+  "params": {
+    "hidden": [
+      64
+    ],
+    "alpha": 0.01
+  },
+  "winner_val": {
+    "auc": 0.664002703798668,
+    "log_loss": 0.6329551037048468,
+    "brier": 0.22112124669169717,
+    "ece": 0.011035463814381119,
+    "n": 81772,
+    "base_rate": 0.5936628674852028
+  },
+  "within_tie": [
+    "mlp",
+    "lightgbm"
+  ],
+  "lowest_log_loss": 0.6321554766130646,
+  "beats_per_memory_auc": true,
+  "tuning": "E3 (per-family jobs)"
+}

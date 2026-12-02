@@ -1,0 +1,242 @@
+[
+  {
+    "name": "E3-hlr-alpha=0-l2=0.0001",
+    "group": "E3",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {
+      "alpha": 0,
+      "l2": 0.0001
+    },
+    "metrics": {
+      "auc": 0.6252058522345981,
+      "log_loss": 0.6997250358370893,
+      "brier": 0.24215532385782673,
+      "ece": 0.09747710997800782,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "d1t2lju7",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/d1t2lju7"
+  },
+  {
+    "name": "E3-hlr-alpha=0-l2=0.001",
+    "group": "E3",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {
+      "alpha": 0,
+      "l2": 0.001
+    },
+    "metrics": {
+      "auc": 0.6220609100947359,
+      "log_loss": 0.6979294679464811,
+      "brier": 0.24239597892285686,
+      "ece": 0.09635652764216837,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "0oj0izvn",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/0oj0izvn"
+  },
+  {
+    "name": "E3-hlr-alpha=0-l2=0.01",
+    "group": "E3",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {
+      "alpha": 0,
+      "l2": 0.01
+    },
+    "metrics": {
+      "auc": 0.6122642936601707,
+      "log_loss": 0.7392583392397182,
+      "brier": 0.26048489338878134,
+      "ece": 0.1556409139070946,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "1s9e9d2c",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/1s9e9d2c"
+  },
+  {
+    "name": "E3-hlr-alpha=0.001-l2=0.0001",
+    "group": "E3",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {
+      "alpha": 0.001,
+      "l2": 0.0001
+    },
+    "metrics": {
+      "auc": 0.6268507141344593,
+      "log_loss": 0.7011601763605203,
+      "brier": 0.24225918735395288,
+      "ece": 0.09906768938878088,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "c9q9asff",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/c9q9asff"
+  },
+  {
+    "name": "E3-hlr-alpha=0.001-l2=0.001",
+    "group": "E3",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {
+      "alpha": 0.001,
+      "l2": 0.001
+    },
+    "metrics": {
+      "auc": 0.6235774614583194,
+      "log_loss": 0.6985081596749516,
+      "brier": 0.24224082861273033,
+      "ece": 0.09739658984473687,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "12a36is8",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/12a36is8"
+  },
+  {
+    "name": "E3-hlr-alpha=0.001-l2=0.01",
+    "group": "E3",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {
+      "alpha": 0.001,
+      "l2": 0.01
+    },
+    "metrics": {
+      "auc": 0.6130560740487359,
+      "log_loss": 0.7344415169947293,
+      "brier": 0.258621440901082,
+      "ece": 0.15073679610445392,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "osxa1wen",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/osxa1wen"
+  },
+  {
+    "name": "E3-hlr-alpha=0.01-l2=0.0001",
+    "group": "E3",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {
+      "alpha": 0.01,
+      "l2": 0.0001
+    },
+    "metrics": {
+      "auc": 0.6361401091750684,
+      "log_loss": 0.7197459053627528,
+      "brier": 0.2455698529954898,
+      "ece": 0.12101335383921893,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "s07xeafe",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/s07xeafe"
+  },
+  {
+    "name": "E3-hlr-alpha=0.01-l2=0.001",
+    "group": "E3",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {
+      "alpha": 0.01,
+      "l2": 0.001
+    },
+    "metrics": {
+      "auc": 0.6331160234705203,
+      "log_loss": 0.7113595777010999,
+      "brier": 0.24391480450069813,
+      "ece": 0.1111108065087181,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "c4tpvrua",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/c4tpvrua"
+  },
+  {
+    "name": "E3-hlr-alpha=0.01-l2=0.01",
+    "group": "E3",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {
+      "alpha": 0.01,
+      "l2": 0.01
+    },
+    "metrics": {
+      "auc": 0.6197443821483188,
+      "log_loss": 0.7091723043354522,
+      "brier": 0.24795277322401063,
+      "ece": 0.11848713476665491,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "6g6boa3j",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/6g6boa3j"
+  },
+  {
+    "name": "E3-hlr-alpha=0.1-l2=0.0001",
+    "group": "E3",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {
+      "alpha": 0.1,
+      "l2": 0.0001
+    },
+    "metrics": {
+      "auc": 0.6410319231459903,
+      "log_loss": 0.7683752717463345,
+      "brier": 0.25664839876989365,
+      "ece": 0.1624110666748527,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "ggoj9ygq",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/ggoj9ygq"
+  },
+  {
+    "name": "E3-hlr-alpha=0.1-l2=0.001",
+    "group": "E3",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {
+      "alpha": 0.1,
+      "l2": 0.001
+    },
+    "metrics": {
+      "auc": 0.640617322994,
+      "log_loss": 0.7646147659777057,
+      "brier": 0.2558235723177877,
+      "ece": 0.1594733410293485,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "inaf0a2z",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/inaf0a2z"
+  },
+  {
+    "name": "E3-hlr-alpha=0.1-l2=0.01",
+    "group": "E3",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {
+      "alpha": 0.1,
+      "l2": 0.01
+    },
+    "metrics": {
+      "auc": 0.6373810184429621,
+      "log_loss": 0.7338802214522631,
+      "brier": 0.24882631323801066,
+      "ece": 0.13464919644084908,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "d7suk3n5",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/d7suk3n5"
+  }
+]

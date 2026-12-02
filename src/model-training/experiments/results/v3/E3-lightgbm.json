@@ -1,0 +1,254 @@
+[
+  {
+    "name": "E3-lightgbm-num_leaves=7-learning_rate=0.03-n_estimators=100",
+    "group": "E3",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {
+      "num_leaves": 7,
+      "learning_rate": 0.03,
+      "n_estimators": 100
+    },
+    "metrics": {
+      "auc": 0.6621165961687844,
+      "log_loss": 0.6357556839922092,
+      "brier": 0.22238439466512283,
+      "ece": 0.023378195907954962,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "8qhefkgh",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/8qhefkgh"
+  },
+  {
+    "name": "E3-lightgbm-num_leaves=15-learning_rate=0.03-n_estimators=100",
+    "group": "E3",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {
+      "num_leaves": 15,
+      "learning_rate": 0.03,
+      "n_estimators": 100
+    },
+    "metrics": {
+      "auc": 0.6639386500491413,
+      "log_loss": 0.6338065592663757,
+      "brier": 0.22151563791095327,
+      "ece": 0.016251914002541334,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "q2odzuyn",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/q2odzuyn"
+  },
+  {
+    "name": "E3-lightgbm-num_leaves=31-learning_rate=0.03-n_estimators=100",
+    "group": "E3",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {
+      "num_leaves": 31,
+      "learning_rate": 0.03,
+      "n_estimators": 100
+    },
+    "metrics": {
+      "auc": 0.6645603367005657,
+      "log_loss": 0.6329468247316845,
+      "brier": 0.22112693709694556,
+      "ece": 0.012018754162996961,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "lfv5onqh",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/lfv5onqh"
+  },
+  {
+    "name": "E3-lightgbm-num_leaves=7-learning_rate=0.03-n_estimators=300",
+    "group": "E3",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {
+      "num_leaves": 7,
+      "learning_rate": 0.03,
+      "n_estimators": 300
+    },
+    "metrics": {
+      "auc": 0.6649671898200249,
+      "log_loss": 0.6321554766130646,
+      "brier": 0.22078266228132112,
+      "ece": 0.004869879005786819,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "201z5rar",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/201z5rar"
+  },
+  {
+    "name": "E3-lightgbm-num_leaves=15-learning_rate=0.03-n_estimators=300",
+    "group": "E3",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {
+      "num_leaves": 15,
+      "learning_rate": 0.03,
+      "n_estimators": 300
+    },
+    "metrics": {
+      "auc": 0.6641644714597129,
+      "log_loss": 0.632557588200339,
+      "brier": 0.22097101521009996,
+      "ece": 0.004511667091268413,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "9cag6nkl",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/9cag6nkl"
+  },
+  {
+    "name": "E3-lightgbm-num_leaves=31-learning_rate=0.03-n_estimators=300",
+    "group": "E3",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {
+      "num_leaves": 31,
+      "learning_rate": 0.03,
+      "n_estimators": 300
+    },
+    "metrics": {
+      "auc": 0.6632630007532246,
+      "log_loss": 0.6328745851971994,
+      "brier": 0.2211134518056712,
+      "ece": 0.004590783853479425,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "tjeete6e",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/tjeete6e"
+  },
+  {
+    "name": "E3-lightgbm-num_leaves=7-learning_rate=0.1-n_estimators=100",
+    "group": "E3",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {
+      "num_leaves": 7,
+      "learning_rate": 0.1,
+      "n_estimators": 100
+    },
+    "metrics": {
+      "auc": 0.664751377679637,
+      "log_loss": 0.6322518727571613,
+      "brier": 0.22082160041696855,
+      "ece": 0.0047696135820537375,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "m0kac97p",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/m0kac97p"
+  },
+  {
+    "name": "E3-lightgbm-num_leaves=15-learning_rate=0.1-n_estimators=100",
+    "group": "E3",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {
+      "num_leaves": 15,
+      "learning_rate": 0.1,
+      "n_estimators": 100
+    },
+    "metrics": {
+      "auc": 0.6639351292906791,
+      "log_loss": 0.6327399089686951,
+      "brier": 0.2210514396519739,
+      "ece": 0.0037598810693422486,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "a6xfj9b1",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/a6xfj9b1"
+  },
+  {
+    "name": "E3-lightgbm-num_leaves=31-learning_rate=0.1-n_estimators=100",
+    "group": "E3",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {
+      "num_leaves": 31,
+      "learning_rate": 0.1,
+      "n_estimators": 100
+    },
+    "metrics": {
+      "auc": 0.6624013953982769,
+      "log_loss": 0.6333511384781697,
+      "brier": 0.22130346204369142,
+      "ece": 0.005411377649368637,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "isxc8tkd",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/isxc8tkd"
+  },
+  {
+    "name": "E3-lightgbm-num_leaves=7-learning_rate=0.1-n_estimators=300",
+    "group": "E3",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {
+      "num_leaves": 7,
+      "learning_rate": 0.1,
+      "n_estimators": 300
+    },
+    "metrics": {
+      "auc": 0.6639140546467652,
+      "log_loss": 0.6327208850342727,
+      "brier": 0.22104256169019643,
+      "ece": 0.004516840065250017,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "qeag53mb",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/qeag53mb"
+  },
+  {
+    "name": "E3-lightgbm-num_leaves=15-learning_rate=0.1-n_estimators=300",
+    "group": "E3",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {
+      "num_leaves": 15,
+      "learning_rate": 0.1,
+      "n_estimators": 300
+    },
+    "metrics": {
+      "auc": 0.661276640161588,
+      "log_loss": 0.6342495836685346,
+      "brier": 0.2217331554216957,
+      "ece": 0.004002546952468652,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "equhxj3l",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/equhxj3l"
+  },
+  {
+    "name": "E3-lightgbm-num_leaves=31-learning_rate=0.1-n_estimators=300",
+    "group": "E3",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {
+      "num_leaves": 31,
+      "learning_rate": 0.1,
+      "n_estimators": 300
+    },
+    "metrics": {
+      "auc": 0.6560369604995233,
+      "log_loss": 0.636832992106472,
+      "brier": 0.22288963324086813,
+      "ece": 0.006948057402345868,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "fmo5oemt",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/fmo5oemt"
+  }
+]

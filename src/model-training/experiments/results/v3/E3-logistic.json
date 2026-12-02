@@ -1,0 +1,97 @@
+[
+  {
+    "name": "E3-logistic-C=0.001",
+    "group": "E3",
+    "family": "logistic",
+    "feature_set": "full",
+    "params": {
+      "C": 0.001
+    },
+    "metrics": {
+      "auc": 0.6562263737710152,
+      "log_loss": 0.6387831466800218,
+      "brier": 0.22381706101834764,
+      "ece": 0.011016419196784845,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "sv0huz29",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/sv0huz29"
+  },
+  {
+    "name": "E3-logistic-C=0.01",
+    "group": "E3",
+    "family": "logistic",
+    "feature_set": "full",
+    "params": {
+      "C": 0.01
+    },
+    "metrics": {
+      "auc": 0.6564369401114863,
+      "log_loss": 0.6386398860654706,
+      "brier": 0.22374823740143768,
+      "ece": 0.011717612613721942,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "z2ic3cz5",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/z2ic3cz5"
+  },
+  {
+    "name": "E3-logistic-C=0.1",
+    "group": "E3",
+    "family": "logistic",
+    "feature_set": "full",
+    "params": {
+      "C": 0.1
+    },
+    "metrics": {
+      "auc": 0.6564691963718159,
+      "log_loss": 0.6386204627424766,
+      "brier": 0.22373900507892472,
+      "ece": 0.01168951152892689,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "cgorqpxp",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/cgorqpxp"
+  },
+  {
+    "name": "E3-logistic-C=1",
+    "group": "E3",
+    "family": "logistic",
+    "feature_set": "full",
+    "params": {
+      "C": 1
+    },
+    "metrics": {
+      "auc": 0.6564728677807987,
+      "log_loss": 0.6386184274031413,
+      "brier": 0.2237380388085923,
+      "ece": 0.011703353970562578,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "6gdpbtqn",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/6gdpbtqn"
+  },
+  {
+    "name": "E3-logistic-C=10",
+    "group": "E3",
+    "family": "logistic",
+    "feature_set": "full",
+    "params": {
+      "C": 10
+    },
+    "metrics": {
+      "auc": 0.6564731166951363,
+      "log_loss": 0.6386182230544045,
+      "brier": 0.2237379418189812,
+      "ece": 0.011696181073711709,
+      "n": 81772,
+      "base_rate": 0.5936628674852028
+    },
+    "run_id": "cu7bxkjc",
+    "run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/cu7bxkjc"
+  }
+]
