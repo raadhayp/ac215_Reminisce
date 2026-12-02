@@ -44,7 +44,7 @@ const SERIES = [
 function TrendChart({ sessions }) {
   const titleId = useId()
   const descId = useId()
-  const [w, h, pad] = [320, 140, { l: 34, r: 10, t: 10, b: 24 }]
+  const [w, h, pad] = [320, 140, { l: 44, r: 10, t: 12, b: 24 }] // room for the "100%" label
   const x = (i) => pad.l + (sessions.length === 1 ? (w - pad.l - pad.r) / 2 : (i * (w - pad.l - pad.r)) / (sessions.length - 1))
   const y = (v) => pad.t + (1 - v) * (h - pad.t - pad.b)
   const first = sessions[0]
