@@ -231,9 +231,10 @@ class _Resolver:
 GRAPH_SQL = """
 SELECT e.id::text AS memory_id, e.approx_date, e.life_period, e.emotional_weight,
        (SELECT count(*) FROM facts f WHERE f.event_id = e.id AND f.verified
-          AND f.field IN ('date', 'place', 'person')) AS verified_facts,
+          AND f.retired_at IS NULL AND f.field IN ('date', 'place', 'person')) AS verified_facts,
        EXISTS (SELECT 1 FROM facts f WHERE f.event_id = e.id AND f.verified
-          AND f.conflict_group IS NOT NULL AND f.field IN ('date', 'place')) AS has_conflict,
+          AND f.retired_at IS NULL AND f.conflict_group IS NOT NULL
+          AND f.field IN ('date', 'place')) AS has_conflict,
        ARRAY(SELECT p.canonical_name FROM event_people ep JOIN people p ON p.id = ep.person_id
              WHERE ep.event_id = e.id AND NOT p.is_focal ORDER BY 1) AS people,
        EXISTS (SELECT 1 FROM event_media em JOIN media_items m ON m.id = em.media_item_id

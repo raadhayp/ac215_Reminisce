@@ -127,6 +127,7 @@ def memories(conn: psycopg.Connection, family_id: str, event_id: str | None = No
         """SELECT f.*, p.canonical_name AS source_person FROM facts f
            LEFT JOIN people p ON p.id = f.source_person_id
            WHERE f.family_id = %(family_id)s AND f.event_id = ANY(%(ids)s)
+             AND f.retired_at IS NULL
            ORDER BY f.field, f.value""",
         family_id=family_id,
         ids=ids,

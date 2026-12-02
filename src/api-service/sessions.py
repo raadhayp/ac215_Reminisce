@@ -57,7 +57,8 @@ def cueable_events(conn, family_id: str) -> list[str]:
         conn,
         """SELECT e.id FROM memory_events e
            WHERE e.family_id = %(family_id)s
-             AND EXISTS (SELECT 1 FROM facts f WHERE f.event_id = e.id AND f.verified)""",
+             AND EXISTS (SELECT 1 FROM facts f WHERE f.event_id = e.id AND f.verified
+                         AND f.retired_at IS NULL)""",
         family_id=family_id,
     )
     return [str(r["id"]) for r in rows]
@@ -83,7 +84,8 @@ def cue_payload(conn, family_id: str, event_id: str) -> dict:
     facts = db.fetch_all(
         conn,
         """SELECT field, value, verified, conflict_group FROM facts
-           WHERE family_id = %(family_id)s AND event_id = %(id)s::uuid""",
+           WHERE family_id = %(family_id)s AND event_id = %(id)s::uuid
+             AND retired_at IS NULL""",
         family_id=family_id,
         id=event_id,
     )

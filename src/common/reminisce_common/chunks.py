@@ -105,7 +105,9 @@ def rebuild_chunk(
 
     Facts whose latest family review is a rejection are left out, and so is a rejected place
     or person on the event's Place and People lines (unless a family member gave that same
-    value), so retrieval and chat never cite a detail the family said is wrong.
+    value), so retrieval and chat never cite a detail the family said is wrong. Details from a
+    voice note the family said is not about this photo (retired 'wrong_photo') count as
+    rejected; a confirmation that was undone (retired 'undone') is simply left out.
     """
     settings = get_settings()
     event = db.fetch_one(
@@ -117,10 +119,13 @@ def rebuild_chunk(
     all_facts = db.fetch_all(
         conn,
         """SELECT field, value, verified, conflict_group,
-                  (SELECT r.decision FROM fact_reviews r
-                   WHERE r.family_id = f.family_id AND r.fact_id = f.id
-                   ORDER BY r.created_at DESC, r.id DESC LIMIT 1) = 'reject' AS rejected
-           FROM facts f WHERE f.family_id = %(family_id)s AND f.event_id = %(id)s""",
+                  f.retired_reason IS NOT NULL OR coalesce(
+                      (SELECT r.decision FROM fact_reviews r
+                       WHERE r.family_id = f.family_id AND r.fact_id = f.id
+                       ORDER BY r.created_at DESC, r.id DESC LIMIT 1) = 'reject', false)
+                  AS rejected
+           FROM facts f WHERE f.family_id = %(family_id)s AND f.event_id = %(id)s
+             AND f.retired_reason IS DISTINCT FROM 'undone'""",
         family_id=family_id,
         id=event_id,
     )

@@ -60,6 +60,7 @@ services:
       - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
       - ./db/migrations/m4.sql:/docker-entrypoint-initdb.d/02-m4.sql:ro
       - ./db/migrations/m4_a.sql:/docker-entrypoint-initdb.d/03-m4_a.sql:ro
+      - ./db/migrations/m4_b.sql:/docker-entrypoint-initdb.d/04-m4_b.sql:ro
     ports:
       - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
     healthcheck:
