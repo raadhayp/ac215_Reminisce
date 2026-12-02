@@ -99,11 +99,18 @@ def test_template_answer_shows_only_verified_facts():
         title="Ice fishing",
         score=0.8,
         chunk_text="Title: Ice fishing\nVerified facts:\n- date: 1968-01\n- place: Duluth\n"
+        "- person: Ann\n- person: Bob\n- person: Cy\n- detail: caught a trout\n"
         "Summary (model-written, unverified): GUESSED DETAIL\nScene (unverified): a lake",
     )
-    answer = chat.template_answer([hit])
-    assert answer["answer"] == f"{chat.TEMPLATE_INTRO}\n- Ice fishing: date: 1968-01; place: Duluth"
-    assert answer["cited_event_ids"] == ["m1"]
+    bare = hit.model_copy(
+        update={"title": "Bare", "chunk_text": "Title: Bare\nVerified facts:\n- none yet"}
+    )
+    answer = chat.template_answer([hit, bare])
+    assert answer["answer"] == (
+        f"{chat.TEMPLATE_INTRO}\n- Ice fishing: 1968-01, Duluth, with Ann, Bob and Cy.\n"
+        "- Bare: no verified details yet."
+    )
+    assert answer["cited_event_ids"] == ["m1", "m2"]
 
 
 def test_messages_are_saved_in_one_conversation(client, seeded):
@@ -129,6 +136,7 @@ def test_nothing_relevant_answers_not_found_without_a_model_call(client, live):
         "citations": [],
         "grounded": False,
         "model": "none",
+        "source": "not_found",
     }
     assert live.calls == []
     assert len(messages("fam-a")) == 2  # still saved, so the conversation reads naturally
@@ -150,6 +158,7 @@ def test_model_answer_is_recorded_then_replayed_in_mock_mode(client, live, env):
     live.fail = True  # a call now would raise; the replay must not make one
     replay = ask(client)
     assert len(live.calls) == 1
+    assert replay["source"] == "cached" and body["source"] == "model"
     assert {k: replay[k] for k in ("answer", "citations", "grounded", "model")} == {
         k: body[k] for k in ("answer", "citations", "grounded", "model")
     }
@@ -223,7 +232,7 @@ def test_prompt_injection_in_memory_text_does_not_change_template_behaviour(clie
     after = ask(client)
     assert after["citations"] == before["citations"]
     assert after["grounded"] is True and after["model"] == "template"
-    assert INJECTION in after["answer"]  # shown as quoted memory content, not obeyed
+    assert after["answer"] == before["answer"]  # the note is data: nothing in the answer changes
 
 
 def test_prompt_injection_is_passed_as_data_not_instructions(client, seeded, live):

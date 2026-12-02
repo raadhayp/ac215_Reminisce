@@ -32,6 +32,9 @@ export const api = {
   families: () => request('/families'),
   people: (familyId) => request(`/families/${familyId}/people`),
   memories: (familyId) => request(`/families/${familyId}/memories`),
+  memory: (familyId, eventId) => request(`/families/${familyId}/memories/${eventId}`),
+  chat: (familyId, message, conversationId = null) =>
+    request(`/families/${familyId}/chat`, json({ message, conversation_id: conversationId })),
   latestRun: () => request('/runs/latest'),
   retrieve: (familyId, query, k) => request('/retrieve', json({ family_id: familyId, query, k })),
   upload: (familyId, formData) =>

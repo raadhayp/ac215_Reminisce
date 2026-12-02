@@ -1,7 +1,8 @@
 """Ask: grounded questions over a family's memories, with citations (the LLM track).
 
 POST /families/{id}/chat  {message, conversation_id?}
-    -> {conversation_id, answer, citations: [{event_id, title, score}], grounded, model}
+    -> {conversation_id, answer, citations: [{event_id, title, score}], grounded, model,
+        source}
 
 Flow:
 1. Retrieve the family's top CHAT_TOP_K memories for the question (retrieval.search, always
@@ -70,6 +71,8 @@ class ChatResponse(BaseModel):
     citations: list[Citation]
     grounded: bool
     model: str
+    # where the answer came from: model, cached (a recorded model answer), template, not_found
+    source: str
 
 
 class ModelAnswer(BaseModel):
@@ -156,18 +159,32 @@ def call_model(question: str, hits: list[RetrievedMemory], model: str) -> dict:
     }
 
 
-def _verified_facts(chunk_text: str, limit: int = 4) -> list[str]:
-    """The '- field: value' lines under 'Verified facts:' in a chunk (family input only)."""
-    facts = [line[2:] for line in chunk_text.splitlines() if line.startswith("- ")]
-    return [f for f in facts if f != "none yet"][:limit]
+def _verified_facts(chunk_text: str) -> dict[str, list[str]]:
+    """The '- field: value' lines of a chunk (family input only), grouped by field."""
+    facts: dict[str, list[str]] = {}
+    for line in chunk_text.splitlines():
+        if line.startswith("- ") and ": " in line:
+            field, value = line[2:].split(": ", 1)
+            facts.setdefault(field, []).append(value)
+    return facts
+
+
+def _memory_line(hit: RetrievedMemory) -> str:
+    """'- Title: when, where, with whom.' from the verified facts only."""
+    facts = _verified_facts(hit.chunk_text)
+    people = facts.get("person", [])
+    parts = [" or ".join(facts.get("date", [])), " or ".join(facts.get("place", []))]
+    if len(people) == 1:
+        parts.append(f"with {people[0]}")
+    elif people:
+        parts.append(f"with {', '.join(people[:-1])} and {people[-1]}")
+    said = ", ".join(p for p in parts if p)
+    return f"- {hit.title}: {said}." if said else f"- {hit.title}: no verified details yet."
 
 
 def template_answer(hits: list[RetrievedMemory]) -> dict:
     """Deterministic answer with no model: the top memories and their verified facts."""
-    lines = [TEMPLATE_INTRO]
-    for hit in hits[:3]:
-        facts = "; ".join(_verified_facts(hit.chunk_text)) or "no verified details yet"
-        lines.append(f"- {hit.title}: {facts}")
+    lines = [TEMPLATE_INTRO, *(_memory_line(hit) for hit in hits[:3])]
     return {"answer": "\n".join(lines), "cited_event_ids": list(refs(hits))[:3], "grounded": True}
 
 

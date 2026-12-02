@@ -102,7 +102,7 @@ function VoiceNote({ item }) {
   )
 }
 
-function MemoryDetail({ memory }) {
+export function MemoryDetail({ memory }) {
   const { verified, unverified, conflicts } = memory.facts
   const photos = memory.media.filter((m) => m.kind === 'photo')
   const voices = memory.media.filter((m) => m.kind === 'audio')

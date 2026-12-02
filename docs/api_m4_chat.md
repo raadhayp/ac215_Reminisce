@@ -14,24 +14,27 @@ POST /families/fam-marsh/chat
 ```json
 {
   "conversation_id": "1d0c6f0e-6a1f-4f43-9d0e-3b8a0b6f2c11",
-  "answer": "Here are the memories that best match your question:\n- Ice fishing with Grandpa Walt: date: 1968-01; place: Lake Superior, Duluth, MN; person: Grandpa Walt; person: Helen Marsh\n- Boundary Waters canoe trip: date: 1972-07; place: Boundary Waters, Ely, MN; person: Helen Marsh; detail: A thunderstorm flattened their tents on the third night",
+  "answer": "Here are the memories that best match your question:\n- Ice fishing with Grandpa Walt: 1968-01, Lake Superior, Duluth, MN, with Grandpa Walt and Helen Marsh.\n- Boundary Waters canoe trip: 1972-07, Boundary Waters, Ely, MN, with Helen Marsh.",
   "citations": [
     {"event_id": "8f0b...", "title": "Ice fishing with Grandpa Walt", "score": 0.708},
     {"event_id": "c41e...", "title": "Boundary Waters canoe trip", "score": 0.631}
   ],
   "grounded": true,
-  "model": "template"
+  "model": "template",
+  "source": "template"
 }
 ```
 
 That is the template answer (no model). With a model, or a recorded model answer, `answer` is
-two to five plain sentences and `model` is the model that wrote it.
+two to five plain sentences and `model` is the model that wrote it. `source` says where the
+answer came from: `model` (written now), `cached` (a recorded model answer, replayed),
+`template` or `not_found`.
 
 A question no memory matches:
 
 ```json
 {"conversation_id": "...", "answer": "I don't have a memory about that yet.",
- "citations": [], "grounded": false, "model": "none"}
+ "citations": [], "grounded": false, "model": "none", "source": "not_found"}
 ```
 
 - `message`: 1 to 500 characters after trimming (422 otherwise).
@@ -69,7 +72,7 @@ The question goes to `CHAT_MODEL` only if all of these hold: `MOCK_MODELS=false`
 1. a recorded answer is replayed from `CACHE_DIR/<scope>/chat/<key>__<CHAT_MODEL>.json` if one
    exists (`scope` is `synthetic`, `generated` or `real`, from the family's media, like the
    processor's cache), else
-2. a template answer lists the top three memories with their verified facts
+2. a template answer lists the top three memories with their verified date, place and people
    (`model: "template"`, `grounded: true`).
 
 `key` is sha256 of the prompt version, the question, the retrieved chunk texts (hashed, in
