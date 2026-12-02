@@ -107,7 +107,7 @@ byte for byte. For a real-model dataset it rebuilds the text from the cached LLM
 (in `data/cache/generated/`); its photos and voices come from the bucket.
 
 Tags: `data-vN` on the commit where the data changed, and `data-vN.M` when only a dataset's
-reports or logs changed. A tag marks a dataset, not a code release. Three tags exist.
+reports or logs changed. A tag marks a dataset, not a code release. Four tags exist.
 `data-v2` and `data-v2.1` hold the same 30 generated families and the team pilot; v2.1 only corrects the model names in
 v2's report (`report.md`, `report.json`, `media_log.json`). Since the ID hashes only what the
 collector loads, both give `gen-da0b3dfd`; use `data-v2.1` for the correct report. (Before
@@ -116,24 +116,22 @@ this rule the ID hashed every file in the folder, so the two tags gave `gen-0a58
 to `data/raw/real` (`real.dvc`: 133 files, `real-da94557b`); the batch's recorded model responses
 were added to `data/cache/real` in a later commit (`ba16bb6`).
 
-### Milestone 4: `data-v4` and `data-v5` (pending)
+### Milestone 4: `data-v4` (pending) and `data-v5`
 
 | Tag | Adds | Where | Status |
 |---|---|---|---|
 | `data-v4` | the pilot's follow-up (wave 2) rows: one human-confirmed `recall_attempts` row per memory shown, with outcome, hint level, latency, `saw_notes` and the per-memory detail counts | `data/raw/real/followup/attempts.parquet` + `manifest.json`, inside `data/raw/real.dvc` (so the `real-…` part of the ID changes) | pending: set after a team member has confirmed all 50 rows and `followup.py load` + `make intake ARGS="publish"` have run |
-| `data-v5` | generated dataset `v3`: 300 families, text only | `data/{synthetic,ground_truth,cache}/generated/v3/` (the `generated.dvc` folders) | pending: set after the real-writer v3 run is validated and `make synth-push` has run |
+| `data-v5` | generated dataset `v3`: 299 families (300 planned), text only, written by three providers | `data/{synthetic,ground_truth,cache}/generated/v3/` (the `generated.dvc` folders) | done: tag `data-v5` on commit `e5abfaf`; 4,089 files pushed to the DVC remote |
 
 Recordings, transcripts and draft scores of the follow-up calls are never versioned: they stay
 on the team laptop, outside the repository. Only the confirmed rows go to DVC.
 <!-- FILL: data-v4 real-… ID and commit once the follow-up rows are confirmed and pushed -->
-<!-- FILL: data-v5 gen-… ID and commit once the real-writer v3 is validated and pushed -->
 
 `data-v5` (Milestone 4; `data-v4` holds the follow-up session rows) adds generated dataset
-`v3`: 300 families written by three LLM providers with personas, text only (placeholder
+`v3`: 299 families written by three LLM providers with personas, text only (placeholder
 photos and silent voice notes with scripts), its ground truth and the recorded writer
 responses, all in the same `generated.dvc` folders as v2. The simulator and recall model read
-v3's `family.json` files and ground truth; the app can ingest them with stub models. The tag
-is set when the real-writer v3 is validated and pushed.
+v3's `family.json` files and ground truth; the app can ingest them with stub models.
 
 ## Adding data
 

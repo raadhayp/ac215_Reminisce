@@ -62,7 +62,10 @@ One line each: decision; alternatives; why. Milestone 3 decisions are in
 - Families are written concurrently (`GENERATOR_CONCURRENCY`, default 8); alternative: one at a time; 300 families one at a time is slow, and one failure no longer stops the run.
 - We state plainly that writer and persona text does not reach the recall model; alternative: claim the model gains from text diversity; its features come from the plan, and its gains come from ten times more simulated people. Text diversity is measured against the pilot instead.
 - E3 sweeps on v3 run as parallel Vertex AI custom jobs, one per model family (`make e3-vertex`); alternative: run locally; billed to the Google Cloud credits and done in under an hour.
-- When E3 has not run, selection uses E1 default settings and says so; alternative: block selection; the mock run can still be compared end to end.
+- When E3 has not run, selection uses E1 default settings and says so; alternative: block selection; a dry run can still be compared end to end (used before the real v3 run).
+- On v3 the pre-registered rule selected an MLP (one hidden layer of 64, alpha 0.01) instead of M3's logistic regression; alternatives: keep logistic for continuity, take LightGBM (lowest log-loss, 0.6322 vs 0.6330); the rule was fixed in advance, MLP and LightGBM are within the 0.005 tie band so the simpler one wins, and logistic (0.6386) is outside it.
+- The MLP is not promoted to production in M4; alternative: register it by hand; promotion goes through the pipeline's gate, and production's validation log-loss was measured on v2, so the comparison needs a rerun on v3 (M5).
+- The real v3 run used three providers and dropped the one family that failed twice instead of patching it; alternative: rewrite it by hand; the checks decide, and 299 of 300 keeps the 10× scale.
 - Per-memory evaluation targets were set before the v3 results were computed; alternative: report without targets; the M1 feedback asked for targets.
 - The LLM-from-history baseline and the Duolingo method check moved to M5; alternative: build them now; M4 focuses on the frontend and testing.
 

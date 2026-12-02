@@ -6,8 +6,8 @@ CI/CD and testing, then the W&B results, the follow-up sessions and monitoring, 
 next. A recorded backup demo script and a two-sentence Q&A crib are at the end.
 
 Timing: about 6 minutes of demo, 7 minutes of slides, 2 minutes spare. Numbers marked
-`<!-- FILL -->` are waiting for the real-writer v3 run or the human-confirmed follow-up rows;
-until then say "mock run" or "pending review", never a draft number.
+`<!-- FILL -->` are waiting for the human-confirmed follow-up rows or the first CI/CD run;
+until then say "pending review" or "pending the first push", never a draft number.
 
 Before the talk: `make run` (mock mode), check http://localhost:3000, open the API docs at
 http://localhost:8000/docs in a second tab, record at least 3 practice sessions for
@@ -137,26 +137,28 @@ Figure: sequence 6d from `docs/design.md`; the CD run page.
 
 - v3: 300 families (10× v2), written by OpenAI, Anthropic and Google models; a persona per
   uploader (verbosity, warmth, detail focus, date style, register) that changes style only.
-- 12 automatic checks; a provider that fails hands its family to OpenAI; text only with
-  placeholder media (about $2.73 estimated).
+- 299 of 300 families written (1 dropped by the checks); OpenAI 104 (5 handed over by
+  Anthropic), Anthropic 95, Gemini 100; all 12 checks pass; $1.37 in total, text only.
 - The recall model never reads the prose, so writer diversity does **not** change it; its
-  gains come from 10× more simulated people (333, 404k cues).
-- Text diversity is measured where text is read: v3 notes are shorter and more varied than v2,
-  closer to the pilot (mean 45 vs 72 words; pilot 28).
+  gains come from 10× more simulated people (332, 403k cues).
+- Text diversity is measured where text is read: length CV 0.494 (v2 0.078, pilot 0.644);
+  facts per 100 words 7.32 (v2 5.33, pilot 12.08). Closer to real, still wordier.
 
-Figure: the first rows of `docs/examples/synthetic_vs_real.md`.
-<!-- FILL: real-writer v3 rows by provider (replace the mock "template" row) -->
+Figure: the real, v2, v3 and per-writer rows of `docs/examples/synthetic_vs_real.md`.
 
 ## Slide 12: W&B: v2 vs v3
 
-- Same pre-registered selection rule on both datasets.
-- v2 → v3 (mock): test AUC 0.633 → 0.673, ECE 0.041 → 0.009; ceiling 0.725 → 0.730.
-- Selection-only adaptive still beats the fixed baseline (+0.003 [0.002, 0.004]); the
-  pre-registered hint-start policy still loses.
-- Per-memory targets: calibration and group gaps met; trajectory not met (0.16 vs 0.5).
+- Same pre-registered rule; E3 tuning as four parallel Vertex AI jobs.
+- **The selected model changed:** logistic (v2) → MLP, one hidden layer of 64 (v3); MLP and
+  LightGBM tie within 0.005, the simpler MLP wins. More data buys a more flexible model.
+- v2 → v3: test AUC 0.633 → 0.675, ECE 0.041 → 0.011; ceiling 0.725 → 0.730.
+- **The adaptive gain shrank:** selection-only vs baseline +0.012 → +0.002 [+0.001, +0.003];
+  the pre-registered hint-start policy still loses (−0.271).
+- Per-memory: calibration met (median gap 0.063); recent memories just miss (−0.050);
+  trajectory not met (0.17 vs 0.5). Served model is still the M3 logistic (promotion in M5).
 
-Figure: W&B comparison and `docs/examples/figures/v3-mock/calibration_test.png`.
-<!-- FILL: W&B public report link + screenshot; real-writer v3 and E3 numbers -->
+Figure: the E1/selection table in W&B and `docs/examples/figures/v3/calibration_test.png`.
+<!-- FILL: W&B public report link + screenshot -->
 
 ## Slide 13: Real follow-up sessions
 
@@ -239,17 +241,17 @@ needed; captions in brackets.
    the same function used in training and calls recall-service. If it is down or slower than
    2 seconds, the session continues in the baseline order and logs a fallback.
 8. **Why does every cue start at the open prompt?** The pre-registered hint-start policy lost
-   to the baseline on the credit-based score, again on v3. Selection only (the model picks the
-   memory) wins, and is the default.
+   to the baseline on the credit-based score, again on v3 (−0.271). Selection only wins and is
+   the default, though on v3 its gain is tiny (+0.002).
 9. **Did the three LLM writers improve the recall model?** No, and we say so: the model's
    features come from the plan, not the prose. Its gains come from ten times more simulated
    people; text diversity is measured against the pilot instead.
-10. **Why are the v3 numbers a mock run?** The paid writer run needs approval, and the model
-    never reads the text, so the mock run gives the same rows. We will swap in the real run
-    when it is validated.
-11. **Why logistic regression served but MLP selected on v3?** On v3 the rule picked MLP using
-    E1 defaults because the E3 sweeps have not run yet. Production stays logistic until a model
-    passes the register gate, which now also requires beating production's log-loss.
+10. **Why did the selected model change to an MLP?** With ten times the data the tuned MLP
+    and LightGBM beat logistic regression by more than the 0.005 tie band, and the rule takes
+    the simpler of the two. It is the M3 "sparse data limits sophistication" point, answered.
+11. **Why is logistic regression still served?** Promotion goes through the pipeline's register
+    gate, which compares validation log-loss with production's, and production was trained on
+    v2, so the numbers are not like for like. Retraining on v3 and promoting is an M5 step.
 12. **What does the follow-up add if healthy adults recall almost everything?** It checks that
     our logging, scoring and simulator match real people at a known gap. The per-memory detail
     counts are where change shows in this group.
@@ -285,5 +287,5 @@ needed; captions in brackets.
     and nothing is a health measure.
 25. **Why no login?** Accounts and permissions are Milestone 5; that is why the cloud holds only
     synthetic families and the demo is read-only. The role switch only changes which views show.
-26. **What would you do with more time?** Real-writer v3 with E3, the follow-up results, and
-    the three-band linking from Review decisions. Then Kubernetes and drift monitoring in M5.
+26. **What would you do with more time?** Serve the v3 MLP through the gate, publish the
+    follow-up results, and build the three-band linking from Review decisions. Then Kubernetes and drift monitoring in M5.

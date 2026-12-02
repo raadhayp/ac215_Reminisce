@@ -175,7 +175,7 @@ flowchart LR
 | Perception models | OpenAI whisper-1 (word timestamps), gpt-5-mini (scene, extraction) with Structured Outputs | cheap, reliable JSON with a claimed source per field |
 | Chat model | `gpt-6.1-terra` (`CHAT_MODEL`), Structured Outputs | a current model that outlives the Dec 11 shutdown of gpt-5-mini |
 | Synthetic writers | OpenAI `gpt-6-luna`, Anthropic `claude-haiku-5-5`, Google `gemini-3.8-flash` on Vertex AI | three providers so the text is not one model's voice |
-| Recall model | scikit-learn logistic regression (LightGBM, MLP, HLR compared) | selected by a pre-registered rule; calibrated and simple |
+| Recall model | scikit-learn: logistic regression served (M3); an MLP selected on the 10× data (M4); LightGBM and HLR compared | selected by a pre-registered rule; calibrated |
 | Experiments | Weights & Biases (runs, artifacts, registry aliases) | every run records config, data version, commit and the model |
 | Packaging | one Dockerfile + `pyproject.toml` + `uv.lock` per Python service; `package-lock.json` for the frontend | pinned, reproducible builds; the same images locally and on Cloud Run |
 | Cloud | Cloud Run (services + jobs), Cloud SQL, GCS, Secret Manager, Artifact Registry, Vertex AI, Cloud Logging/Monitoring | serverless, scales to zero, no servers to manage |
@@ -498,14 +498,22 @@ One command runs **plan → write → media → truth → validate**, each step 
 |---|---|---|---|---|---|
 | seed (git) | 3 | 24 | 25 photos, 12 voices | hand-built | final |
 | v2 (`data-v2`) | 30 | 251 | 260 photos, 84 voices | gpt-5-mini | final |
-| v3 (`data-v5`) | 300 | 2,405 | placeholders | three providers + personas | mock run validated (all 12 checks pass); <!-- FILL: real-writer v3 run: families written per provider, dropped, cost --> |
+| v3 (`data-v5`) | 299 of 300 planned | 2,399 | placeholders | three providers + personas | final: all 12 checks pass; OpenAI `gpt-6-luna` 104 families (including 5 handed over by Anthropic), Anthropic `claude-haiku-5-5` 95, Gemini `gemini-3.8-flash` 100; 1 dropped (the writer returned the wrong uploads); $1.37 in total ([report](examples/synthetic_report_v3.md)) |
 
 **Synthetic vs real.** [`examples/synthetic_vs_real.md`](examples/synthetic_vs_real.md)
 compares length, facts per 100 words, people per memory, first-person share and vocabulary
 of v2 and v3 (by writer and persona) against the 50 pilot descriptions, as aggregates only.
-On the mock run, v3 notes are shorter and more varied than v2 (mean 45 vs 72 words, length CV
-0.32 vs 0.08), closer to the pilot (28 words, CV 0.64).
-<!-- FILL: the real-writer v3 rows of the synthetic-vs-real table (by provider) -->
+v3 notes are shorter and far more varied than v2's and closer to the pilot, though still
+longer and less dense than real ones:
+
+| | Mean words | Length CV | Facts / 100 words | First person |
+|---|---|---|---|---|
+| Real pilot (50) | 28.1 | 0.644 | 12.08 | 0.72 |
+| v2 (one writer) | 72.5 | 0.078 | 5.33 | 0.99 |
+| v3 (all) | 52.2 | 0.494 | 7.32 | 0.67 |
+| v3 Anthropic | 51.3 | 0.526 | 7.46 | 0.69 |
+| v3 Gemini | 46.9 | 0.556 | 8.09 | 0.51 |
+| v3 OpenAI | 57.9 | 0.401 | 6.63 | 0.80 |
 
 ### The simulator's rules (`src/session-simulator`)
 
@@ -514,8 +522,8 @@ forgetting rule and profile (healthy baseline, mild decline, moderate decline), 
 noise, a spacing effect (a memory practised too recently gains less), and hint benefits (each
 hint level raises the chance of recall). It answers the same cues the app logs
 (`unaided`, `hinted` at level 1–3, `missed`) and writes the same `recall_attempts` columns,
-so the recall model trains on exactly what the app records. v3 gives 333 simulated people,
-59,940 sessions and 404,344 cues (data version `sim-006c4560-4da811`).
+so the recall model trains on exactly what the app records. Seed + v2 + v3 give 332
+simulated people, 59,760 sessions and 403,264 cues (data version `sim-8567dcad-4da811`).
 
 ### Event matching
 
@@ -563,32 +571,40 @@ experiments): lowest validation log-loss among each family's best tuned run; ECE
 must beat the per-memory rate on AUC. The data is split by family 60/20/20.
 
 **Experiments** (all logged to W&B; [`examples/experiments.md`](examples/experiments.md) for
-v2, [`examples/experiments_v3_mock.md`](examples/experiments_v3_mock.md) for v3):
+v2, [`examples/experiments_v3.md`](examples/experiments_v3.md) for v3):
 
-| | Question | v2 (M3, 33 people) | v3 mock (M4, 333 people) |
+| | Question | v2 (M3, 33 people) | v3 (M4, 332 people) |
 |---|---|---|---|
-| E1 | which model family? | logistic 0.665 / MLP 0.666 / LightGBM 0.651 val AUC | LightGBM 0.664 / MLP 0.662 / logistic 0.657; HLR fails calibration (ECE 0.110) |
+| E1 | which model family? | logistic 0.665 / MLP 0.666 / LightGBM 0.651 val AUC | LightGBM 0.663 / MLP 0.660 / logistic 0.656; HLR fails calibration (ECE 0.111) |
 | E2 | which features matter? | counts → + memory → + graph helps a little | not rerun |
-| E3 | tuning sweeps | 41 runs; logistic within 0.005 of LightGBM | <!-- FILL: E3 on v3 (Vertex AI sweeps, make e3-vertex) --> not run yet; selection used E1 defaults |
-| E4 | wrong forgetting assumptions | trained on exponential only | trained on each rule, tested on all three |
-| E5 | more data | gains flatten after half the families | <!-- FILL: E5 on v3 --> |
-| Selected | | logistic (C = 0.001), test AUC 0.633, ECE 0.041 | MLP on E1 defaults, test AUC 0.673, ECE 0.009 (ceiling 0.730) |
+| E3 | tuning sweeps | 41 runs; logistic within 0.005 of LightGBM | four parallel Vertex AI custom jobs, one per family; best val log-loss LightGBM 0.6322, MLP 0.6330, logistic 0.6386, HLR 0.6979 |
+| E4 | wrong forgetting assumptions | trained on exponential only | trained on each rule, tested on all three: training on exponential families transfers (MLP ECE ≤ 0.023 on the other rules); training on retrograde-gradient families does not (MLP ECE 0.082–0.105) |
+| E5 | more data | gains flatten after half the families | MLP val AUC 0.653 (25% of 198 training families) → 0.660 (50%) → 0.664 (100%): still rising, slowly |
+| Selected | | logistic (C = 0.001), test AUC 0.633, ECE 0.041 (ceiling 0.725) | **MLP** (one hidden layer of 64, alpha 0.01), test AUC 0.675, log-loss 0.624, ECE 0.011 (ceiling 0.730) |
 
 **v2 vs v3, honestly** ([`examples/experiments_v2_v3.md`](examples/experiments_v2_v3.md)).
 The recall model's features come from the *plan* (dates, life period, emotional weight,
 number of verified facts, people, conflicts, voice-note presence, graph connectivity) and the
 simulator's outcomes, **never from the prose**. So the three writers and personas do **not**
 reach the recall model: a template-written v3 and an LLM-written v3 give it the same rows.
-The model's gains (test AUC 0.633 → 0.673, ECE 0.041 → 0.009) come from **ten times more
+The model's gains (test AUC 0.633 → 0.675, ECE 0.041 → 0.011) come from **ten times more
 simulated people and timelines**. Text diversity matters where text is read (retrieval,
 Ask, event linking) and is measured there and against the pilot (§9).
 
-The v3 numbers above are from a **mock run** (template text, W&B offline, no E3). Because the
-model never reads the prose, the real-writer run should reproduce them unless it drops
-families. <!-- FILL: real v3 run: selected model, test metrics, W&B run links (public report) -->
-The served model is still the v2 logistic regression (`recall-logistic:v18`); the register
-gate now also requires a new model to beat production's validation log-loss before it is
-promoted.
+**The selected model changed.** With 33 simulated people the rule picked logistic
+regression; with ten times the data it picks an MLP. The MLP and LightGBM are within the 0.005
+tie band (LightGBM has the lowest validation log-loss, 0.6322 vs 0.6330), so the simpler MLP
+wins; tuned logistic regression (0.6386) falls outside the band. This answers the M3 point that
+sparse data limited model sophistication: with more data a more flexible model is worth it,
+though the gain over logistic is small. The MLP beats the per-memory rate on validation AUC
+(0.664 vs 0.619). Every run is in W&B (links in
+[`examples/experiments_v3.md`](examples/experiments_v3.md)).
+
+**What is served.** recall-service still serves the M3 logistic model (`recall-logistic:v18`).
+Promoting the MLP goes through the pipeline's register gate, which now also requires beating
+production's validation log-loss; production was trained and validated on v2, so the two
+numbers are not like for like. Retraining through the pipeline on v3 and promoting through the
+gate is a Milestone 5 step.
 
 **What the follow-up shows.** The production model's predictions for the 50 real cues are a
 sanity check, not an evaluation (n = 50, healthy adults, near the ceiling).
@@ -620,25 +636,25 @@ The Progress view shows the same card per real session (labeled "recall support"
   with the simulator's own hidden probability as the ceiling.
 - **Policy quality**: adaptive vs fixed-hint baseline vs random on the same simulated people
   and seeds, paired differences with bootstrap 95% CIs, by forgetting rule and profile, and a
-  sensitivity check on the composite weights. On v3 (mock), selection-only adaptive beats the
-  baseline by +0.003 [0.002, 0.004]; the pre-registered hint-start policy loses
-  (−0.227 [−0.231, −0.223]), as in M3. The default stays selection only (every cue starts at
-  the open prompt).
+  sensitivity check on the composite weights. On v3 (1,340 held-out units), selection-only
+  adaptive still beats the baseline, but by only +0.002 [+0.001, +0.003] (M3: +0.012
+  [+0.008, +0.015] on 140 units): the gain shrank and is now tiny. The pre-registered
+  hint-start policy loses again (−0.271 [−0.275, −0.267]). The default stays selection only
+  (every cue starts at the open prompt).
 
 ### Per memory (new in M4, targets set before the v3 results)
 
-| Metric | Target | v3 mock |
+| Metric | Target | v3 |
 |---|---|---|
-| Per-memory calibration: \|mean predicted − observed\| for memories with ≥ 10 cues | median ≤ 0.10, 90th percentile ≤ 0.20, ≥ 60 % within 0.10 | 0.065, 0.136, 73.8 % (met) |
-| Recall by life period and emotional weight: predicted − observed per group (≥ 500 cues) | ≤ 0.05 in every group | largest 0.023 (met) |
-| Per-memory trajectory: predicted vs observed change, first to last third of cues | correlation ≥ 0.5, MAE ≤ 0.15 | 0.159, 0.189 (**not met**) |
+| Per-memory calibration: \|mean predicted − observed\| for memories with ≥ 10 cues | median ≤ 0.10, 90th percentile ≤ 0.20, ≥ 60 % within 0.10 | 0.063, 0.135, 76.6 % (met) |
+| Recall by life period and emotional weight: predicted − observed per group (≥ 500 cues) | ≤ 0.05 in every group | every group within 0.014 except recent memories: −0.050 (predicted 0.499, observed 0.549; just outside, **not met**) |
+| Per-memory trajectory: predicted vs observed change, first to last third of cues | correlation ≥ 0.5, MAE ≤ 0.15 | 0.172, 0.189 (**not met**) |
 
 The trajectory target is missed: the model tracks a memory's level well but not its change
 within a run (it predicts the average change, 0.072 vs 0.065 observed, but not which memories
 change). Our guess, not yet tested, is that much of the within-run change comes from the
 simulator's day-to-day noise, which no feature can see. This is the main modelling item for
-M5.
-<!-- FILL: per-memory numbers on the real-writer v3 run -->
+M5, together with the under-prediction for recent memories.
 
 ### The follow-up wave (real data)
 
@@ -708,8 +724,9 @@ are pinned per service; tests live in each service's `tests/` folder.
 
 - The recall model is trained and evaluated on simulated people; the real follow-up (50 cues,
   healthy adults) is a sanity check only.
-- The v3 experiments are a mock run until the real-writer run is validated; E3 on v3 has not
-  run; the per-memory trajectory target is not met.
+- The MLP selected on v3 is not served yet (promotion through the gate is an M5 step); the
+  adaptive gain on v3 is tiny (+0.002); the per-memory trajectory target and the recent-memory
+  group target are not met.
 - Duplicate candidates and photo/voice flags are recorded but not acted on; the photo/voice
   check flags about 1 in 5 genuine pilot photos.
 - No login: the role switch is a view, real data cannot go to the cloud, and the cloud demo
@@ -722,6 +739,7 @@ are pinned per service; tests live in each service's `tests/` folder.
 
 - Kubernetes (GKE) with manual scaling; CD to `main` deploying to Kubernetes.
 - Processor model migration off gpt-5-mini, then re-record the replay cache.
+- Retrain on v3 through the pipeline and promote the selected MLP through the register gate.
 - Login and per-family accounts, so real uploads can go through the cloud app.
 - Linking in three bands (auto-link, ask the family, keep separate) recalibrated from Review
   decisions.
