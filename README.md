@@ -644,12 +644,8 @@ of Milestone 3 is fixed ([`docs/decisions_m4.md`](docs/decisions_m4.md#backend-f
 | Review | The photo/voice check flags about 1 in 5 genuine pilot photos (11 of 50) to catch about 3 in 4 swaps | M5: a relative test within the family (98 of 100 pilot pairs rank correctly) |
 | Review | Duplicate-candidate and photo-flag decisions are recorded but not acted on (no merge yet) | M5: linking in three bands, recalibrated from decisions |
 | Ask | The score floor (0.62) has a thin margin on the seed families (lowest memory question 0.630, highest unrelated 0.611); one unrelated question still retrieves a memory | recalibrate if the embedding model or chunk template changes |
-| Schedule | The suggested date is computed in UTC, so late in the evening (US time) it can say "tomorrow's" date | M5: use the family's time zone |
-| Sessions | The baseline order is counted per family, not per session, so a new baseline session can start at "Memory 5 of 8" | M5 |
-| Upload | Processing status is polled every 1.5 s with no time limit | M5: stop after a timeout and say so |
 | Model | The per-memory trajectory target is not met (correlation 0.172 vs 0.5), and recent memories are under-predicted (−0.050) | M5 modelling work |
 | Calibration | Threshold calibration on generated families runs on stub processor outputs (no recorded responses for them) | re-run with recorded responses after the M5 model migration |
-| Docs | `.env.example` says `models/recall/selected` comes from `make train` (it comes from `make experiments`); `vertex/job.yaml` quotes about 40,000 cues × 16 features (the training set is about 23,000 rows × 17) | fix in M5 |
 | Scope | No login: the role switch is a view, real data cannot go to the cloud, and the public demo is read-only for family data | M5: authentication |
 
 ---

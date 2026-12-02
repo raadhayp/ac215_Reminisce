@@ -52,6 +52,8 @@ One line each: decision; alternatives; why. Milestone 3 decisions are in
 - Names are normalised with NFKC + casefold, keeping letters of any script; alternative: ASCII only; non-Latin names became empty strings and merged different people.
 - A fact that conflicts with several facts joins one conflict group with all of them; alternative: one group per pair; pairs left groups with a single member.
 - The API sends a Google ID token to the private processor on Cloud Run; alternative: make the processor public; uploads need it once `PUBLIC_DEMO=false`, and the processor should stay private.
+- The baseline order counts only the running session's attempts (`?session_id=` on the baseline next cue), so every session starts at memory 1; alternative: count the family's attempts; a new session could start at "Memory 5 of 8". Without a session id it still counts the family's attempts, as before.
+- The suggested date is today in the caller's time zone (`?tz=`, an IANA name the browser sends); alternatives: the family's stored time zone, the date computed in the browser; no schema change, and the spacing rule still runs on the server. Without `tz` it is the UTC date, as before.
 
 ## Synthetic data and experiments
 
@@ -90,6 +92,7 @@ One line each: decision; alternatives; why. Milestone 3 decisions are in
 - Fonts bundled with Fontsource (Newsreader, Atkinson Hyperlegible Next); alternative: Google Fonts; no third-party requests.
 - Role, tab and family remembered in `localStorage`; alternative: URL routing; small and enough without accounts.
 - Installable (manifest, icons) but no service worker; alternative: offline mode; offline sync needs auth and conflict handling first.
+- Upload status polling stops after 3 minutes (`POLL_LIMIT_MS`) with a calm "taking longer than usual" note and a Check again link; alternative: poll forever; a stuck processor kept the page polling every 1.5 s with no end.
 
 ## Tests, CI and CD
 
