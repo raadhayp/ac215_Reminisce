@@ -317,7 +317,7 @@ In the cloud the services listen on 8080, Postgres is Cloud SQL, the synthetic d
 | `model-training` | — (Vertex AI custom job and every pipeline step) | — | CLI + image: trainer, experiments, evaluation |
 | `ml-workflow` | — (Vertex AI Pipelines) | — | CLI: compiles and submits the Vertex AI pipeline |
 
-All Cloud Run services and jobs listen on 8080 in the cloud. Compose health checks enforce the local startup order: postgres healthy → collector exits 0 → processor healthy (after its batch) → api healthy → frontend. recall-service starts before api-service, which does not wait for it to be healthy (the API falls back to the baseline without it).
+All Cloud Run services and jobs listen on 8080 in the cloud. Compose health checks enforce the local startup order: postgres healthy → db-migrate applies `db/migrations` → collector exits 0 → processor healthy (after its batch) → api healthy → frontend. recall-service starts before api-service, which does not wait for it to be healthy (the API falls back to the baseline without it).
 
 ### Ownership
 
