@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import GraphTab from './GraphTab.jsx'
 import SearchTab from './SearchTab.jsx'
 import SessionTab from './SessionTab.jsx'
-import UploadTab from './UploadTab.jsx'
+import UploadTab, { POLL_LIMIT_MS } from './UploadTab.jsx'
 import { ToastProvider } from '../components/Toast.jsx'
 import { MEMORY, PEOPLE, mockFetch } from '../test/mockFetch.js'
 
@@ -298,6 +298,40 @@ describe('UploadTab', () => {
     expect(await screen.findByText('Processing failed: Server unavailable')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Share another memory' }))
     expect(screen.getByRole('heading', { name: 'Share a memory' })).toBeInTheDocument()
+  })
+
+  it('stops polling after the time limit and lets the family check again', async () => {
+    let state = 'processing'
+    const fetch = mockFetch({
+      'GET /families/f/people': [],
+      'POST /families/f/uploads': { media_item_id: 'm3', duplicate: false },
+      'GET /families/f/media/m3/status': () => ({ status: state }),
+    })
+    const polls = () => fetch.mock.calls.filter(([u]) => u.endsWith('/m3/status')).length
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      render(<UploadTab familyId="f" onViewGraph={() => {}} />)
+      await user.upload(screen.getByLabelText('Photo'), photo)
+      await user.type(screen.getByLabelText('Your name'), 'Cy')
+      await user.type(screen.getByLabelText('What is this memory?'), 'x')
+      await user.click(screen.getByRole('checkbox', { name: /Keep and use this memory/ }))
+      submit()
+      await screen.findByRole('heading', { name: 'Thank you for sharing this memory' })
+
+      await vi.advanceTimersByTimeAsync(POLL_LIMIT_MS + 5000)
+      expect(screen.getByText(/taking longer than usual/)).toBeInTheDocument()
+      const stoppedAt = polls()
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(polls()).toBe(stoppedAt) // no more requests once stopped
+
+      state = 'done'
+      await user.click(screen.getByRole('button', { name: 'Check again' }))
+      expect(await screen.findByRole('button', { name: 'See it in Memories' })).toBeInTheDocument()
+      expect(polls()).toBe(stoppedAt + 1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('explains a pending upload', async () => {
