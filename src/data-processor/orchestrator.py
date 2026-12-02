@@ -664,9 +664,13 @@ def add_voice_note(conn: psycopg.Connection, photo: dict, voice: dict, logger) -
     run_id = str(voice["pipeline_run_id"]) if voice["pipeline_run_id"] else None
     scope = voice["source"] if voice["source"] in ("synthetic", "generated") else "real"
     notes = FamilyNotes.model_validate(voice["family_notes"])
-    # Same rule as process_upload: family consent AND this upload's own choice.
-    allow_external = _allows_external_models(conn, family_id) and (
-        notes.consent_external_models is not False
+    # Same rule as process_upload: family consent AND this upload's own choice. The photo's
+    # scene goes into extraction too, so the photo uploader's choice counts as well.
+    photo_notes = FamilyNotes.model_validate(photo["family_notes"])
+    allow_external = (
+        _allows_external_models(conn, family_id)
+        and notes.consent_external_models is not False
+        and photo_notes.consent_external_models is not False
     )
     ctx = {"run_id": run_id, "item_id": item_id}
     event_id = db.fetch_one(
