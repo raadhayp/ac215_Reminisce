@@ -93,6 +93,7 @@ def test_upload_is_processed_and_becomes_a_memory(api):
             "uploader_name": "System Test",
             "notes": "An automated system-test memory: coloured squares at an imaginary lake.",
             "caption": "System test picnic",
+            "consent_store": "true",
         },
         files={
             "photo": ("photo.png", synthetic_photo(), "image/png"),
