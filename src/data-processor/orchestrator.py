@@ -720,10 +720,12 @@ def process_item(pool, item_id: str, logger: logging.Logger) -> str:
     'done' or 'failed', or 'processing' for an item skipped because it is leased elsewhere.
     """
     with pool.connection() as conn:
+        # FOR UPDATE: a second instance claiming the same item waits here until this one has
+        # committed `processing`, then sees the lease and skips it.
         item = db.fetch_one_global(
             conn,
             """SELECT *, updated_at >= now() - %(lease)s * interval '1 minute' AS leased
-               FROM media_items WHERE id = %(id)s""",
+               FROM media_items WHERE id = %(id)s FOR UPDATE""",
             id=item_id,
             lease=get_settings().processing_lease_minutes,
         )
