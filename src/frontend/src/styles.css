@@ -439,6 +439,13 @@ code {
     display: grid;
     grid-template-columns: var(--side-w) minmax(0, 1fr);
     min-height: 100dvh;
+    /* The sidebar column's surface and edge run the full page height, below the sticky bar too. */
+    background: linear-gradient(
+      to right,
+      var(--surface) calc(var(--side-w) - 1px),
+      var(--line) calc(var(--side-w) - 1px) var(--side-w),
+      transparent var(--side-w)
+    );
   }
 
   .shell__bar {
