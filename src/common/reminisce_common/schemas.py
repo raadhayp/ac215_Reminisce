@@ -26,6 +26,10 @@ class FamilyNotes(BaseModel):
     people_mentioned: list[str] = Field(default_factory=list)
     emotional_weight: int | None = Field(default=None, ge=1, le=5)
     external_ref: str | None = None  # synthetic memory key / real manifest item id
+    # Consent given with an app upload. None = not asked per item (seed data, or the intake
+    # CLI, which records consent per family); the family-level consent still applies.
+    consent_store: bool | None = None
+    consent_external_models: bool | None = None
 
 
 class Word(BaseModel):

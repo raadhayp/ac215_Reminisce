@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useId, useState } from 'react'
 import { api } from '../api.js'
 import { useApi } from '../useApi.js'
 import { Button } from '../components/Button.jsx'
@@ -22,6 +22,7 @@ const EMPTY_FORM = {
   people: '',
   emotional_weight: '',
 }
+const NO_CONSENT = { store: false, external: false }
 const WEIGHTS = [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: String(n) }))
 
 function ProcessingStatus({ familyId, mediaId, onDone }) {
@@ -113,6 +114,8 @@ export default function UploadTab({ familyId, onViewGraph }) {
   const [photo, setPhoto] = useState(null)
   const [audio, setAudio] = useState(null)
   const [submit, setSubmit] = useState({ status: 'idle' })
+  const [consent, setConsent] = useState(NO_CONSENT)
+  const consentId = useId()
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value })
   const knownPeople = people.data || []
@@ -123,12 +126,17 @@ export default function UploadTab({ familyId, onViewGraph }) {
     Object.entries(form).forEach(([key, value]) => value !== '' && data.append(key, value))
     data.append('photo', photo)
     if (audio) data.append('audio', audio)
+    data.append('consent_store', String(consent.store))
+    data.append('consent_external_models', String(consent.external))
     setSubmit({ status: 'sending' })
     try {
       const result = await api.upload(familyId, data)
       setSubmit({ status: 'sent', result })
     } catch (error) {
-      setSubmit({ status: 'error', error })
+      const noConsent = error.status === 400 && /consent/i.test(error.message)
+      const message =
+        'Nothing was saved: please tick “Keep and use this memory in Reminisce” to give your permission.'
+      setSubmit({ status: 'error', error: noConsent ? new Error(message) : error })
     }
   }
 
@@ -136,6 +144,7 @@ export default function UploadTab({ familyId, onViewGraph }) {
     setForm(EMPTY_FORM)
     setPhoto(null)
     setAudio(null)
+    setConsent(NO_CONSENT)
     setSubmit({ status: 'idle' })
   }
 
@@ -216,18 +225,57 @@ export default function UploadTab({ familyId, onViewGraph }) {
             value={form.emotional_weight}
             onChange={(v) => setForm({ ...form, emotional_weight: v })}
           />
+          <fieldset className="fieldset consent">
+            <legend className="field__label">Your permission</legend>
+            <div className="consent__option">
+              <input
+                id={`${consentId}-store-box`}
+                type="checkbox"
+                required
+                checked={consent.store}
+                aria-describedby={`${consentId}-store`}
+                onChange={(e) => setConsent({ ...consent, store: e.target.checked })}
+              />
+              <span className="consent__text">
+                <label htmlFor={`${consentId}-store-box`}>Keep and use this memory in Reminisce</label>
+                <span id={`${consentId}-store`}>
+                  Required. The photo, voice note and your words are stored for this family only and used to build its
+                  memories and practice sessions. Location data is removed from the photo.
+                </span>
+              </span>
+            </div>
+            <div className="consent__option">
+              <input
+                id={`${consentId}-external-box`}
+                type="checkbox"
+                checked={consent.external}
+                aria-describedby={`${consentId}-external`}
+                onChange={(e) => setConsent({ ...consent, external: e.target.checked })}
+              />
+              <span className="consent__text">
+                <label htmlFor={`${consentId}-external-box`}>Also allow outside AI services (OpenAI)</label>
+                <span id={`${consentId}-external`}>
+                  Optional. Lets the app send this photo and voice note to OpenAI to describe the photo and write out the
+                  voice note. If you leave this off, nothing is sent outside and the app uses simpler built-in steps.
+                </span>
+              </span>
+            </div>
+          </fieldset>
           {submit.status === 'error' && <ErrorState error={submit.error} />}
           <Button
             variant="primary"
             size="lg"
             type="submit"
-            disabled={!photo}
+            disabled={!photo || !consent.store}
             busy={submit.status === 'sending'}
             busyLabel="Saving…"
           >
             Add to the family memories
           </Button>
           {!photo && <p className="field__hint">Choose a photo first.</p>}
+          {photo && !consent.store && (
+            <p className="field__hint">Tick “Keep and use this memory” to add it.</p>
+          )}
         </Card>
       </form>
     </section>

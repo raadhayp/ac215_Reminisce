@@ -313,7 +313,20 @@ def test_real_mode_respects_family_consent(test_db, pool, logger, monkeypatch):
 
     with pool.connection() as conn:
         db.execute_global(conn, "UPDATE families SET allow_external_models = true")
-        other = register(conn, family, base, memory(family, "h06")["uploads"][0], source="real")
+        declined = register(conn, family, base, memory(family, "h06")["uploads"][0], source="real")
+        # The family allows external models, but this upload's contributor said no.
+        db.execute(
+            conn,
+            """UPDATE media_items SET family_notes = family_notes
+                   || '{"consent_store": true, "consent_external_models": false}'
+               WHERE family_id = %(family_id)s AND id = %(id)s""",
+            family_id="fam-marsh",
+            id=declined,
+        )
+    assert orchestrator.process_item(pool, declined, logger) == "done"
+
+    with pool.connection() as conn:
+        other = register(conn, family, base, memory(family, "h07")["uploads"][0], source="real")
     assert orchestrator.process_item(pool, other, logger) == "failed"  # consent -> API attempted
 
 

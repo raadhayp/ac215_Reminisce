@@ -77,6 +77,7 @@ def test_upload_registers_and_notifies_processor(client, monkeypatch):
         "approx_date": "1985-06",
         "people": "Ann Focal, Bob A",
         "place": "Lake Tahoe",
+        "consent_store": "true",
     }
     response = client.post("/families/fam-a/uploads", data=form, files=files)
     assert response.status_code == 202, response.text
@@ -94,7 +95,7 @@ def test_voice_note_added_to_a_processed_photo_notifies_processor(client, monkey
 
     calls = []
     monkeypatch.setattr(uploads, "notify_processor", lambda mid: calls.append(mid) or True)
-    form = {"notes": "Mom at the lake.", "uploader_name": "Bob A"}
+    form = {"notes": "Mom at the lake.", "uploader_name": "Bob A", "consent_store": "true"}
     photo = {"photo": ("lake.jpg", photo_bytes("navy"), "image/jpeg")}
     first = client.post("/families/fam-a/uploads", data=form, files=photo).json()
     with db.connect(settings) as conn:  # the processor has finished with the photo
@@ -149,7 +150,7 @@ def test_notify_processor_without_a_token_leaves_the_item_pending(monkeypatch, s
 
 def test_upload_validation(client):
     bad_type = {"photo": ("x.txt", b"hello", "text/plain")}
-    form = {"notes": "n", "uploader_name": "u"}
+    form = {"notes": "n", "uploader_name": "u", "consent_store": "true"}
     assert client.post("/families/fam-a/uploads", data=form, files=bad_type).status_code == 422
     photo = {"photo": ("x.jpg", photo_bytes(), "image/jpeg")}
     bad_date = {**form, "approx_date": "last summer"}
@@ -166,7 +167,7 @@ def test_upload_validation(client):
 def test_upload_size_limit_and_generated_names(client, monkeypatch, settings):
     monkeypatch.setattr(uploads, "notify_processor", lambda mid: True)
     monkeypatch.setattr(uploads, "MAX_PHOTO_BYTES", 10)
-    form = {"notes": "n", "uploader_name": "u"}
+    form = {"notes": "n", "uploader_name": "u", "consent_store": "true"}
     big = {"photo": ("big.jpg", photo_bytes(), "image/jpeg")}
     assert client.post("/families/fam-a/uploads", data=form, files=big).status_code == 413
     monkeypatch.setattr(uploads, "MAX_PHOTO_BYTES", 15 * 1024 * 1024)
@@ -182,7 +183,7 @@ def test_upload_size_limit_and_generated_names(client, monkeypatch, settings):
 def test_upload_must_decode_as_an_allowed_image(client, monkeypatch):
     """The name and content type are not enough: the bytes must be JPEG, PNG or WebP."""
     monkeypatch.setattr(uploads, "notify_processor", lambda mid: True)
-    form = {"notes": "n", "uploader_name": "u"}
+    form = {"notes": "n", "uploader_name": "u", "consent_store": "true"}
     gif = {"photo": ("x.jpg", photo_bytes(fmt="GIF"), "image/jpeg")}  # a GIF renamed .jpg
     junk = {"photo": ("x.jpg", b"\xff\xd8 not really a jpeg", "image/jpeg")}
     for files in (gif, junk):
@@ -207,7 +208,7 @@ def test_uploaded_photos_lose_exif_and_gps_before_hashing(client, monkeypatch, s
     raw = io.BytesIO()
     image.save(raw, "JPEG", exif=exif)
     files = {"photo": ("phone.jpg", raw.getvalue(), "image/jpeg")}
-    form = {"notes": "Mom at the lake.", "uploader_name": "Bob A"}
+    form = {"notes": "Mom at the lake.", "uploader_name": "Bob A", "consent_store": "true"}
 
     first = client.post("/families/fam-a/uploads", data=form, files=files).json()
     again = client.post("/families/fam-a/uploads", data=form, files=files).json()
@@ -224,7 +225,9 @@ def test_processor_unreachable_leaves_item_pending(client, monkeypatch, settings
     monkeypatch.setattr(settings, "processor_url", "http://127.0.0.1:9")
     files = {"photo": ("y.jpg", photo_bytes("teal"), "image/jpeg")}
     body = client.post(
-        "/families/fam-a/uploads", data={"notes": "n", "uploader_name": "u"}, files=files
+        "/families/fam-a/uploads",
+        data={"notes": "n", "uploader_name": "u", "consent_store": "true"},
+        files=files,
     ).json()
     assert body["status"] == "pending"
 
@@ -298,7 +301,9 @@ def test_status_never_returns_the_raw_processor_error(client, monkeypatch, setti
     monkeypatch.setattr(uploads, "notify_processor", lambda mid: True)
     files = {"photo": ("z.jpg", photo_bytes("purple"), "image/jpeg")}
     body = client.post(
-        "/families/fam-a/uploads", data={"notes": "n", "uploader_name": "u"}, files=files
+        "/families/fam-a/uploads",
+        data={"notes": "n", "uploader_name": "u", "consent_store": "true"},
+        files=files,
     ).json()
     with db.connect(settings) as conn:
         db.execute(

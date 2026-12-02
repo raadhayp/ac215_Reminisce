@@ -50,6 +50,22 @@ export const api = {
   startSession: (familyId, kind = 'baseline') => request(`/families/${familyId}/sessions`, json({ kind })),
   recordAttempt: (familyId, sessionId, attempt) =>
     request(`/families/${familyId}/sessions/${sessionId}/attempts`, json(attempt)),
+  review: (familyId) => request(`/families/${familyId}/review`),
+  reviewFact: (familyId, factId, decision, reviewerPersonId) =>
+    request(
+      `/families/${familyId}/facts/${factId}/review`,
+      json({ decision, reviewer_person_id: reviewerPersonId }),
+    ),
+  confirmPerson: (familyId, personId) =>
+    request(`/families/${familyId}/people/${personId}/confirm`, { method: 'POST' }),
+  decideDuplicate: (familyId, candidateId, decision, decidedBy) =>
+    request(
+      `/families/${familyId}/duplicate-candidates/${candidateId}/decision`,
+      json({ decision, decided_by: decidedBy }),
+    ),
+  mediaFlags: (familyId) => request(`/families/${familyId}/media-flags?status=pending`),
+  decideMediaFlag: (familyId, flagId, decision) =>
+    request(`/families/${familyId}/media-flags/${flagId}/decision`, json({ decision })),
   // keepalive lets the request finish while the page is being closed.
   endSession: (familyId, sessionId, { reason = 'completed', keepalive = false } = {}) =>
     request(`/families/${familyId}/sessions/${sessionId}/end`, { ...json({ stop_reason: reason }), keepalive }),

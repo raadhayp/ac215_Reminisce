@@ -19,6 +19,9 @@ test('upload a photo and voice note; it is processed and appears in the graph', 
     'An automated test memory: a picnic of coloured squares by an imaginary lake, written by the end-to-end suite.',
   )
   await page.getByLabel(/short caption/i).fill('Test picnic')
+  const add = page.getByRole('button', { name: 'Add to the family memories' })
+  await expect(add).toBeDisabled() // no permission given yet
+  await page.getByRole('checkbox', { name: /Keep and use this memory/ }).check()
   await page.getByRole('button', { name: 'Add to the family memories' }).click()
 
   await expect(page.getByRole('heading', { name: 'Thank you for sharing this memory' })).toBeVisible()

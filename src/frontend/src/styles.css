@@ -1928,6 +1928,169 @@ textarea {
   color: var(--ink-2);
 }
 
+/* Upload consent */
+
+.consent {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.consent__option {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: var(--s-3);
+  align-items: start;
+  padding: var(--s-3) var(--s-4);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.consent__option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.consent__option:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.consent__option input {
+  position: relative;
+  z-index: 1; /* above the label's whole-card click area */
+  width: 24px;
+  height: 24px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+.consent__text {
+  display: grid;
+  gap: 2px;
+}
+
+.consent__text label {
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* the whole card toggles the box, while the label stays just the short title */
+.consent__text label::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.consent__text span {
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+/* Review */
+
+.review__reviewer {
+  margin-bottom: var(--s-6);
+}
+
+.review__section {
+  margin-bottom: var(--s-7);
+}
+
+.review__section > h3 {
+  margin-bottom: var(--s-1);
+}
+
+.review__lede {
+  max-width: 64ch;
+  margin-bottom: var(--s-4);
+  color: var(--ink-2);
+}
+
+.review__list {
+  display: grid;
+  gap: var(--s-4);
+}
+
+@media (min-width: 1000px) {
+  .review__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.review__item {
+  display: grid;
+  gap: var(--s-3);
+  align-content: start;
+}
+
+.review__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.review__memory {
+  font-family: var(--serif);
+  font-size: var(--text-lg);
+  color: var(--ink);
+}
+
+.review__claim {
+  color: var(--ink-2);
+}
+
+.review__claim strong {
+  color: var(--ink);
+}
+
+.review__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.review__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-3);
+}
+
+.review__side {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.review__side strong {
+  color: var(--ink);
+  font-size: var(--text-md);
+}
+
+.review__flag {
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: var(--s-4);
+}
+
+.review__flag .print {
+  --tilt: -1.5deg;
+}
+
+.review__values {
+  margin: 0;
+  padding-left: var(--s-5);
+  color: var(--ink-2);
+}
+
 /* Search */
 
 .search__form {

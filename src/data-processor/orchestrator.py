@@ -526,8 +526,11 @@ def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger)
     # Seed data uses the git cache, generated data its own DVC cache, everything else
     # (real data and app uploads) the private real cache.
     scope = item["source"] if item["source"] in ("synthetic", "generated") else "real"
-    allow_external = _allows_external_models(conn, family_id)
     notes = FamilyNotes.model_validate(item["family_notes"])
+    # Both the family and this upload's contributor must allow external model APIs.
+    allow_external = _allows_external_models(conn, family_id) and (
+        notes.consent_external_models is not False
+    )
     children = db.fetch_all(
         conn,
         """SELECT * FROM media_items WHERE family_id = %(family_id)s
@@ -542,7 +545,7 @@ def process_upload(conn: psycopg.Connection, item: dict, logger: logging.Logger)
     if not settings.mock_models and not allow_external:
         log(
             logger,
-            "family has not consented to external models: using recorded or stub "
+            "no consent to external models (family or upload): using recorded or stub "
             "outputs instead of API calls",
             step="consent",
             **ctx,

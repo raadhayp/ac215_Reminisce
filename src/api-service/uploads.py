@@ -101,6 +101,18 @@ def _register(conn, family_id, kind, uri, sha, notes_json, parent_id=None) -> tu
     return str(row["id"]), row["status"]
 
 
+def require_consent(consent_store: bool) -> None:
+    """400 unless the uploader agreed that Reminisce may store and process this upload.
+
+    The same consent the intake CLI asks for. Consent to external model APIs is separate and
+    optional; it is stored with the notes and the processor honours it per item.
+    """
+    if not consent_store:
+        raise HTTPException(
+            status_code=400, detail="consent to store and process this upload is required"
+        )
+
+
 def _auth_headers(audience: str) -> dict:
     """A Google ID token for the private processor on Cloud Run; nothing when running locally.
 
@@ -149,9 +161,12 @@ async def upload(
     people: str = Form("", description="Comma-separated names", max_length=500),
     emotional_weight: int | None = Form(None, ge=1, le=5),
     audio: UploadFile | None = File(None, description="Optional voice note"),
+    consent_store: bool = Form(False, description="Agree to store and process (required)"),
+    consent_external_models: bool = Form(False, description="Allow external model APIs"),
     conn: psycopg.Connection = Depends(get_conn),
 ):
     """Save a photo (+ optional voice note) with the uploader's notes and start processing."""
+    require_consent(consent_store)
     try:
         parse_year(approx_date.strip() or None)  # the same rule the collector applies
     except ValueError as exc:
@@ -165,6 +180,8 @@ async def upload(
         place=place.strip() or None,
         people_mentioned=[p.strip() for p in people.split(",") if p.strip()],
         emotional_weight=emotional_weight,
+        consent_store=consent_store,
+        consent_external_models=consent_external_models,
     )
     notes_json = json.dumps(family_notes.model_dump(mode="json"))
     raw_photo, _ = await _read(photo, "image", MAX_PHOTO_BYTES)
