@@ -24,6 +24,7 @@ export default defineConfig({
   use: {
     baseURL: process.env.E2E_BASE_URL || 'http://localhost:3000',
     trace: 'retain-on-failure',
+    reducedMotion: 'reduce', // axe checks contrast on settled elements, not mid-animation
     screenshot: 'only-on-failure',
   },
   // Desktop and a phone, both Chromium so CI installs one browser.
