@@ -487,7 +487,7 @@ Every step is a container step running one `trainer` subcommand in the model-tra
 
 - **What is monitored:** Cloud Run request counts by status class, latency p95 and instances; four log-based metrics (`reminisce_errors`, `recall_prediction_latency`, `recall_predicted_p`, `adaptive_fallback`); one alert on api-service 5xx (more than 5 in 5 minutes).
 - **Logs:** Cloud Console → Logging → Logs Explorer; ready-made queries in [`docs/monitoring.md`](docs/monitoring.md). Locally: `make logs` and `logs/<service>.jsonl`.
-- **Dashboard:** Cloud Console → Monitoring → Dashboards → "Reminisce (M3)" (7 charts).
+- **Dashboard:** Cloud Console → Monitoring → Dashboards → "Reminisce (M3)" (8 charts, including Ask questions and "no memory found").
 - **Alert e-mails** go to the team's gcloud account; `make gcp-monitoring` creates the channel.
 - **Experiments:** the W&B project above.
 
@@ -632,7 +632,6 @@ of Milestone 3 is fixed ([`docs/decisions_m4.md`](docs/decisions_m4.md#backend-f
 | Calibration | Threshold calibration on generated families runs on stub processor outputs (no recorded responses for them) | re-run with recorded responses after the M5 model migration |
 | Docs | `.env.example` says `models/recall/selected` comes from `make train` (it comes from `make experiments`); `vertex/job.yaml` quotes about 40,000 cues × 16 features (the training set is about 23,000 rows × 17) | fix in M5 |
 | Scope | No login: the role switch is a view, real data cannot go to the cloud, and the public demo is read-only for family data | M5: authentication |
-| Monitoring | The two Ask metrics exist but have no dashboard chart yet | M5 dashboard update |
 
 ---
 

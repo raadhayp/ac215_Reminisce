@@ -41,11 +41,10 @@ under Monitoring → Alerting.
 ## How to open it
 
 - **Dashboard "Reminisce (M3)"**: Cloud Console → Monitoring → Dashboards. `make gcp-monitoring`
-  prints the direct link. Seven charts: API requests by status class, latency p95 per service,
-  error lines per service, prediction latency p50/p95, predicted-p heatmap, fallbacks, instances.
-  The two Ask metrics (M4) are created by the same `make gcp-monitoring` but have no dashboard
-  chart yet: open them in Monitoring → Metrics Explorer (`logging/user/chat_requests`, grouped
-  by `source`).
+  prints the direct link. Eight charts: API requests by status class, latency p95 per service,
+  error lines per service, prediction latency p50/p95, predicted-p heatmap, fallbacks, instances,
+  and (M4) Ask questions answered vs not found (`chat_requests`, `chat_not_found`; break
+  `chat_requests` down by `source` in Metrics Explorer).
 - **Alert policy**: Monitoring → Alerting → "Reminisce api-service 5xx responses".
 - **Logs**: Logging → Logs Explorer, project `reminisce-512220`, with the queries below.
 
