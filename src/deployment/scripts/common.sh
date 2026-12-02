@@ -46,3 +46,19 @@ say() { printf '\n== %s\n' "$*"; }
 service_url() {
   "${G[@]}" run services describe "$1" --region "$GCP_REGION" --format 'value(status.url)' 2>/dev/null || true
 }
+
+# The db-init Cloud Run Job (db.sh and deploy.sh migrate). Deployed on every migration so the
+# job always runs the current script: init.sql only on an empty database, then every migration
+# (idempotent) with set -e, so any failing statement fails the job.
+PG_IMAGE="pgvector/pgvector:0.8.7-pg17-bookworm@sha256:7d0a41464797aeb9862dfdc0bbf1526b82cfd324cdd8036df19e3545f4a9ccb8"
+deploy_db_init_job() {
+  SCRIPT='set -e; if [ -n "$(psql -tAc "select to_regclass('"'"'public.families'"'"')")" ]; then echo "schema already applied"; else psql -v ON_ERROR_STOP=1 -f /init/init.sql; echo "schema applied"; fi; for f in /init/m*.sql; do psql -v ON_ERROR_STOP=1 -f "$f"; echo "migration $f applied"; done'
+  "${G[@]}" run jobs deploy db-init --region "$GCP_REGION" --image "$PG_IMAGE" \
+    --service-account "$RUN_SA_EMAIL" --labels "$LABELS" \
+    --set-cloudsql-instances "$SQL_CONN" --max-retries 0 --task-timeout 300 \
+    --set-env-vars "PGHOST=/cloudsql/$SQL_CONN,PGUSER=$DB_USER,PGDATABASE=$DB_NAME" \
+    --set-secrets PGPASSWORD=db-password:latest \
+    --add-volume "name=init,type=cloud-storage,bucket=$GCS_BUCKET,readonly=true,mount-options=only-dir=$RUNTIME_PREFIX/db" \
+    --add-volume-mount volume=init,mount-path=/init \
+    --command sh --args="^@^-c@$SCRIPT"
+}

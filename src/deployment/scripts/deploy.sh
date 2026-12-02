@@ -67,6 +67,7 @@ migrate() {
   "${G[@]}" run jobs describe db-init --region "$GCP_REGION" >/dev/null 2>&1 ||
     { echo "job db-init not found: run make gcp-db first" >&2; exit 1; }
   gcloud storage cp "$ROOT/db/migrations/"*.sql "gs://$GCS_BUCKET/$RUNTIME_PREFIX/db/" --quiet
+  deploy_db_init_job
   "${G[@]}" run jobs execute db-init --region "$GCP_REGION" --wait
 }
 
