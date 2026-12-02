@@ -11,9 +11,9 @@ at the broken line; fewer, slower tests at the top check that the pieces work to
 
 | Layer | What it checks | Runs against | Count (now) |
 |---|---|---|---|
-| **Unit** | One function or component: parsers, the hint ladder, the recall features, the policy, the API client's error mapping, React components | Nothing external: pure Python / jsdom, models mocked | most of the ~300 Python tests, all 15 frontend tests |
+| **Unit** | One function or component: parsers, the hint ladder, the recall features, the policy, the API client's error mapping, React components | Nothing external: pure Python / jsdom, models mocked | most of the 380 Python tests, all 119 frontend tests |
 | **Integration** | One service with its real dependencies: SQL against a real Postgres + pgvector, FastAPI routes through `TestClient`, the processor's full ingest of a seed family, a model trained and served | A throwaway Postgres (`REQUIRE_DB=1` makes these fail instead of skip) | the `integration`-marked Python tests |
-| **System / end to end** | The whole product as a user meets it: the compose stack (Postgres, collector, processor, recall-service, API, nginx + React) driven over HTTP and through a real browser | `docker compose up` in mock mode | 6 HTTP system tests, 5 browser flows x 2 devices, plus the generated-dataset ingest |
+| **System / end to end** | The whole product as a user meets it: the compose stack (Postgres, collector, processor, recall-service, API, nginx + React) driven over HTTP and through a real browser | `docker compose up` in mock mode | 6 HTTP system tests, 11 browser flows x 2 devices, plus the generated-dataset ingest |
 
 Rules the suites keep:
 - **Real Postgres, never a mock database.** Family scoping, pgvector search and the database's
@@ -43,7 +43,7 @@ Rules the suites keep:
 | model-deploy | `src/model-deploy/tests/` | integration | recall-service `/`, `/health`, `/model`, `/predict` with a saved model |
 | ml-workflow | `src/ml-workflow/tests/` | unit | the Vertex AI pipeline compiles, has its five steps in order, keeps secrets out of the spec |
 | frontend unit | `src/frontend/src/**/*.test.js(x)` | unit | the API client (paths, JSON bodies, error messages incl. FastAPI validation errors, network failure), `useApi` (loading, data, error, reload), the shared loading/error/empty states |
-| browser end to end | `src/frontend/e2e/*.e2e.js` | system | pick `fam-russo` and see its memories; search shows the retrieved chunk text; a baseline session (start, reveal a hint, record the outcome, next cue, end); an adaptive cue shows the predicted chance or the fallback notice; upload a photo + voice note, processing reaches done, the memory appears. Each on desktop Chrome and a phone (Pixel 7), with an axe WCAG 2.1 A/AA check on each view. Ask, Review, Schedule and Progress are listed as `test.fixme` with their steps until those views land |
+| browser end to end | `src/frontend/e2e/*.e2e.js` | system | pick `fam-russo` and see its memories; search shows the retrieved chunk text; a baseline session (start, reveal a hint, record the outcome, next cue, end); an adaptive cue shows the predicted chance or the fallback notice; upload a photo + voice note (with consent), processing reaches done, the memory appears; Review: confirming a suggested detail makes it verified in Memories; Ask: a suggested question gets a grounded answer and a citation opens the memory, and an unrelated question says no memory was found; Schedule: plan, cancel, Start now opens a running session; Progress: a recorded attempt shows in the latest session card. Each on desktop Chrome and a phone (Pixel 7), with an axe WCAG 2.1 A/AA check (including colour contrast) on each view, with reduced motion so axe sees settled colours |
 | HTTP system | `tests/system/` | system | the same flows over HTTP against the running API, plus family scoping on memories, sessions, retrieval and media |
 | generated ingest | `make e2e-generated` | system | generate a small dataset in mock mode, ingest it with the real containers, check the API serves it, and that model features from files and from the graph agree |
 
@@ -151,22 +151,23 @@ this repository's id. `cicd.sh` prints the exact condition before applying it.
 
 ## Coverage
 
-Measured locally on commit `acacf6f` (2026-12-01) with the commands above, models mocked, against
-Postgres 17 + pgvector. CI recomputes these on every push and shows them on the run page.
+Measured locally on commit `465e4f3` (2026-12-01, all of Milestone 4 merged) with the
+commands above, models mocked, against Postgres 17 + pgvector. CI recomputes these on every
+push and shows them on the run page.
 
 | Suite | Tests | Line coverage | M4 gate (50%) | M5 target (70%) |
 |---|---:|---:|---|---|
-| api-service | 30 | 96.5% | pass | meets |
-| common | 68 | 84.2% | pass | meets |
-| data-collector | 28 | 95.6% | pass | meets |
-| data-processor | 34 | 91.3% | pass | meets |
-| synthetic-generator | 40 | 96.2% | pass | meets |
-| session-simulator | 12 | 78.0% | pass | meets |
-| model-training | 28 | 71.0% | pass | meets (just) |
-| model-deploy | 15 | 98.4% | pass | meets |
-| ml-workflow | 2 | 58.4% | pass | 11.6 pts short |
-| frontend (Vitest) | 15 | 15.9% | not gated | 54 pts short |
-| browser end to end | 5 flows x 2 devices (+4 x 2 `fixme`) | n/a | all pass | |
+| api-service | 85 | 98% | pass | meets |
+| common | 80 | 90% | pass | meets |
+| data-collector | 54 | 91% | pass | meets |
+| data-processor | 40 | 93% | pass | meets |
+| synthetic-generator | 56 | 95% | pass | meets |
+| session-simulator | 13 | 78% | pass | meets |
+| model-training | 35 | 69% | pass | 1 pt short |
+| model-deploy | 15 | 98% | pass | meets |
+| ml-workflow | 2 | 58% | pass | 12 pts short |
+| frontend (Vitest) | 119 | 96.7% (statements 95.9%, branches 90.3%) | not gated | meets |
+| browser end to end | 11 flows x 2 devices | n/a | passed locally against `make run`; <!-- FILL: CI e2e job result --> | |
 | HTTP system | 6 | n/a | all pass | |
 
 `ml-workflow` reported no coverage before Milestone 4 because it had no `pytest-cov` and no
@@ -176,17 +177,14 @@ Postgres 17 + pgvector. CI recomputes these on every push and shows them on the 
 
 | Module | Coverage | Note |
 |---|---:|---|
-| `src/common/reminisce_common/chunks.py` | 0% in common's suite | the shared chunk builder (moved from the processor in M4); exercised by the data-processor tests through its re-export, but has no tests of its own |
 | `src/common/reminisce_common/http_logging.py` | 46% | request-logging middleware |
 | `src/data-processor/batch.py` | 0% | the Cloud Run batch entry point (`PROCESSOR_MODE=batch`) |
 | `src/session-simulator/simulator/to_db.py` | 0% | `make simulate-to-db` |
-| `src/model-training/trainer/__main__.py` | 22% | CLI wiring |
-| `src/model-training/trainer/experiments.py` | 41% | E1-E5 runner (run by `make experiments`, not by tests) |
-| `src/model-training/trainer/report.py` | 18% | `docs/examples/experiments.md` writer |
+| `src/model-training/trainer/__main__.py` | 18% | CLI wiring |
+| `src/model-training/trainer/experiments.py` | 51% | E1-E5 runner (run by `make experiments`, not by tests) |
+| `src/model-training/trainer/report.py` | 15% | `docs/examples/experiments.md` writer |
 | `src/ml-workflow/run.py` | 30% | submit/compile CLI (`compile_to` is tested) |
-| `src/frontend/src/App.jsx`, `tabs/*.jsx`, `components/FactBadge.jsx`, `Footer.jsx`, `VoiceRecorder.jsx` | 0% unit | covered only by the browser tests; component tests come with the Milestone 4 redesign |
 
-Known gaps in the browser tests: the axe `color-contrast` rule is switched off until the
-redesigned palette lands (the current one fails it on 3-25 elements per view; every other
-WCAG 2.1 A/AA rule is enforced), and Ask, Review, Schedule and Progress are `test.fixme`
-placeholders with their steps written out.
+Known gaps in the browser tests: they run against mock mode only (recorded model outputs), so
+a real model's latency or failure is not exercised in a browser; the Vitest unit tests cover
+the loading and error states instead.
