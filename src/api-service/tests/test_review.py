@@ -218,6 +218,30 @@ def test_reject_and_unsure_only_record_and_keep_the_value_out_of_the_chunk(clien
     assert len(verified) == 1  # no copy was made
 
 
+def test_rejected_model_place_leaves_the_place_line(client, ids, settings):
+    """The processor fills memory_events.place from a model guess; rejecting it removes it."""
+    a = ids["fam-a"]
+    with db.connect(settings) as conn:
+        guess = db.execute(
+            conn,
+            """INSERT INTO facts (family_id, event_id, field, value, source, verified)
+               VALUES (%(family_id)s, %(event)s, 'place', 'Lakeview', 'vlm', false)
+               RETURNING id::text""",
+            family_id="fam-a",
+            event=a["beach"],
+        )["id"]
+        db.execute(
+            conn,
+            "UPDATE memory_events SET place = 'Lakeview' WHERE family_id = %(family_id)s"
+            " AND id = %(id)s",
+            family_id="fam-a",
+            id=a["beach"],
+        )
+    assert _review(client, "fam-a", guess, "reject", a["relative"]).status_code == 201
+    text = _chunk(settings, "fam-a", a["beach"])
+    assert "Lakeview" not in text and "Place: unknown" in text
+
+
 def test_confirm_person(client, settings):
     with db.connect(settings) as conn:
         person = db.execute(

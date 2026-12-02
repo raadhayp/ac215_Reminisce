@@ -103,8 +103,9 @@ def rebuild_chunk(
 ) -> str:
     """Rebuild and re-embed the chunk of one event from what is stored now.
 
-    Facts whose latest family review is a rejection are left out, so retrieval and chat
-    never cite a detail the family said is wrong.
+    Facts whose latest family review is a rejection are left out, and so is a rejected place
+    or person on the event's Place and People lines (unless a family member gave that same
+    value), so retrieval and chat never cite a detail the family said is wrong.
     """
     settings = get_settings()
     event = db.fetch_one(
@@ -113,16 +114,25 @@ def rebuild_chunk(
         family_id=family_id,
         id=event_id,
     )
-    facts = db.fetch_all(
+    all_facts = db.fetch_all(
         conn,
-        """SELECT field, value, verified, conflict_group FROM facts f
-           WHERE f.family_id = %(family_id)s AND f.event_id = %(id)s
-             AND (SELECT r.decision FROM fact_reviews r
-                  WHERE r.family_id = f.family_id AND r.fact_id = f.id
-                  ORDER BY r.created_at DESC, r.id DESC LIMIT 1) IS DISTINCT FROM 'reject'""",
+        """SELECT field, value, verified, conflict_group,
+                  (SELECT r.decision FROM fact_reviews r
+                   WHERE r.family_id = f.family_id AND r.fact_id = f.id
+                   ORDER BY r.created_at DESC, r.id DESC LIMIT 1) = 'reject' AS rejected
+           FROM facts f WHERE f.family_id = %(family_id)s AND f.event_id = %(id)s""",
         family_id=family_id,
         id=event_id,
     )
+    facts = [f for f in all_facts if not f["rejected"]]
+    verified = {(f["field"], f["value"]) for f in facts if f["verified"]}
+    # A place or person the family rejected, and no family member gave, is dropped from the
+    # event's Place and People lines too (the processor fills those from model guesses).
+    rejected = {
+        (f["field"], f["value"])
+        for f in all_facts
+        if f["rejected"] and (f["field"], f["value"]) not in verified
+    }
     people = db.fetch_all(
         conn,
         """SELECT p.canonical_name FROM event_people ep JOIN people p ON p.id = ep.person_id
@@ -143,9 +153,13 @@ def rebuild_chunk(
         ChunkInput(
             title=event["title"],
             summary=event["summary"],
-            place=event["place"],
+            place=None if ("place", event["place"]) in rejected else event["place"],
             life_period=event["life_period"],
-            people=[p["canonical_name"] for p in people],
+            people=[
+                p["canonical_name"]
+                for p in people
+                if ("person", p["canonical_name"]) not in rejected
+            ],
             facts=[
                 ChunkFact(f["field"], f["value"], f["verified"], f["conflict_group"] is not None)
                 for f in facts
