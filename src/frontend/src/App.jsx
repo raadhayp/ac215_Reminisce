@@ -83,6 +83,9 @@ export default function App() {
     return roleOf(stored) ? stored : 'graph'
   })
   const role = roleOf(tab)
+  // A session started from Schedule ("Start now"), handed to the Session view once.
+  const [handoff, setHandoff] = useState(null)
+  const takeHandoff = useCallback(() => setHandoff(null), [])
 
   // Default to the first family once the list arrives (or if the stored one is gone).
   const ids = families.data?.map((f) => f.id) || []
@@ -165,9 +168,19 @@ export default function App() {
               {tab === 'graph' && <GraphTab familyId={activeFamily} />}
               {tab === 'ask' && <AskTab familyId={activeFamily} />}
               {tab === 'search' && <SearchTab familyId={activeFamily} />}
-              {tab === 'session' && <SessionTab familyId={activeFamily} />}
+              {tab === 'session' && (
+                <SessionTab familyId={activeFamily} initialSession={handoff} onSessionTaken={takeHandoff} />
+              )}
               {tab === 'progress' && <ProgressTab familyId={activeFamily} />}
-              {tab === 'schedule' && <ScheduleTab familyId={activeFamily} />}
+              {tab === 'schedule' && (
+                <ScheduleTab
+                  familyId={activeFamily}
+                  onStartSession={(session) => {
+                    setHandoff(session)
+                    setTab('session')
+                  }}
+                />
+              )}
             </div>
           )}
           <Footer />
