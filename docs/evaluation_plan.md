@@ -11,7 +11,7 @@ reach their own memories in a session, not anyone's health.
 | System | How it picks a memory | How it hints |
 |---|---|---|
 | **Fixed-hint static-RAG baseline** (built in M2: `GET /families/{id}/baseline/next-cue`) | seeded round-robin, no adaptivity | the same 4-level ladder for every memory, from verified facts only |
-| **LLM-from-history baseline** (planned; not built in M3) | an LLM reads the session history and chooses | LLM-written hints from verified facts |
+| **LLM-from-history baseline** (moved to M5; not built) | an LLM reads the session history and chooses | LLM-written hints from verified facts |
 | **Adaptive Reminiscence** (M3) | the recall model's predicted unaided-recall probability | starts at the open prompt (hint 0) by default; the pre-registered rule (start level from p) is `ADAPTIVE_START_LEVELS=spec` |
 
 ## Metrics
@@ -29,9 +29,16 @@ A system could raise its unaided recall rate by only cueing memories that are ea
 recall. To rule that out, every memory must be cued at least once every 5 sessions, and all
 systems are compared on the same memory set. A session that breaks it scores 0 on the composite.
 
-### Memory level
-- Per-memory trajectories across sessions: outcome and hint level over time, by life period
-  and emotional weight (`recall_attempts` joined to `memory_events`).
+### Memory level (built in M4: `evaluate.per_memory_report`, in `final.json`)
+Scored on the test families' held-out cues with the selected model's predictions:
+- **Per-memory unaided trajectory:** for each memory in each simulated run, the unaided rate
+  over its first third of cues vs its last third, observed and predicted. Reported: the share
+  of memories that improve or decline (by more than 0.05), and how well the predicted change
+  tracks the observed one (correlation, mean absolute error).
+- **Per-memory calibration:** for each memory with at least 10 cues, |mean predicted p −
+  observed unaided rate|. Reported: median, 90th percentile, share within 0.10.
+- **Recall by life period and by emotional weight:** observed vs predicted unaided rate per
+  group.
 
 ### Recall model (M3)
 - **Discrimination:** AUC for predicting unaided recall on held-out sessions.
@@ -58,6 +65,11 @@ systems are compared on the same memory set. A session that breaks it scores 0 o
 | Recall model log-loss | **lower than both simple predictors** |
 | Targets hold on the mismatched-forgetting simulated patients | at least 2 of the 3 forgetting rules |
 | Coverage constraint (every memory cued at least once every 5 sessions, same memory set for all systems) | **met in every compared run** |
+| Per-memory calibration (M4) | median gap **≤ 0.10**, 90th percentile **≤ 0.20**, **≥ 60 %** of memories within 0.10 |
+| Recall by life period and by emotional weight (M4) | predicted vs observed gap **≤ 0.05** in every group with at least 500 cues |
+| Per-memory trajectory (M4) | correlation of predicted with observed change **≥ 0.5**, mean absolute error **≤ 0.15** |
+
+The three per-memory targets were set in Milestone 4 before the v3 results were computed.
 
 These targets are the smallest gaps we would consider meaningful, and we will revisit them
 after the first M3 results.
@@ -71,7 +83,7 @@ held-out (family, seed) units; [`examples/experiments.md`](examples/experiments.
 | ≥ 20 % fewer hints | hint cost 0.954 vs 0.991, −0.037 [−0.051, −0.025], about 4 % fewer | no |
 | Recall model AUC ≥ 0.75 | test AUC 0.633. The simulator's own hidden probability reaches only 0.725 on the same cues, so this target is above what this simulator allows | no |
 | Log-loss below both simple predictors | validation log-loss 0.6247, vs per-memory rate 0.6536 and constant 0.6621 | yes (validation) |
-| Unaided rate ≥ 5 points above the LLM baseline | the LLM baseline was not built | not measured |
+| Unaided rate ≥ 5 points above the LLM baseline | the LLM baseline was not built | not measured; moved to M5 |
 | Targets hold on 2 of 3 forgetting rules | the main targets were not met overall | no |
 | Coverage kept in every compared run | kept in every adaptive and baseline unit; the random policy broke it in some sessions (coverage kept 0.988), which score 0 | adaptive and baseline: yes |
 
@@ -91,7 +103,19 @@ ECE ≤ 0.05. The targets above are what we report against, not the gate.
 | Real memories from the team (pilot) | 2 families (team-raadhay, team-zani), 11 memories, 11 photos, 20 people, with consent, collected with `docs/real_data_protocol.md` | done (M2) |
 | Real pilot batch (`data-v3`) | 10 participants, 50 memories, 50 photos, 50 voice clips (67 min), consented, ingested with real models | done (M3) |
 | Simulated sessions | 33 simulated people (3 seed + 30 generated) × 2 policies × 3 seeds × 30 sessions = 5,940 sessions, 40,626 cues (`sim-61252b2a-da44f9`) | done (M3) |
-| Recall-model method check | Duolingo half-life regression dataset (public) | not done in M3 |
+| Generated synthetic dataset v3 | 300 families, text only (placeholder media), three writer providers, a persona per uploader (`docs/synthetic_data.md`) | built (M4) |
+| Recall-model method check | Duolingo half-life regression dataset (public) | moved to M5 (below) |
+
+## Moved to Milestone 5
+
+- **LLM-from-history baseline:** moved to M5 because Milestone 4 focuses on the frontend and
+  testing. Planned design: an LLM reads a session's history text and picks the next memory
+  and hint level from verified facts, run on a subset (about 14 families × 2 seeds × 10
+  sessions) inside a cost cap, with recorded responses for replay.
+- **Duolingo method check:** moved to M5 for the same reason. Planned design: fit our HLR and
+  logistic models on a public sample of the Duolingo half-life regression data (licence and
+  URL checked first) and compare with the published HLR numbers, to check our HLR
+  implementation on real forgetting data.
 
 ## Milestone 3: the scoring framework
 

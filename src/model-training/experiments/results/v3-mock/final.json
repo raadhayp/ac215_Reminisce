@@ -1,0 +1,206 @@
+{
+  "name": "final-mlp",
+  "group": "final",
+  "family": "mlp",
+  "feature_set": "full",
+  "params": {},
+  "metrics": {
+    "auc": 0.6734211349187532,
+    "log_loss": 0.6240882442028975,
+    "brier": 0.21742563577995772,
+    "ece": 0.009047148836459414,
+    "n": 81592,
+    "base_rate": 0.6024855377978233
+  },
+  "run_id": "n0ujis97",
+  "run_url": null,
+  "reliability": [
+    {
+      "bin": 0,
+      "mean_p": 0.0903279913013711,
+      "rate": 0.0,
+      "n": 7
+    },
+    {
+      "bin": 1,
+      "mean_p": 0.17210450945082167,
+      "rate": 0.19357429718875502,
+      "n": 1245
+    },
+    {
+      "bin": 2,
+      "mean_p": 0.24819314231310338,
+      "rate": 0.24318429661941113,
+      "n": 2751
+    },
+    {
+      "bin": 3,
+      "mean_p": 0.3577533608750932,
+      "rate": 0.3717605004468275,
+      "n": 3357
+    },
+    {
+      "bin": 4,
+      "mean_p": 0.4585542751901998,
+      "rate": 0.4642407718120805,
+      "n": 9536
+    },
+    {
+      "bin": 5,
+      "mean_p": 0.553313785321659,
+      "rate": 0.541153562782865,
+      "n": 19002
+    },
+    {
+      "bin": 6,
+      "mean_p": 0.6497958731759883,
+      "rate": 0.6376850011044842,
+      "n": 22635
+    },
+    {
+      "bin": 7,
+      "mean_p": 0.7442613967578238,
+      "rate": 0.7470147357723578,
+      "n": 15744
+    },
+    {
+      "bin": 8,
+      "mean_p": 0.8352984833514644,
+      "rate": 0.8286500579374276,
+      "n": 6904
+    },
+    {
+      "bin": 9,
+      "mean_p": 0.9132302088458741,
+      "rate": 0.9099756690997567,
+      "n": 411
+    }
+  ],
+  "oracle_true_p": {
+    "auc": 0.7301532964659301,
+    "log_loss": 0.5884189314835292,
+    "brier": 0.20191106570051404,
+    "ece": 0.015670513062128917,
+    "n": 81592,
+    "base_rate": 0.6024855377978233
+  },
+  "per_memory": {
+    "trajectory": {
+      "memory_runs": 3276,
+      "share_improving": 0.5091575091575091,
+      "share_declining": 0.29181929181929184,
+      "mean_observed_change": 0.06481796422272612,
+      "mean_predicted_change": 0.07151097927457511,
+      "change_correlation": 0.1592154415420541,
+      "change_mae": 0.18893156167061212
+    },
+    "calibration": {
+      "memories": 546,
+      "median_gap": 0.06522077330224108,
+      "p90_gap": 0.13579067210788434,
+      "share_within_0_10": 0.7380952380952381
+    },
+    "by_life_period": [
+      {
+        "life_period": "childhood",
+        "cues": 30867,
+        "memories": 204,
+        "observed": 0.6205008585220462,
+        "predicted": 0.6144885632697927,
+        "gap": -0.006012295252253441
+      },
+      {
+        "life_period": "midlife",
+        "cues": 13640,
+        "memories": 94,
+        "observed": 0.5609237536656891,
+        "predicted": 0.5622322317562246,
+        "gap": 0.0013084780905354698
+      },
+      {
+        "life_period": "recent",
+        "cues": 6816,
+        "memories": 45,
+        "observed": 0.5488556338028169,
+        "predicted": 0.5353001678497036,
+        "gap": -0.0135554659531133
+      },
+      {
+        "life_period": "unknown",
+        "cues": 1957,
+        "memories": 13,
+        "observed": 0.6182933060807358,
+        "predicted": 0.6269429532904018,
+        "gap": 0.00864964720966599
+      },
+      {
+        "life_period": "young_adult",
+        "cues": 28312,
+        "memories": 190,
+        "observed": 0.6146863520768578,
+        "predicted": 0.6372464619805622,
+        "gap": 0.022560109903704384
+      }
+    ],
+    "by_emotional_weight": [
+      {
+        "weight": 2,
+        "cues": 14151,
+        "memories": 95,
+        "observed": 0.47671542647162746,
+        "predicted": 0.48475861545243987,
+        "gap": 0.00804318898081241
+      },
+      {
+        "weight": 3,
+        "cues": 14628,
+        "memories": 96,
+        "observed": 0.583606781514903,
+        "predicted": 0.5792057070316925,
+        "gap": -0.0044010744832104765
+      },
+      {
+        "weight": 4,
+        "cues": 25749,
+        "memories": 172,
+        "observed": 0.6197910598469843,
+        "predicted": 0.6193024219454115,
+        "gap": -0.0004886379015728304
+      },
+      {
+        "weight": 5,
+        "cues": 27064,
+        "memories": 183,
+        "observed": 0.6619864026012415,
+        "predicted": 0.6752388023370784,
+        "gap": 0.013252399735836917
+      }
+    ]
+  },
+  "data_version": "sim-006c4560-4da811",
+  "manifest": {
+    "data_version": "sim-006c4560-4da811",
+    "config": {
+      "generated": [
+        "v2",
+        "v3"
+      ],
+      "policies": [
+        "baseline",
+        "random"
+      ],
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "sessions": 30
+    },
+    "counts": {
+      "families": 333,
+      "memories": 2680,
+      "sessions": 59940,
+      "attempts": 404344
+    }
+  }
+}

@@ -2,12 +2,6 @@
 // is filled in once the view lands (Playwright reports these as skipped, not passed).
 import { test } from '@playwright/test'
 
-test.fixme('Ask: a question gets a grounded answer and a citation opens the memory', async () => {
-  // openFamily -> openTab(/ask/i) -> type "Where was the wedding?" -> send
-  // -> an answer appears with at least one citation link -> clicking it shows that memory
-  // -> expectAccessible
-})
-
 test.fixme('Schedule: adding a session makes it appear in the list', async () => {
   // switch to the session/clinician view -> openTab(/schedule/i) -> pick a date -> Add
   // -> the new date is listed as scheduled -> expectAccessible

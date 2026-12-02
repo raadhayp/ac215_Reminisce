@@ -14,6 +14,7 @@ from datetime import date
 
 from generator.banks import CULTURES, VOICES, Culture, split_name
 from generator.config import GeneratorConfig, targets
+from generator.personas import sample_persona
 from generator.phrases import THEMES
 from generator.sampling import allocate, rng_for
 from generator.specs import (
@@ -64,11 +65,33 @@ def build_plan(config: GeneratorConfig, config_hash: str) -> tuple[Plan, TruthPl
     ]
     labels = Labels(dataset=config.dataset)
     add_hard_cases(config, families, labels)
+    assign_style(config, families)
     truth = TruthPlan(dataset=config.dataset, families=assign_truth(config, families))
     plan = Plan(
         dataset=config.dataset, seed=config.seed, config_hash=config_hash, families=families
     )
     return plan, truth, labels
+
+
+def assign_style(config: GeneratorConfig, families: list[FamilySpec]) -> None:
+    """Writer provider per family (stratified draw from writer_mix) and a persona per uploader.
+
+    Both use their own seeded streams after every fact is fixed, so adding them never
+    changes a date, place, person or hard case.
+    """
+    if config.writer_mix:
+        writers = allocate(
+            targets(config.writer_mix), len(families), rng_for(config.seed, "writer")
+        )
+        for family, writer in zip(families, writers, strict=True):
+            family.writer = writer
+    if config.personas:
+        for family in families:
+            uploaders = sorted({u.uploader for m in family.memories for u in m.uploads})
+            family.personas = {
+                name: sample_persona(config.seed, family.family_id, name, config.personas)
+                for name in uploaders
+            }
 
 
 # People
@@ -209,7 +232,10 @@ def make_date(rng: random.Random, period: str, birth_year: int, ref: date) -> st
     shape = rng.choices(["year", "month", "day", "decade"], weights=[25, 40, 20, 15])[0]
     if shape == "decade":
         decade = f"{year // 10 * 10}s"
-        if life_period(decade, birth_year, ref) == period and year // 10 * 10 >= 1900:
+        # The decade must not start before the focal person's birth ("1940s" reads as 1940).
+        if life_period(decade, birth_year, ref) == period and year // 10 * 10 >= max(
+            1900, birth_year
+        ):
             return decade
         shape = "year"
     if shape == "year":
@@ -373,7 +399,11 @@ def add_hard_cases(config: GeneratorConfig, families: list[FamilySpec], labels: 
             conflict = "year" if i % 2 == 0 else "place"
             if conflict == "year":
                 second.approx_date = _shifted_year(
-                    first.approx_date, memory.life_period, family, ref
+                    first.approx_date,
+                    memory.life_period,
+                    family,
+                    ref,
+                    mentioned=first.people_mentioned,
                 )
                 if second.approx_date is None:
                     conflict, second.approx_date = "place", first.approx_date
@@ -419,7 +449,12 @@ def add_hard_cases(config: GeneratorConfig, families: list[FamilySpec], labels: 
         source, target = _near_miss_source(family, same, busy, ref)
         twin = source.uploads[0].model_copy(deep=True)
         twin.approx_date = _shifted_year(
-            twin.approx_date, source.life_period, family, ref, steps=(2, -2, 1, -1)
+            twin.approx_date,
+            source.life_period,
+            family,
+            ref,
+            steps=(2, -2, 1, -1),
+            mentioned=twin.people_mentioned,
         )
         twin.voice_speaker = None
         target.uploads = [twin]
@@ -458,14 +493,24 @@ def _uploaders(family: FamilySpec, ref: date) -> list[PersonSpec]:
 
 
 def _shifted_year(
-    approx_date: str | None, period: str, family: FamilySpec, ref: date, steps=(1, -1, 2, -2)
+    approx_date: str | None,
+    period: str,
+    family: FamilySpec,
+    ref: date,
+    steps=(1, -1, 2, -2),
+    mentioned: list[str] = (),
 ) -> str | None:
-    """The same date moved by a year or two, staying in the same life period; else None."""
+    """The same date moved by a year or two, staying in the same life period and not before
+    anyone `mentioned` was born; else None."""
     year = year_of(approx_date)
     birth = next(p.birth_year for p in family.people if p.is_focal)
+    earliest = max(
+        (p.birth_year for p in family.people if {first_name(p), p.nickname} & set(mentioned)),
+        default=0,
+    )
     for step in steps:
         moved = str(year + step)
-        if year + step < ref.year and life_period(moved, birth, ref) == period:
+        if earliest <= year + step < ref.year and life_period(moved, birth, ref) == period:
             return moved
     return None
 
@@ -513,7 +558,14 @@ def _near_miss_source(
         if len(up.people_mentioned) < 2 or len(source.uploads) > 1:
             continue
         if (
-            _shifted_year(up.approx_date, source.life_period, family, ref, steps=(2, -2, 1, -1))
+            _shifted_year(
+                up.approx_date,
+                source.life_period,
+                family,
+                ref,
+                steps=(2, -2, 1, -1),
+                mentioned=up.people_mentioned,
+            )
             is None
         ):
             continue

@@ -32,7 +32,7 @@ REQUIRE_GCS := $(LOAD_ENV); if [ -z "$$GCS_BUCKET" ] || [ ! -f "$$GOOGLE_APPLICA
   exit 0; fi
 
 .PHONY: help setup run down clean logs test lint lock demo export-sample warm-cache \
-	test-frontend test-e2e test-system cicd-setup \
+	test-frontend test-e2e test-system cicd-setup synth-estimate e3-vertex \
         synthetic-media synth synth-validate synth-push e2e-generated repro-check calibrate \
         intake data-pull data-push simulate simulate-to-db feature-parity train experiments \
         experiments-report gcp-bootstrap gcp-db deploy smoke-cloud cloud-pause cloud-resume \
@@ -153,8 +153,14 @@ data-push:  ## dvc push every DVC-tracked dataset (real + generated) to GCS; ski
 SIM := uv run --project src/session-simulator --frozen simulator
 SIM_DIR ?= data/simulated/current
 
-simulate:  ## Simulate sessions for every seed + generated family (ground truth is read here only)
-	$(SIM) dataset --out $(SIM_DIR)
+synth-estimate:  ## Cost estimate for a generator config, no API calls: make synth-estimate CONFIG=configs/synthetic/v3.yaml
+	@$(LOAD_GEN_ENV); $(GEN) estimate --config $(CONFIG) --out data/synthetic/generated/$(DATASET)
+
+e3-vertex:  ## E3 tuning sweeps as parallel Vertex AI custom jobs (needs SIM_DIR and RESULTS_DIR on GCS)
+	@$(LOAD_ENV); bash src/model-training/vertex/e3_vertex.sh
+
+simulate:  ## Simulate sessions for every seed + generated family [GENERATED=v2,v3] (ground truth is read here only)
+	$(SIM) dataset --out $(SIM_DIR) $(if $(GENERATED),--generated $(GENERATED))
 
 simulate-to-db:  ## Baseline session history for the seed families in local Postgres (after make run)
 	@$(LOAD_GEN_ENV); POSTGRES_HOST=localhost POSTGRES_PORT=$(PG_HOST_PORT) $(SIM) to-db
@@ -174,7 +180,8 @@ train:  ## Train one model: make train [MODEL=recall|hlr|logistic] (W&B online i
 experiments:  ## Run E1-E5, model selection, the one test evaluation and the policy comparison
 	@[ -f $(SIM_DIR)/manifest.json ] || $(MAKE) simulate
 	@$(LOAD_ENV); $(TRAINER) experiments --data $(SIM_DIR) --model-out models/recall/selected \
-	  $(if $(STEPS),--steps $(STEPS))
+	  $(if $(STEPS),--steps $(STEPS)) \
+	  $(if $(RESULTS),--results-dir $(RESULTS) --figures-dir docs/examples/figures/$(notdir $(RESULTS)))
 	$(MAKE) experiments-report
 
 experiments-report:  ## Regenerate docs/examples/experiments.md from the saved results

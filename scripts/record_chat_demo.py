@@ -14,45 +14,24 @@ Needs a database with the seed families processed (make run), and real-model set
       POSTGRES_HOST=localhost POSTGRES_PORT=$POSTGRES_HOST_PORT \\
       uv run --directory src/api-service --frozen python ../../scripts/record_chat_demo.py [--yes]
 
-The answers depend on the exact question text and the retrieved chunk text, so the UI's
-suggested questions must match DEMO_QUESTIONS word for word.
+The answers depend on the exact question text and the retrieved chunk text. The questions
+live in src/frontend/src/tabs/askSuggestions.json, which the Ask tab also shows.
 """
 
+import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src" / "api-service"))
+REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO / "src" / "api-service"))
 
 import chat  # noqa: E402
 from reminisce_common import db  # noqa: E402
 from reminisce_common.config import get_settings  # noqa: E402
 
-DEMO_QUESTIONS = {
-    "fam-marsh": [
-        "When did Helen go ice fishing?",
-        "Tell me about the canoe trip",
-        "What happened at Mom and Dad's wedding?",
-        "Where did we drive on the road trip?",
-        "When did Helen retire?",
-        "How did Mom meet Nora?",
-    ],
-    "fam-okafor": [
-        "What did we do at Christmas in Enugu?",
-        "Tell me about Grace's graduation",
-        "Where was the first apartment in Houston?",
-        "When did Mom become a citizen?",
-        "Who graduated from Rice?",
-        "When did Mom first hold Zuri?",
-    ],
-    "fam-russo": [
-        "Tell me about the feast on Federal Hill",
-        "Where did Mom and Dad meet?",
-        "When did we bring Maria home?",
-        "What happened on the bakery opening day?",
-        "What fish did we eat on Christmas Eve?",
-        "Who went to Naples?",
-    ],
-}
+# The Ask tab shows these as suggested questions; one file, so the two cannot drift apart.
+QUESTIONS_FILE = REPO / "src" / "frontend" / "src" / "tabs" / "askSuggestions.json"
+DEMO_QUESTIONS = json.loads(QUESTIONS_FILE.read_text())
 # shortcut: list prices of gpt-6.1-terra per 1M tokens (checked 2026-12-01) and a rough
 # 4 characters per token; update both if CHAT_MODEL changes.
 PRICE_IN, PRICE_OUT = 1.00, 5.00

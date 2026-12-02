@@ -140,12 +140,15 @@ def make_media(
     yes: bool = False,
     client=None,
     workers: int = 8,
+    placeholder: bool = False,
 ) -> dict:
     """Create every missing photo and voice note; returns counts for the report.
 
     The calls are independent, so they run `workers` at a time (the OpenAI client retries
     rate-limit errors with backoff). A failed call does not stop the others: it is counted
     in `failed`, and re-running the step fills only the files still missing.
+    `placeholder=True` (a text-only dataset, config `media: placeholder`) makes the free
+    placeholders even in real mode.
     """
     jobs = find_jobs(root)
     missing_photos = [j for j in jobs if not (j.family_dir / j.upload["photo"]["file"]).exists()]
@@ -155,7 +158,7 @@ def make_media(
         if j.upload.get("voice_note")
         and not (j.family_dir / j.upload["voice_note"]["file"]).exists()
     ]
-    real = not settings.mock_models
+    real = not settings.mock_models and not placeholder
     counts = {
         "photos": 0,
         "voice_notes": 0,

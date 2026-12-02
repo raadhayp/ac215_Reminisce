@@ -31,10 +31,6 @@ export async function openTab(page, name) {
 
 /** WCAG 2.1 A/AA check of the current view with axe; fails on any violation. */
 export async function expectAccessible(page) {
-  // Views fade in on mount; axe would measure contrast mid-fade, so let finite animations end.
-  await page.waitForFunction(() =>
-    document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity),
-  )
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze()

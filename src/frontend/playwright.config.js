@@ -24,6 +24,8 @@ export default defineConfig({
   use: {
     baseURL: process.env.E2E_BASE_URL || 'http://localhost:3000',
     trace: 'retain-on-failure',
+    // axe would otherwise measure cards mid fade-in and report contrast that users never see
+    reducedMotion: 'reduce',
     screenshot: 'only-on-failure',
   },
   // Desktop and a phone, both Chromium so CI installs one browser.

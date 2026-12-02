@@ -1,0 +1,31 @@
+# One E3 tuning job (one model family's grid) for Vertex AI, rendered by vertex/e3_vertex.sh.
+#
+# CPU only (see job.yaml for why no GPU). The job reads the simulated dataset from GCS,
+# runs `trainer experiments --steps E3 --e3-families ${E3_FAMILY}` and writes
+# E3-${E3_FAMILY}.json to ${RESULTS_URI}. The W&B key comes from Secret Manager.
+workerPoolSpecs:
+  - machineSpec:
+      machineType: ${MACHINE_TYPE}
+    replicaCount: 1
+    containerSpec:
+      imageUri: ${IMAGE}
+      args:
+        - experiments
+        - --data
+        - ${DATA_URI}
+        - --steps
+        - E3
+        - --e3-families
+        - ${E3_FAMILY}
+        - --results-dir
+        - ${RESULTS_URI}
+      env:
+        - name: WANDB_API_KEY_SECRET
+          value: projects/${GCP_PROJECT}/secrets/wandb-api-key/versions/latest
+        - name: WANDB_ENTITY
+          value: ${WANDB_ENTITY}
+        - name: WANDB_BASE_URL
+          value: ${WANDB_BASE_URL}
+        - name: WANDB_PROJECT
+          value: ${WANDB_PROJECT}
+serviceAccount: ${TRAIN_SA}@${GCP_PROJECT}.iam.gserviceaccount.com

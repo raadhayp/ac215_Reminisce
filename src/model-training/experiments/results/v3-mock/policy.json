@@ -1,0 +1,2062 @@
+{
+  "seeds": [
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110
+  ],
+  "sessions": 30,
+  "families": [
+    "gen-v2-001",
+    "gen-v2-005",
+    "gen-v2-006",
+    "gen-v2-007",
+    "gen-v2-008",
+    "gen-v2-009",
+    "gen-v2-011",
+    "gen-v2-012",
+    "gen-v2-013",
+    "gen-v2-017",
+    "gen-v2-018",
+    "gen-v2-020",
+    "gen-v2-023",
+    "gen-v2-025",
+    "gen-v2-026",
+    "gen-v2-027",
+    "gen-v2-028",
+    "gen-v3-001",
+    "gen-v3-003",
+    "gen-v3-007",
+    "gen-v3-008",
+    "gen-v3-013",
+    "gen-v3-016",
+    "gen-v3-018",
+    "gen-v3-022",
+    "gen-v3-026",
+    "gen-v3-028",
+    "gen-v3-030",
+    "gen-v3-031",
+    "gen-v3-032",
+    "gen-v3-033",
+    "gen-v3-036",
+    "gen-v3-037",
+    "gen-v3-038",
+    "gen-v3-042",
+    "gen-v3-048",
+    "gen-v3-049",
+    "gen-v3-050",
+    "gen-v3-054",
+    "gen-v3-055",
+    "gen-v3-057",
+    "gen-v3-059",
+    "gen-v3-062",
+    "gen-v3-064",
+    "gen-v3-067",
+    "gen-v3-069",
+    "gen-v3-072",
+    "gen-v3-077",
+    "gen-v3-081",
+    "gen-v3-083",
+    "gen-v3-086",
+    "gen-v3-087",
+    "gen-v3-093",
+    "gen-v3-094",
+    "gen-v3-097",
+    "gen-v3-103",
+    "gen-v3-107",
+    "gen-v3-112",
+    "gen-v3-114",
+    "gen-v3-115",
+    "gen-v3-117",
+    "gen-v3-118",
+    "gen-v3-120",
+    "gen-v3-121",
+    "gen-v3-123",
+    "gen-v3-124",
+    "gen-v3-128",
+    "gen-v3-129",
+    "gen-v3-130",
+    "gen-v3-131",
+    "gen-v3-132",
+    "gen-v3-133",
+    "gen-v3-139",
+    "gen-v3-140",
+    "gen-v3-142",
+    "gen-v3-144",
+    "gen-v3-147",
+    "gen-v3-151",
+    "gen-v3-153",
+    "gen-v3-155",
+    "gen-v3-157",
+    "gen-v3-158",
+    "gen-v3-160",
+    "gen-v3-162",
+    "gen-v3-163",
+    "gen-v3-166",
+    "gen-v3-168",
+    "gen-v3-169",
+    "gen-v3-171",
+    "gen-v3-174",
+    "gen-v3-176",
+    "gen-v3-178",
+    "gen-v3-182",
+    "gen-v3-183",
+    "gen-v3-191",
+    "gen-v3-192",
+    "gen-v3-195",
+    "gen-v3-196",
+    "gen-v3-197",
+    "gen-v3-202",
+    "gen-v3-204",
+    "gen-v3-206",
+    "gen-v3-207",
+    "gen-v3-208",
+    "gen-v3-209",
+    "gen-v3-211",
+    "gen-v3-213",
+    "gen-v3-217",
+    "gen-v3-218",
+    "gen-v3-221",
+    "gen-v3-222",
+    "gen-v3-226",
+    "gen-v3-229",
+    "gen-v3-230",
+    "gen-v3-231",
+    "gen-v3-232",
+    "gen-v3-233",
+    "gen-v3-236",
+    "gen-v3-240",
+    "gen-v3-241",
+    "gen-v3-242",
+    "gen-v3-247",
+    "gen-v3-252",
+    "gen-v3-253",
+    "gen-v3-254",
+    "gen-v3-259",
+    "gen-v3-270",
+    "gen-v3-272",
+    "gen-v3-279",
+    "gen-v3-285",
+    "gen-v3-294",
+    "gen-v3-297",
+    "gen-v3-298",
+    "gen-v3-300"
+  ],
+  "means": [
+    {
+      "policy": "adaptive",
+      "composite": 0.45527585702440176,
+      "recall_score": 0.440737996031746,
+      "unaided_rate": 0.07442800876569533,
+      "hint_cost": 1.7977660803127222,
+      "resonance_high": 0.40360681710495144,
+      "median_latency_ms": 3541.982997512438,
+      "failed_attempts": 0.20396159085524757,
+      "coverage_ok": 1.0
+    },
+    {
+      "policy": "adaptive_select",
+      "composite": 0.6851676578417436,
+      "recall_score": 0.7345383928571428,
+      "unaided_rate": 0.599450811419095,
+      "hint_cost": 0.9059867330016583,
+      "resonance_high": 0.44871979388770433,
+      "median_latency_ms": 6049.926529850746,
+      "failed_attempts": 0.7471270137408197,
+      "coverage_ok": 1.0
+    },
+    {
+      "policy": "baseline",
+      "composite": 0.6822886368751481,
+      "recall_score": 0.7317014599620943,
+      "unaided_rate": 0.5973880597014926,
+      "hint_cost": 0.9181937040985547,
+      "resonance_high": 0.44588723051409623,
+      "median_latency_ms": 6113.367425373134,
+      "failed_attempts": 0.7549820836294717,
+      "coverage_ok": 1.0
+    },
+    {
+      "policy": "random",
+      "composite": 0.678126915719024,
+      "recall_score": 0.7317113139658848,
+      "unaided_rate": 0.5968166607438996,
+      "hint_cost": 0.9175242833451789,
+      "resonance_high": 0.4451100153991945,
+      "median_latency_ms": 6105.128781094528,
+      "failed_attempts": 0.7555238687514807,
+      "coverage_ok": 0.9940547263681592
+    }
+  ],
+  "differences": [
+    {
+      "group": "all",
+      "comparison": "adaptive - baseline",
+      "metric": "composite",
+      "diff": -0.22701277985074625,
+      "ci_low": -0.230648020714878,
+      "ci_high": -0.2231317410122009,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "adaptive - baseline",
+      "metric": "recall_score",
+      "diff": -0.2909634639303482,
+      "ci_low": -0.29565667910447757,
+      "ci_high": -0.2860983425506397,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "adaptive - baseline",
+      "metric": "unaided_rate",
+      "diff": -0.5229600509357972,
+      "ci_low": -0.5298261593816632,
+      "ci_high": -0.515676931562426,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "adaptive - baseline",
+      "metric": "hint_cost",
+      "diff": 0.8795723762141673,
+      "ci_low": 0.8644679356195213,
+      "ci_high": 0.8937971156124142,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "adaptive - baseline",
+      "metric": "resonance_high",
+      "diff": -0.042280413409144756,
+      "ci_low": -0.0450890376984127,
+      "ci_high": -0.03944619536247335,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "adaptive - baseline",
+      "metric": "median_latency_ms",
+      "diff": -2571.3844278606966,
+      "ci_low": -2626.0399912935327,
+      "ci_high": -2518.768036380597,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "adaptive - baseline",
+      "metric": "failed_attempts",
+      "diff": -0.5510204927742242,
+      "ci_low": -0.565970252902156,
+      "ci_high": -0.53595480188344,
+      "units": 1340
+    },
+    {
+      "group": "exponential",
+      "comparison": "adaptive - baseline",
+      "metric": "composite",
+      "diff": -0.21988245811287474,
+      "ci_low": -0.22681305827454437,
+      "ci_high": -0.2126726074000588,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "adaptive - baseline",
+      "metric": "recall_score",
+      "diff": -0.28031583627278067,
+      "ci_low": -0.289171188914609,
+      "ci_high": -0.27118299814447383,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "adaptive - baseline",
+      "metric": "unaided_rate",
+      "diff": -0.5105206496178718,
+      "ci_low": -0.5232890487213403,
+      "ci_high": -0.4978090828924163,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "adaptive - baseline",
+      "metric": "hint_cost",
+      "diff": 0.8483976337448559,
+      "ci_low": 0.8206051311728395,
+      "ci_high": 0.8752175834068194,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "adaptive - baseline",
+      "metric": "resonance_high",
+      "diff": -0.04636537330981775,
+      "ci_low": -0.050774810773074656,
+      "ci_high": -0.04231916887125219,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "adaptive - baseline",
+      "metric": "median_latency_ms",
+      "diff": -2293.6876851851853,
+      "ci_low": -2382.275195987654,
+      "ci_high": -2204.789729166667,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "adaptive - baseline",
+      "metric": "failed_attempts",
+      "diff": -0.48339579659024107,
+      "ci_low": -0.5063943268665491,
+      "ci_high": -0.4601058201058201,
+      "units": 540
+    },
+    {
+      "group": "power_law",
+      "comparison": "adaptive - baseline",
+      "metric": "composite",
+      "diff": -0.23211391765873013,
+      "ci_low": -0.23976493670634916,
+      "ci_high": -0.2246913888640873,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "adaptive - baseline",
+      "metric": "recall_score",
+      "diff": -0.29278691964285714,
+      "ci_low": -0.3024779812748016,
+      "ci_high": -0.2832093669394841,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "adaptive - baseline",
+      "metric": "unaided_rate",
+      "diff": -0.5452748015873016,
+      "ci_low": -0.5598039186507937,
+      "ci_high": -0.5304847346230159,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "adaptive - baseline",
+      "metric": "hint_cost",
+      "diff": 0.8871547619047618,
+      "ci_low": 0.8586548363095238,
+      "ci_high": 0.9169697668650794,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "adaptive - baseline",
+      "metric": "resonance_high",
+      "diff": -0.060420138888888884,
+      "ci_low": -0.06484283234126986,
+      "ci_high": -0.05611418650793651,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "adaptive - baseline",
+      "metric": "median_latency_ms",
+      "diff": -2234.753083333333,
+      "ci_low": -2332.072430208333,
+      "ci_high": -2134.8406125,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "adaptive - baseline",
+      "metric": "failed_attempts",
+      "diff": -0.45562847222222225,
+      "ci_low": -0.48400606398809526,
+      "ci_high": -0.42878927331349204,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "adaptive - baseline",
+      "metric": "composite",
+      "diff": -0.23153757638888886,
+      "ci_low": -0.23622759915674604,
+      "ci_high": -0.22688001612103176,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "adaptive - baseline",
+      "metric": "recall_score",
+      "diff": -0.30351430555555553,
+      "ci_low": -0.30872244853670633,
+      "ci_high": -0.29827870672123014,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "adaptive - baseline",
+      "metric": "unaided_rate",
+      "diff": -0.517438492063492,
+      "ci_low": -0.5262032862103174,
+      "ci_high": -0.5085902033730159,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "adaptive - baseline",
+      "metric": "hint_cost",
+      "diff": 0.9140758928571429,
+      "ci_low": 0.8972168030753969,
+      "ci_high": 0.9308157862103175,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "adaptive - baseline",
+      "metric": "resonance_high",
+      "diff": -0.018625992063492063,
+      "ci_low": -0.023578236607142852,
+      "ci_high": -0.013133928571428576,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "adaptive - baseline",
+      "metric": "median_latency_ms",
+      "diff": -3282.9063749999996,
+      "ci_low": -3330.846758333333,
+      "ci_high": -3233.8724781250003,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "adaptive - baseline",
+      "metric": "failed_attempts",
+      "diff": -0.7377058531746034,
+      "ci_low": -0.7555115823412698,
+      "ci_high": -0.7201016121031746,
+      "units": 400
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "adaptive - baseline",
+      "metric": "composite",
+      "diff": -0.2125518011837503,
+      "ci_low": -0.21975217773069675,
+      "ci_high": -0.20518956697269303,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "adaptive - baseline",
+      "metric": "recall_score",
+      "diff": -0.2646143765133172,
+      "ci_low": -0.27392160268697874,
+      "ci_high": -0.25517161765200425,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "adaptive - baseline",
+      "metric": "unaided_rate",
+      "diff": -0.5475554882970136,
+      "ci_low": -0.5617325548157116,
+      "ci_high": -0.5334351879876245,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "adaptive - baseline",
+      "metric": "hint_cost",
+      "diff": 0.7981332391713748,
+      "ci_low": 0.7693589420231369,
+      "ci_high": 0.8261819847995695,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "adaptive - baseline",
+      "metric": "resonance_high",
+      "diff": -0.06938256658595642,
+      "ci_low": -0.07257054580306699,
+      "ci_high": -0.0661919138418079,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "adaptive - baseline",
+      "metric": "median_latency_ms",
+      "diff": -1614.375282485876,
+      "ci_low": -1666.3198891242935,
+      "ci_high": -1561.689679378531,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "adaptive - baseline",
+      "metric": "failed_attempts",
+      "diff": -0.2845877051385526,
+      "ci_low": -0.29277512106537534,
+      "ci_high": -0.2759414598466505,
+      "units": 590
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "adaptive - baseline",
+      "metric": "composite",
+      "diff": -0.2606099603174603,
+      "ci_low": -0.26471069203514735,
+      "ci_high": -0.256663912585034,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "adaptive - baseline",
+      "metric": "recall_score",
+      "diff": -0.33828596938775507,
+      "ci_low": -0.3428792181122448,
+      "ci_high": -0.3337294547902494,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "adaptive - baseline",
+      "metric": "unaided_rate",
+      "diff": -0.5749580498866212,
+      "ci_low": -0.5808185657596371,
+      "ci_high": -0.5688757936507937,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "adaptive - baseline",
+      "metric": "hint_cost",
+      "diff": 1.0193049886621315,
+      "ci_low": 1.0043985119047618,
+      "ci_high": 1.033816128117914,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "adaptive - baseline",
+      "metric": "resonance_high",
+      "diff": -0.0333656462585034,
+      "ci_low": -0.03818710317460317,
+      "ci_high": -0.028521570294784578,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "adaptive - baseline",
+      "metric": "median_latency_ms",
+      "diff": -3004.9213809523812,
+      "ci_low": -3042.686861904762,
+      "ci_high": -2967.8548357142854,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "adaptive - baseline",
+      "metric": "failed_attempts",
+      "diff": -0.6203514739229026,
+      "ci_low": -0.6336686649659864,
+      "ci_high": -0.6077971371882086,
+      "units": 350
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "adaptive - baseline",
+      "metric": "composite",
+      "diff": -0.21894519047619046,
+      "ci_low": -0.22281507490079364,
+      "ci_high": -0.21502401721230158,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "adaptive - baseline",
+      "metric": "recall_score",
+      "diff": -0.28842117559523806,
+      "ci_low": -0.2926836442212301,
+      "ci_high": -0.28411353571428566,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "adaptive - baseline",
+      "metric": "unaided_rate",
+      "diff": -0.4411835317460317,
+      "ci_low": -0.4469477678571428,
+      "ci_high": -0.4352388020833334,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "adaptive - baseline",
+      "metric": "hint_cost",
+      "diff": 0.8774290674603173,
+      "ci_low": 0.8630935515873016,
+      "ci_high": 0.8916706597222223,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "adaptive - baseline",
+      "metric": "resonance_high",
+      "diff": -0.010105158730158732,
+      "ci_low": -0.015016381448412698,
+      "ci_high": -0.005475347222222226,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "adaptive - baseline",
+      "metric": "median_latency_ms",
+      "diff": -3603.6280833333335,
+      "ci_low": -3641.3946614583338,
+      "ci_high": -3567.0820531249997,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "adaptive - baseline",
+      "metric": "failed_attempts",
+      "diff": -0.883344246031746,
+      "ci_low": -0.8982570064484127,
+      "ci_high": -0.8688536210317461,
+      "units": 400
+    },
+    {
+      "group": "all",
+      "comparison": "adaptive_select - baseline",
+      "metric": "composite",
+      "diff": 0.002879020966595593,
+      "ci_low": 0.0017755792836413157,
+      "ci_high": 0.0038791967691305367,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "adaptive_select - baseline",
+      "metric": "recall_score",
+      "diff": 0.002836932895048569,
+      "ci_low": 0.0018767442549158984,
+      "ci_high": 0.0037608171567756464,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "adaptive_select - baseline",
+      "metric": "unaided_rate",
+      "diff": 0.002062751717602464,
+      "ci_low": 0.0008674632788438773,
+      "ci_high": 0.0032326685027244725,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "adaptive_select - baseline",
+      "metric": "hint_cost",
+      "diff": -0.012206971096896474,
+      "ci_low": -0.015644459991708128,
+      "ci_high": -0.00861225864724,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "adaptive_select - baseline",
+      "metric": "resonance_high",
+      "diff": 0.0028325633736081485,
+      "ci_low": 0.0008270552001895274,
+      "ci_high": 0.004751380745084102,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "adaptive_select - baseline",
+      "metric": "median_latency_ms",
+      "diff": -63.440895522388054,
+      "ci_low": -76.42266324626864,
+      "ci_high": -50.05597978855724,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "adaptive_select - baseline",
+      "metric": "failed_attempts",
+      "diff": -0.00785506988865198,
+      "ci_low": -0.01050159174366264,
+      "ci_high": -0.005011941779199245,
+      "units": 1340
+    },
+    {
+      "group": "exponential",
+      "comparison": "adaptive_select - baseline",
+      "metric": "composite",
+      "diff": -0.0002012639623750756,
+      "ci_low": -0.00174587626763669,
+      "ci_high": 0.0013435460758377438,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "adaptive_select - baseline",
+      "metric": "recall_score",
+      "diff": 3.2021604938273936e-05,
+      "ci_low": -0.0013150476741622546,
+      "ci_high": 0.0013950978284832487,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "adaptive_select - baseline",
+      "metric": "unaided_rate",
+      "diff": -0.0007447824808935901,
+      "ci_low": -0.0024761353615520253,
+      "ci_high": 0.0010697200176366865,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "adaptive_select - baseline",
+      "metric": "hint_cost",
+      "diff": -0.001788286302175195,
+      "ci_low": -0.006788763962375077,
+      "ci_high": 0.0031643794091710674,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "adaptive_select - baseline",
+      "metric": "resonance_high",
+      "diff": -0.00154945620223398,
+      "ci_low": -0.004748080173427396,
+      "ci_high": 0.0014636335243974152,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "adaptive_select - baseline",
+      "metric": "median_latency_ms",
+      "diff": -17.568518518518502,
+      "ci_low": -35.79645601851849,
+      "ci_high": 0.6096766975308492,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "adaptive_select - baseline",
+      "metric": "failed_attempts",
+      "diff": 0.0011397707231040578,
+      "ci_low": -0.002720256466784246,
+      "ci_high": 0.004955182613168728,
+      "units": 540
+    },
+    {
+      "group": "power_law",
+      "comparison": "adaptive_select - baseline",
+      "metric": "composite",
+      "diff": -0.0028709285714285716,
+      "ci_low": -0.00441062482638889,
+      "ci_high": -0.0012858248015873042,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "adaptive_select - baseline",
+      "metric": "recall_score",
+      "diff": -0.0016694295634920614,
+      "ci_low": -0.003042704365079364,
+      "ci_high": -0.00025662847222222276,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "adaptive_select - baseline",
+      "metric": "unaided_rate",
+      "diff": -0.003484623015873018,
+      "ci_low": -0.005323561507936509,
+      "ci_high": -0.0015689484126984172,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "adaptive_select - baseline",
+      "metric": "hint_cost",
+      "diff": 0.003970734126984122,
+      "ci_low": -0.0012005580357142978,
+      "ci_high": 0.009031212797619035,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "adaptive_select - baseline",
+      "metric": "resonance_high",
+      "diff": -0.008353670634920636,
+      "ci_low": -0.011519022817460315,
+      "ci_high": -0.004980989583333335,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "adaptive_select - baseline",
+      "metric": "median_latency_ms",
+      "diff": 10.659624999999991,
+      "ci_low": -10.015233333333333,
+      "ci_high": 30.1585,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "adaptive_select - baseline",
+      "metric": "failed_attempts",
+      "diff": 0.005289186507936505,
+      "ci_low": 0.0010836061507936486,
+      "ci_high": 0.009357787698412695,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "adaptive_select - baseline",
+      "metric": "composite",
+      "diff": 0.012787355158730161,
+      "ci_low": 0.010894643129960318,
+      "ci_high": 0.01483055161210317,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "adaptive_select - baseline",
+      "metric": "recall_score",
+      "diff": 0.011129925595238097,
+      "ci_low": 0.00920313678075397,
+      "ci_high": 0.013164886036706347,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "adaptive_select - baseline",
+      "metric": "unaided_rate",
+      "diff": 0.011400297619047617,
+      "ci_low": 0.009025781249999996,
+      "ci_high": 0.013847842261904759,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "adaptive_select - baseline",
+      "metric": "hint_cost",
+      "diff": -0.0424499007936508,
+      "ci_low": -0.05009704861111112,
+      "ci_high": -0.03542481398809524,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "adaptive_select - baseline",
+      "metric": "resonance_high",
+      "diff": 0.019934523809523808,
+      "ci_low": 0.016962239583333334,
+      "ci_high": 0.023173387896825395,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "adaptive_select - baseline",
+      "metric": "median_latency_ms",
+      "diff": -199.46912500000002,
+      "ci_low": -227.4698270833334,
+      "ci_high": -174.50410833333336,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "adaptive_select - baseline",
+      "metric": "failed_attempts",
+      "diff": -0.03314236111111111,
+      "ci_low": -0.03906081349206349,
+      "ci_high": -0.027397767857142857,
+      "units": 400
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "adaptive_select - baseline",
+      "metric": "composite",
+      "diff": -0.007515463411353243,
+      "ci_low": -0.008656961427226259,
+      "ci_high": -0.006364557304277642,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "adaptive_select - baseline",
+      "metric": "recall_score",
+      "diff": -0.004674626715092814,
+      "ci_low": -0.00567716093287597,
+      "ci_high": -0.0036718321226795773,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "adaptive_select - baseline",
+      "metric": "unaided_rate",
+      "diff": -0.0068415388754371805,
+      "ci_low": -0.008306270177562552,
+      "ci_high": -0.0053286252354049005,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "adaptive_select - baseline",
+      "metric": "hint_cost",
+      "diff": 0.015012779122948615,
+      "ci_low": 0.011485051789077211,
+      "ci_high": 0.018506397968792037,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "adaptive_select - baseline",
+      "metric": "resonance_high",
+      "diff": -0.0198002421307506,
+      "ci_low": -0.02240622477804681,
+      "ci_high": -0.0173241273204197,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "adaptive_select - baseline",
+      "metric": "median_latency_ms",
+      "diff": 70.73409604519775,
+      "ci_low": 59.75557344632768,
+      "ci_high": 81.11914406779661,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "adaptive_select - baseline",
+      "metric": "failed_attempts",
+      "diff": 0.01412227602905569,
+      "ci_low": 0.011341749058380413,
+      "ci_high": 0.01688539985203121,
+      "units": 590
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "adaptive_select - baseline",
+      "metric": "composite",
+      "diff": 0.009895575963718824,
+      "ci_low": 0.007875128543083906,
+      "ci_high": 0.012075035062358278,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "adaptive_select - baseline",
+      "metric": "recall_score",
+      "diff": 0.007338100907029481,
+      "ci_low": 0.005420964002267579,
+      "ci_high": 0.009393563350340138,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "adaptive_select - baseline",
+      "metric": "unaided_rate",
+      "diff": 0.0075498866213151924,
+      "ci_low": 0.005198242630385494,
+      "ci_high": 0.009998228458049879,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "adaptive_select - baseline",
+      "metric": "hint_cost",
+      "diff": -0.02764342403628119,
+      "ci_low": -0.03518968253968254,
+      "ci_high": -0.020551842403628125,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "adaptive_select - baseline",
+      "metric": "resonance_high",
+      "diff": 0.02055272108843537,
+      "ci_low": 0.01715456349206349,
+      "ci_high": 0.024006476757369603,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "adaptive_select - baseline",
+      "metric": "median_latency_ms",
+      "diff": -174.87085714285712,
+      "ci_low": -204.430863095238,
+      "ci_high": -147.05010357142856,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "adaptive_select - baseline",
+      "metric": "failed_attempts",
+      "diff": -0.020255668934240356,
+      "ci_low": -0.025979336734693877,
+      "ci_high": -0.014649007936507938,
+      "units": 350
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "adaptive_select - baseline",
+      "metric": "composite",
+      "diff": 0.012071399801587297,
+      "ci_low": 0.010264953249007929,
+      "ci_high": 0.013948944692460314,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "adaptive_select - baseline",
+      "metric": "recall_score",
+      "diff": 0.00997796130952381,
+      "ci_low": 0.008086234250992062,
+      "ci_high": 0.011883331225198416,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "adaptive_select - baseline",
+      "metric": "unaided_rate",
+      "diff": 0.0103953373015873,
+      "ci_low": 0.008175533234126982,
+      "ci_high": 0.012640897817460316,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "adaptive_select - baseline",
+      "metric": "hint_cost",
+      "diff": -0.03884920634920636,
+      "ci_low": -0.045974578373015884,
+      "ci_high": -0.03165732886904763,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "adaptive_select - baseline",
+      "metric": "resonance_high",
+      "diff": 0.020710813492063485,
+      "ci_low": 0.01800012400793651,
+      "ci_high": 0.023405518353174594,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "adaptive_select - baseline",
+      "metric": "median_latency_ms",
+      "diff": -163.8477916666667,
+      "ci_low": -188.98493854166676,
+      "ci_high": -138.94419270833333,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "adaptive_select - baseline",
+      "metric": "failed_attempts",
+      "diff": -0.02942113095238096,
+      "ci_low": -0.03527729414682541,
+      "ci_high": -0.02370322420634921,
+      "units": 400
+    },
+    {
+      "group": "all",
+      "comparison": "adaptive - random",
+      "metric": "composite",
+      "diff": -0.22285105869462207,
+      "ci_low": -0.22662991807332383,
+      "ci_high": -0.21888280938314378,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "adaptive - random",
+      "metric": "recall_score",
+      "diff": -0.2909733179341388,
+      "ci_low": -0.2955587521099858,
+      "ci_high": -0.2860709336502013,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "adaptive - random",
+      "metric": "unaided_rate",
+      "diff": -0.5223886519782042,
+      "ci_low": -0.5290871165008292,
+      "ci_high": -0.5150878494432599,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "adaptive - random",
+      "metric": "hint_cost",
+      "diff": 0.8802417969675433,
+      "ci_low": 0.8650711102226959,
+      "ci_high": 0.8942422670871831,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "adaptive - random",
+      "metric": "resonance_high",
+      "diff": -0.04150319829424307,
+      "ci_low": -0.04424361821843165,
+      "ci_high": -0.03855483742004264,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "adaptive - random",
+      "metric": "median_latency_ms",
+      "diff": -2563.1457835820897,
+      "ci_low": -2617.7128407960204,
+      "ci_high": -2509.767154539801,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "adaptive - random",
+      "metric": "failed_attempts",
+      "diff": -0.5515622778962331,
+      "ci_low": -0.5668797160033168,
+      "ci_high": -0.5368241641494907,
+      "units": 1340
+    },
+    {
+      "group": "exponential",
+      "comparison": "adaptive - random",
+      "metric": "composite",
+      "diff": -0.21538972369194587,
+      "ci_low": -0.22241123644179892,
+      "ci_high": -0.20809021228321573,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "adaptive - random",
+      "metric": "recall_score",
+      "diff": -0.2801694995590829,
+      "ci_low": -0.2890849841086126,
+      "ci_high": -0.27092347121178717,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "adaptive - random",
+      "metric": "unaided_rate",
+      "diff": -0.509592519106408,
+      "ci_low": -0.5224218933715462,
+      "ci_high": -0.49660018004115225,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "adaptive - random",
+      "metric": "hint_cost",
+      "diff": 0.8486445473251029,
+      "ci_low": 0.82115269510582,
+      "ci_high": 0.8756903751469725,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "adaptive - random",
+      "metric": "resonance_high",
+      "diff": -0.04569481187536743,
+      "ci_low": -0.050076333774250435,
+      "ci_high": -0.04144923023221635,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "adaptive - random",
+      "metric": "median_latency_ms",
+      "diff": -2284.396327160494,
+      "ci_low": -2373.04350154321,
+      "ci_high": -2193.9326080246915,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "adaptive - random",
+      "metric": "failed_attempts",
+      "diff": -0.4847185479129923,
+      "ci_low": -0.5080501175778953,
+      "ci_high": -0.46212706679894183,
+      "units": 540
+    },
+    {
+      "group": "power_law",
+      "comparison": "adaptive - random",
+      "metric": "composite",
+      "diff": -0.22840695039682538,
+      "ci_low": -0.23585484657738093,
+      "ci_high": -0.2207398335069444,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "adaptive - random",
+      "metric": "recall_score",
+      "diff": -0.2922667063492063,
+      "ci_low": -0.3019269584573412,
+      "ci_high": -0.28287661321924606,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "adaptive - random",
+      "metric": "unaided_rate",
+      "diff": -0.5442237103174604,
+      "ci_low": -0.5586409722222223,
+      "ci_high": -0.5292934027777777,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "adaptive - random",
+      "metric": "hint_cost",
+      "diff": 0.8859241071428571,
+      "ci_low": 0.8572441964285713,
+      "ci_high": 0.915465984623016,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "adaptive - random",
+      "metric": "resonance_high",
+      "diff": -0.058875496031746036,
+      "ci_low": -0.0632171130952381,
+      "ci_high": -0.05463392857142857,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "adaptive - random",
+      "metric": "median_latency_ms",
+      "diff": -2228.8111249999997,
+      "ci_low": -2323.390178125,
+      "ci_high": -2129.1289312500003,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "adaptive - random",
+      "metric": "failed_attempts",
+      "diff": -0.45684226190476196,
+      "ci_low": -0.4841601562500001,
+      "ci_high": -0.4297393601190476,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "adaptive - random",
+      "metric": "composite",
+      "diff": -0.22736796924603173,
+      "ci_low": -0.23256658355654758,
+      "ci_high": -0.2219620001488095,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "adaptive - random",
+      "metric": "recall_score",
+      "diff": -0.3042650843253968,
+      "ci_low": -0.30958747185019836,
+      "ci_high": -0.29882492708333325,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "adaptive - random",
+      "metric": "unaided_rate",
+      "diff": -0.517828373015873,
+      "ci_low": -0.5266307043650794,
+      "ci_high": -0.5085544146825397,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "adaptive - random",
+      "metric": "hint_cost",
+      "diff": 0.9172157738095237,
+      "ci_low": 0.8999862103174602,
+      "ci_high": 0.9342217013888889,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "adaptive - random",
+      "metric": "resonance_high",
+      "diff": -0.01847222222222222,
+      "ci_low": -0.023532093253968257,
+      "ci_high": -0.012984585813492064,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "adaptive - random",
+      "metric": "median_latency_ms",
+      "diff": -3273.7922083333333,
+      "ci_low": -3323.485760416667,
+      "ci_high": -3222.567557291666,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "adaptive - random",
+      "metric": "failed_attempts",
+      "diff": -0.7365213293650793,
+      "ci_low": -0.7551819320436507,
+      "ci_high": -0.7185952504960317,
+      "units": 400
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "adaptive - random",
+      "metric": "composite",
+      "diff": -0.20817839319343553,
+      "ci_low": -0.21571956418146354,
+      "ci_high": -0.20072910631893998,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "adaptive - random",
+      "metric": "recall_score",
+      "diff": -0.2643015469464622,
+      "ci_low": -0.27341972894807637,
+      "ci_high": -0.25483970254909866,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "adaptive - random",
+      "metric": "unaided_rate",
+      "diff": -0.5467877320419694,
+      "ci_low": -0.5608381843556632,
+      "ci_high": -0.5328844246031746,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "adaptive - random",
+      "metric": "hint_cost",
+      "diff": 0.7974889023405972,
+      "ci_low": 0.7686608740247511,
+      "ci_high": 0.8250329062415926,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "adaptive - random",
+      "metric": "resonance_high",
+      "diff": -0.06814097390368577,
+      "ci_low": -0.0714529106133979,
+      "ci_high": -0.0649025255582459,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "adaptive - random",
+      "metric": "median_latency_ms",
+      "diff": -1605.2553107344634,
+      "ci_low": -1657.7352655367233,
+      "ci_high": -1552.5848269774012,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "adaptive - random",
+      "metric": "failed_attempts",
+      "diff": -0.2863007801990853,
+      "ci_low": -0.29459939131019636,
+      "ci_high": -0.27776512476459514,
+      "units": 590
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "adaptive - random",
+      "metric": "composite",
+      "diff": -0.2568931904761904,
+      "ci_low": -0.2614225128968254,
+      "ci_high": -0.25226659946145125,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "adaptive - random",
+      "metric": "recall_score",
+      "diff": -0.3391848696145124,
+      "ci_low": -0.34372846697845805,
+      "ci_high": -0.33467737003968245,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "adaptive - random",
+      "metric": "unaided_rate",
+      "diff": -0.5758049886621315,
+      "ci_low": -0.5816258219954649,
+      "ci_high": -0.5697535997732426,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "adaptive - random",
+      "metric": "hint_cost",
+      "diff": 1.023032879818594,
+      "ci_low": 1.0081698837868482,
+      "ci_high": 1.038174929138322,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "adaptive - random",
+      "metric": "resonance_high",
+      "diff": -0.03276587301587301,
+      "ci_low": -0.037507057823129256,
+      "ci_high": -0.027933361678004538,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "adaptive - random",
+      "metric": "median_latency_ms",
+      "diff": -2985.067238095238,
+      "ci_low": -3022.5351523809527,
+      "ci_high": -2948.7828904761905,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "adaptive - random",
+      "metric": "failed_attempts",
+      "diff": -0.6195283446712018,
+      "ci_low": -0.6326054846938777,
+      "ci_high": -0.6070581916099773,
+      "units": 350
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "adaptive - random",
+      "metric": "composite",
+      "diff": -0.21470637499999998,
+      "ci_low": -0.2191132003472222,
+      "ci_high": -0.2101184913194444,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "adaptive - random",
+      "metric": "recall_score",
+      "diff": -0.2881290724206349,
+      "ci_low": -0.29244893204365074,
+      "ci_high": -0.28375168836805553,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "adaptive - random",
+      "metric": "unaided_rate",
+      "diff": -0.43966071428571424,
+      "ci_low": -0.4453930803571429,
+      "ci_high": -0.43380380704365085,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "adaptive - random",
+      "metric": "hint_cost",
+      "diff": 0.8773601190476189,
+      "ci_low": 0.8625967013888889,
+      "ci_high": 0.8921895709325397,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "adaptive - random",
+      "metric": "resonance_high",
+      "diff": -0.009857638888888886,
+      "ci_low": -0.014695076884920635,
+      "ci_high": -0.0051327380952380965,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "adaptive - random",
+      "metric": "median_latency_ms",
+      "diff": -3606.852958333333,
+      "ci_low": -3643.535247916667,
+      "ci_high": -3568.602348958333,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "adaptive - random",
+      "metric": "failed_attempts",
+      "diff": -0.8833526785714285,
+      "ci_low": -0.8983449280753968,
+      "ci_high": -0.8679971726190476,
+      "units": 400
+    },
+    {
+      "group": "all",
+      "comparison": "baseline - random",
+      "metric": "composite",
+      "diff": 0.00416172115612414,
+      "ci_low": 0.0031127959680762847,
+      "ci_high": 0.005297431540215584,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "baseline - random",
+      "metric": "recall_score",
+      "diff": -9.854003790574175e-06,
+      "ci_low": -0.0007959968757403458,
+      "ci_high": 0.0008249182658137824,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "baseline - random",
+      "metric": "unaided_rate",
+      "diff": 0.0005713989575929869,
+      "ci_low": -0.0004733734600805517,
+      "ci_high": 0.0016995898483771585,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "baseline - random",
+      "metric": "hint_cost",
+      "diff": 0.0006694207533759782,
+      "ci_low": -0.002387404495380243,
+      "ci_high": 0.0035884787372660485,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "baseline - random",
+      "metric": "resonance_high",
+      "diff": 0.0007772151149016842,
+      "ci_low": -0.00020652318763326002,
+      "ci_high": 0.001780946458185265,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "baseline - random",
+      "metric": "median_latency_ms",
+      "diff": 8.238644278606978,
+      "ci_low": -0.8253208955223765,
+      "ci_high": 16.94514085820896,
+      "units": 1340
+    },
+    {
+      "group": "all",
+      "comparison": "baseline - random",
+      "metric": "failed_attempts",
+      "diff": -0.0005417851220090005,
+      "ci_low": -0.0029615427327647414,
+      "ci_high": 0.0017580660684671865,
+      "units": 1340
+    },
+    {
+      "group": "exponential",
+      "comparison": "baseline - random",
+      "metric": "composite",
+      "diff": 0.004492734420928866,
+      "ci_low": 0.002912069940476192,
+      "ci_high": 0.006262633395796592,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "baseline - random",
+      "metric": "recall_score",
+      "diff": 0.00014633671369782027,
+      "ci_low": -0.0011567184744268124,
+      "ci_high": 0.0014312305261610782,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "baseline - random",
+      "metric": "unaided_rate",
+      "diff": 0.0009281305114638446,
+      "ci_low": -0.0008069701646090532,
+      "ci_high": 0.0026235210905349807,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "baseline - random",
+      "metric": "hint_cost",
+      "diff": 0.00024691358024691836,
+      "ci_low": -0.0044169789829511955,
+      "ci_high": 0.0049361221340387925,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "baseline - random",
+      "metric": "resonance_high",
+      "diff": 0.0006705614344503233,
+      "ci_low": -0.0008894308495002939,
+      "ci_high": 0.0022479699441505024,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "baseline - random",
+      "metric": "median_latency_ms",
+      "diff": 9.291358024691348,
+      "ci_low": -4.977876543209895,
+      "ci_high": 23.05774459876539,
+      "units": 540
+    },
+    {
+      "group": "exponential",
+      "comparison": "baseline - random",
+      "metric": "failed_attempts",
+      "diff": -0.0013227513227513212,
+      "ci_low": -0.0050854736184597245,
+      "ci_high": 0.002371555335097005,
+      "units": 540
+    },
+    {
+      "group": "power_law",
+      "comparison": "baseline - random",
+      "metric": "composite",
+      "diff": 0.0037069672619047577,
+      "ci_low": 0.0020154166914682498,
+      "ci_high": 0.0055204888144841265,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "baseline - random",
+      "metric": "recall_score",
+      "diff": 0.0005202132936507932,
+      "ci_low": -0.0007080135168650866,
+      "ci_high": 0.0017875262896825373,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "baseline - random",
+      "metric": "unaided_rate",
+      "diff": 0.0010510912698412712,
+      "ci_low": -0.0005765252976190501,
+      "ci_high": 0.0026999255952380946,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "baseline - random",
+      "metric": "hint_cost",
+      "diff": -0.0012306547619047622,
+      "ci_low": -0.005804451884920629,
+      "ci_high": 0.003173301091269841,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "baseline - random",
+      "metric": "resonance_high",
+      "diff": 0.0015446428571428627,
+      "ci_low": -0.000252033730158724,
+      "ci_high": 0.0033260292658730236,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "baseline - random",
+      "metric": "median_latency_ms",
+      "diff": 5.941958333333376,
+      "ci_low": -8.444711458333307,
+      "ci_high": 19.780100000000008,
+      "units": 400
+    },
+    {
+      "group": "power_law",
+      "comparison": "baseline - random",
+      "metric": "failed_attempts",
+      "diff": -0.0012137896825396813,
+      "ci_low": -0.004732167658730156,
+      "ci_high": 0.0022692460317460324,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "baseline - random",
+      "metric": "composite",
+      "diff": 0.004169607142857141,
+      "ci_low": 0.0020682495287698416,
+      "ci_high": 0.0064184091517857115,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "baseline - random",
+      "metric": "recall_score",
+      "diff": -0.0007507787698412741,
+      "ci_low": -0.002438500868055558,
+      "ci_high": 0.0008604578373015817,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "baseline - random",
+      "metric": "unaided_rate",
+      "diff": -0.000389880952380955,
+      "ci_low": -0.0025671875000000026,
+      "ci_high": 0.0017033110119047594,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "baseline - random",
+      "metric": "hint_cost",
+      "diff": 0.003139880952380949,
+      "ci_low": -0.0027128472222222194,
+      "ci_high": 0.00924661458333332,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "baseline - random",
+      "metric": "resonance_high",
+      "diff": 0.00015376984126984323,
+      "ci_low": -0.0016423735119047613,
+      "ci_high": 0.0019122271825396818,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "baseline - random",
+      "metric": "median_latency_ms",
+      "diff": 9.114166666666684,
+      "ci_low": -10.23662499999995,
+      "ci_high": 28.039483333333333,
+      "units": 400
+    },
+    {
+      "group": "retrograde_gradient",
+      "comparison": "baseline - random",
+      "metric": "failed_attempts",
+      "diff": 0.001184523809523813,
+      "ci_low": -0.0034877356150793664,
+      "ci_high": 0.005774379960317466,
+      "units": 400
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "baseline - random",
+      "metric": "composite",
+      "diff": 0.004373407990314768,
+      "ci_low": 0.0028437561037126685,
+      "ci_high": 0.005947040102905566,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "baseline - random",
+      "metric": "recall_score",
+      "diff": 0.0003128295668549876,
+      "ci_low": -0.000585474761232176,
+      "ci_high": 0.0012372585418348112,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "baseline - random",
+      "metric": "unaided_rate",
+      "diff": 0.000767756255044392,
+      "ci_low": -0.0005962806026365321,
+      "ci_high": 0.0021302041296744705,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "baseline - random",
+      "metric": "hint_cost",
+      "diff": -0.000644336830777508,
+      "ci_low": -0.003954810667204731,
+      "ci_high": 0.002515822571966643,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "baseline - random",
+      "metric": "resonance_high",
+      "diff": 0.0012415926822706505,
+      "ci_low": -0.00010372948614474056,
+      "ci_high": 0.0026476493139628732,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "baseline - random",
+      "metric": "median_latency_ms",
+      "diff": 9.119971751412423,
+      "ci_low": 0.5488269774011428,
+      "ci_high": 17.89125988700563,
+      "units": 590
+    },
+    {
+      "group": "healthy_baseline",
+      "comparison": "baseline - random",
+      "metric": "failed_attempts",
+      "diff": -0.0017130750605326868,
+      "ci_low": -0.004272405501748722,
+      "ci_high": 0.0008988179311272517,
+      "units": 590
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "baseline - random",
+      "metric": "composite",
+      "diff": 0.0037167698412698394,
+      "ci_low": 0.001679352380952376,
+      "ci_high": 0.005837748185941042,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "baseline - random",
+      "metric": "recall_score",
+      "diff": -0.0008989002267573747,
+      "ci_low": -0.002674150651927445,
+      "ci_high": 0.0008395916950113281,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "baseline - random",
+      "metric": "unaided_rate",
+      "diff": -0.0008469387755102074,
+      "ci_low": -0.0031560799319727954,
+      "ci_high": 0.0014257653061224452,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "baseline - random",
+      "metric": "hint_cost",
+      "diff": 0.003727891156462582,
+      "ci_low": -0.0026550170068027367,
+      "ci_high": 0.010323526077097508,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "baseline - random",
+      "metric": "resonance_high",
+      "diff": 0.0005997732426303878,
+      "ci_low": -0.0015697845804988632,
+      "ci_high": 0.0025487953514739263,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "baseline - random",
+      "metric": "median_latency_ms",
+      "diff": 19.854142857142822,
+      "ci_low": 0.10657380952379672,
+      "ci_high": 41.15874761904754,
+      "units": 350
+    },
+    {
+      "group": "mild_decline",
+      "comparison": "baseline - random",
+      "metric": "failed_attempts",
+      "diff": 0.0008231292517006819,
+      "ci_low": -0.004289143990929701,
+      "ci_high": 0.005916269841269844,
+      "units": 350
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "baseline - random",
+      "metric": "composite",
+      "diff": 0.004238815476190476,
+      "ci_low": 0.0022679547123015853,
+      "ci_high": 0.006306616121031748,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "baseline - random",
+      "metric": "recall_score",
+      "diff": 0.0002921031746031727,
+      "ci_low": -0.0013487527281746008,
+      "ci_high": 0.0019358018353174537,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "baseline - random",
+      "metric": "unaided_rate",
+      "diff": 0.0015228174603174594,
+      "ci_low": -0.0005952628968253976,
+      "ci_high": 0.0036603546626984124,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "baseline - random",
+      "metric": "hint_cost",
+      "diff": -6.894841269840884e-05,
+      "ci_low": -0.006077145337301588,
+      "ci_high": 0.006081646825396835,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "baseline - random",
+      "metric": "resonance_high",
+      "diff": 0.0002475198412698434,
+      "ci_low": -0.0015479290674603157,
+      "ci_high": 0.0021561383928571424,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "baseline - random",
+      "metric": "median_latency_ms",
+      "diff": -3.2248749999999133,
+      "ci_low": -23.417104166666554,
+      "ci_high": 17.68325937500003,
+      "units": 400
+    },
+    {
+      "group": "moderate_decline",
+      "comparison": "baseline - random",
+      "metric": "failed_attempts",
+      "diff": -8.432539682535211e-06,
+      "ci_low": -0.0051889384920634826,
+      "ci_high": 0.004845721726190483,
+      "units": 400
+    }
+  ],
+  "sensitivity": [
+    {
+      "weights": "proposed",
+      "w_recall_res_hint": [
+        0.6,
+        0.2,
+        0.2
+      ],
+      "diff": -0.22701277985074625,
+      "ci_low": -0.230648020714878,
+      "ci_high": -0.2231317410122009,
+      "verdict": "baseline better"
+    },
+    {
+      "weights": "recall_light",
+      "w_recall_res_hint": [
+        0.4,
+        0.3,
+        0.3
+      ],
+      "diff": -0.19503743781094526,
+      "ci_low": -0.19829531211131837,
+      "ci_high": -0.191603771658819,
+      "verdict": "baseline better"
+    },
+    {
+      "weights": "recall_heavy",
+      "w_recall_res_hint": [
+        0.8,
+        0.1,
+        0.1
+      ],
+      "diff": -0.25898812189054726,
+      "ci_low": -0.2631594308702026,
+      "ci_high": -0.25469668847355487,
+      "verdict": "baseline better"
+    }
+  ],
+  "sensitivity_select": [
+    {
+      "weights": "proposed",
+      "w_recall_res_hint": [
+        0.6,
+        0.2,
+        0.2
+      ],
+      "diff": 0.002879020966595593,
+      "ci_low": 0.0017755792836413157,
+      "ci_high": 0.0038791967691305367,
+      "verdict": "adaptive_select better"
+    },
+    {
+      "weights": "recall_light",
+      "w_recall_res_hint": [
+        0.4,
+        0.3,
+        0.3
+      ],
+      "diff": 0.002900065002369106,
+      "ci_low": 0.0017354623608149726,
+      "ci_high": 0.003977432595208479,
+      "verdict": "adaptive_select better"
+    },
+    {
+      "weights": "recall_heavy",
+      "w_recall_res_hint": [
+        0.8,
+        0.1,
+        0.1
+      ],
+      "diff": 0.0028579769308220817,
+      "ci_low": 0.0018265305207593014,
+      "ci_high": 0.0038089431303304886,
+      "verdict": "adaptive_select better"
+    }
+  ],
+  "example_session": {
+    "session_index": 10,
+    "cues": 7,
+    "recall_score": 0.3785714285714286,
+    "hint_cost": 1.8571428571428572,
+    "unaided_rate": 0.0,
+    "resonance_high": 0.5714285714285714,
+    "resonance_medium": 0.14285714285714285,
+    "resonance_low": 0.2857142857142857,
+    "median_latency_ms": 4578.0,
+    "failed_attempts": 0.2857142857142857,
+    "coverage_ok": true,
+    "composite_proposed": 0.44857142857142857,
+    "composite_recall_light": 0.48357142857142854,
+    "composite_recall_heavy": 0.4135714285714287,
+    "composite": 0.44857142857142857,
+    "policy": "adaptive",
+    "family_id": "gen-v2-001",
+    "seed": 101,
+    "forgetting_rule": "retrograde_gradient",
+    "profile": "moderate_decline"
+  },
+  "units": 1340
+}

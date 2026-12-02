@@ -137,6 +137,7 @@ services:
       - ./data/synthetic:/data/synthetic:ro
       - ./data/raw:/data/raw:ro
       - ./data/uploads:/data/uploads
+      - ./data/cache:/data/cache:ro  # recorded Ask answers replayed in mock mode
       - ./logs:/logs
     ports:
       - "127.0.0.1:${API_PORT:-8000}:${API_PORT:-8000}"  # no login yet: localhost only
@@ -205,6 +206,12 @@ services:
       MOCK_MODELS: ${MOCK_MODELS:-true}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}  # writes text, photos and speech in real mode
       GENERATOR_MODEL: ${GENERATOR_MODEL:-gpt-5-mini-2025-08-07}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}  # the Claude writer (v3)
+      GENERATOR_MODEL_OPENAI: ${GENERATOR_MODEL_OPENAI:-gpt-6-luna}
+      GENERATOR_MODEL_ANTHROPIC: ${GENERATOR_MODEL_ANTHROPIC:-claude-haiku-5-5}
+      GENERATOR_MODEL_GEMINI: ${GENERATOR_MODEL_GEMINI:-gemini-3.8-flash}
+      GCP_PROJECT: ${GCP_PROJECT:-}  # Gemini on Vertex AI (needs ADC; easiest from the host: make synth)
+      GEMINI_LOCATION: ${GEMINI_LOCATION:-global}
       EXTRACTION_MODEL: ${EXTRACTION_MODEL:-gpt-5-mini-2025-08-07}
       IMAGE_GEN_MODEL: ${IMAGE_GEN_MODEL:-gpt-image-2-2026-04-21}
       TTS_MODEL: ${TTS_MODEL:-gpt-4o-mini-tts-2025-12-15}

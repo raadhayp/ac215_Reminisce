@@ -4,30 +4,37 @@ Before any paid call the generator prints what it expects to spend. If the estim
 `max_cost_usd` in the config, it stops unless `--yes` was passed. Mock mode never pays.
 """
 
-from generator.config import Prices
+from generator.config import Prices, TextPrice
 
 # Rough token sizes for one LLM-written family, used only for the estimate.
 PROMPT_TOKENS_PER_FAMILY = 2500
 OUTPUT_TOKENS_PER_UPLOAD = 450  # prose plus the model's reasoning tokens
 REASONING_TOKENS_PER_FAMILY = 1500
+PERSONA_TOKENS_PER_FAMILY = 400  # persona instructions and style sentences (v3+)
 
 
 class CostGuardError(RuntimeError):
     """Raised when an estimate is above the limit and --yes was not given."""
 
 
-def text_cost(prices: Prices, input_tokens: int, output_tokens: int) -> float:
-    """USD for one or more text calls."""
-    return (
-        input_tokens * prices.text_input_per_mtok + output_tokens * prices.text_output_per_mtok
-    ) / 1_000_000
+def text_cost(prices: Prices | TextPrice, input_tokens: int, output_tokens: int) -> float:
+    """USD for text calls, at the config's default writer price or one provider's price."""
+    if isinstance(prices, Prices):
+        prices = prices.writer(None)
+    return (input_tokens * prices.input_per_mtok + output_tokens * prices.output_per_mtok) / 1e6
 
 
-def estimate_write(prices: Prices, n_families: int, n_uploads: int) -> float:
-    """USD estimate for writing n families (one call each, before retries)."""
-    tokens_in = n_families * PROMPT_TOKENS_PER_FAMILY
+def estimate_write(
+    prices: Prices,
+    n_families: int,
+    n_uploads: int,
+    provider: str | None = None,
+    personas: bool = False,
+) -> float:
+    """USD estimate for writing n families with one provider (one call each, before retries)."""
+    prompt = PROMPT_TOKENS_PER_FAMILY + (PERSONA_TOKENS_PER_FAMILY if personas else 0)
     tokens_out = n_uploads * OUTPUT_TOKENS_PER_UPLOAD + n_families * REASONING_TOKENS_PER_FAMILY
-    return text_cost(prices, tokens_in, tokens_out)
+    return text_cost(prices.writer(provider), n_families * prompt, tokens_out)
 
 
 def estimate_media(prices: Prices, n_photos: int, tts_chars: int) -> float:

@@ -8,7 +8,7 @@ any of this runs; `select()` implements exactly that text.
     E1  which model family?       six families, full features, default settings
     E2  which features matter?     HLR (and logistic) on growing feature sets
     E3  tuning                     a grid sweep per tunable family (<= 15 runs each)
-    E4  wrong assumptions          train on exponential-forgetting families only, test on the others
+    E4  wrong assumptions          train on one forgetting rule's families, test on the others
     E5  more data                  25 / 50 / 100% of training families
 """
 
@@ -23,8 +23,11 @@ from reminisce_common.features import FEATURE_SETS
 from trainer import evaluate, metrics, tracking, train
 from trainer.models import SIMPLICITY
 
+# Where results and figures go; `trainer experiments --results-dir/--figures-dir` change them
+# (e.g. one folder per data version), the defaults are the Milestone 3 (v2) run.
 RESULTS = Path(__file__).resolve().parents[1] / "experiments" / "results"
 FIGURES = Path(__file__).resolve().parents[3] / "docs" / "examples" / "figures"
+RULES = ("exponential", "power_law", "retrograde_gradient")
 FAMILY_ORDER = ("constant", "per_memory", "logistic", "lightgbm", "mlp", "hlr")
 TUNABLE = ("hlr", "logistic", "lightgbm", "mlp")
 GRIDS = {
@@ -88,10 +91,13 @@ def _grid(grid: dict) -> list[dict]:
     return combos
 
 
-def e3(df: pd.DataFrame, dv: str) -> list[dict]:
-    """A grid sweep per tunable family. Uses W&B sweeps when online, a plain loop offline."""
+def e3(df: pd.DataFrame, dv: str, families: tuple[str, ...] = TUNABLE) -> list[dict]:
+    """A grid sweep per tunable family. Uses W&B sweeps when online, a plain loop offline.
+
+    `families` lets one Vertex AI job run one family's grid (vertex/e3_vertex.sh).
+    """
     results = []
-    for fam in TUNABLE:
+    for fam in families:
         if tracking.mode() == "online":
             results += _wandb_sweep(df, dv, fam)
         else:
@@ -209,32 +215,43 @@ def select(e1_results: list[dict], e3_results: list[dict]) -> dict:
     }
 
 
-def e4(df: pd.DataFrame, dv: str, families: tuple[str, ...]) -> list[dict]:
-    """Train on exponential-forgetting families only (train+val), test on each other rule."""
+def e4(
+    df: pd.DataFrame, dv: str, families: tuple[str, ...], train_rules: tuple[str, ...] = RULES
+) -> list[dict]:
+    """Generalization across forgetting rules: train on one rule's families, test on all.
+
+    For each training rule, models are fit on that rule's train+val families and scored on
+    that rule's held-out test families (the in-distribution reference) and on every family
+    of each other rule (never seen in training).
+    """
     pool = df["split"].isin(["train", "val"])
-    train_mask = pool & (df["forgetting_rule"] == "exponential")
     out = []
-    for fam in families:
-        for rule in ("exponential", "power_law", "retrograde_gradient"):
-            # In-distribution reference: exponential families held out from training (test).
-            eval_mask = (
-                (df["split"] == "test") & (df["forgetting_rule"] == rule)
-                if rule == "exponential"
-                else (df["forgetting_rule"] == rule)
-            )
-            r = train.run(
-                df,
-                dv,
-                fam,
-                "full",
-                group="E4",
-                name=f"E4-{fam}-on-{rule}",
-                eval_split="e4",
-                train_mask=train_mask,
-                eval_mask=eval_mask,
-                extra_config={"train_rule": "exponential", "test_rule": rule},
-            )
-            out.append({**r, "test_rule": rule})
+    for train_rule in train_rules:
+        train_mask = pool & (df["forgetting_rule"] == train_rule)
+        if not train_mask.any():
+            continue
+        for fam in families:
+            for rule in RULES:
+                eval_mask = (
+                    (df["split"] == "test") & (df["forgetting_rule"] == rule)
+                    if rule == train_rule
+                    else (df["forgetting_rule"] == rule)
+                )
+                if not eval_mask.any():
+                    continue
+                r = train.run(
+                    df,
+                    dv,
+                    fam,
+                    "full",
+                    group="E4",
+                    name=f"E4-{fam}-{train_rule}-on-{rule}",
+                    eval_split="e4",
+                    train_mask=train_mask,
+                    eval_mask=eval_mask,
+                    extra_config={"train_rule": train_rule, "test_rule": rule},
+                )
+                out.append({**r, "train_rule": train_rule, "test_rule": rule})
     return out
 
 
@@ -283,7 +300,9 @@ def final_test(df: pd.DataFrame, dv: str, selection: dict, out_dir: str | None):
         reliability, f"{selection['winner']} on test families", FIGURES / "calibration_test.png"
     )
     oracle = metrics.evaluate(test["y"].to_numpy(), test["true_p"].to_numpy())
-    return {**_strip(r), "reliability": reliability, "oracle_true_p": oracle}, r["model"]
+    per_memory = evaluate.per_memory_report(test, r["predictions"])
+    result = {**_strip(r), "reliability": reliability, "oracle_true_p": oracle}
+    return {**result, "per_memory": per_memory}, r["model"]
 
 
 def policy_evaluation(

@@ -1,0 +1,857 @@
+[
+  {
+    "name": "E4-hlr-exponential-on-exponential",
+    "group": "E4",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6381934021908815,
+      "log_loss": 0.6762933380788637,
+      "brier": 0.22838684769198875,
+      "ece": 0.10291953238839786,
+      "n": 33012,
+      "base_rate": 0.6438264873379377
+    },
+    "run_id": "y47ezcah",
+    "run_url": null,
+    "train_rule": "exponential",
+    "test_rule": "exponential"
+  },
+  {
+    "name": "E4-hlr-exponential-on-power_law",
+    "group": "E4",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6294786082528471,
+      "log_loss": 0.6726841772778734,
+      "brier": 0.22606171622680118,
+      "ece": 0.1021535931153203,
+      "n": 121206,
+      "base_rate": 0.659422800851443
+    },
+    "run_id": "9s6i2s1p",
+    "run_url": null,
+    "train_rule": "exponential",
+    "test_rule": "power_law"
+  },
+  {
+    "name": "E4-hlr-exponential-on-retrograde_gradient",
+    "group": "E4",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6017519602557838,
+      "log_loss": 0.7606911471580479,
+      "brier": 0.26574903102142455,
+      "ece": 0.13530871896055893,
+      "n": 121902,
+      "base_rate": 0.532173385178258
+    },
+    "run_id": "8csvo68q",
+    "run_url": null,
+    "train_rule": "exponential",
+    "test_rule": "retrograde_gradient"
+  },
+  {
+    "name": "E4-per_memory-exponential-on-exponential",
+    "group": "E4",
+    "family": "per_memory",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6242185015676307,
+      "log_loss": 0.6437995927341085,
+      "brier": 0.22608413028260943,
+      "ece": 0.06472844134191774,
+      "n": 33012,
+      "base_rate": 0.6438264873379377
+    },
+    "run_id": "1gfdeoa0",
+    "run_url": null,
+    "train_rule": "exponential",
+    "test_rule": "exponential"
+  },
+  {
+    "name": "E4-per_memory-exponential-on-power_law",
+    "group": "E4",
+    "family": "per_memory",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.619440915562496,
+      "log_loss": 0.6364461530149527,
+      "brier": 0.22242479766773715,
+      "ece": 0.056415205302444885,
+      "n": 121206,
+      "base_rate": 0.659422800851443
+    },
+    "run_id": "cbas1k4k",
+    "run_url": null,
+    "train_rule": "exponential",
+    "test_rule": "power_law"
+  },
+  {
+    "name": "E4-per_memory-exponential-on-retrograde_gradient",
+    "group": "E4",
+    "family": "per_memory",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6007032004926653,
+      "log_loss": 0.6879676355563745,
+      "brier": 0.24632970008794575,
+      "ece": 0.07377420192206322,
+      "n": 121902,
+      "base_rate": 0.532173385178258
+    },
+    "run_id": "yeaj4fjp",
+    "run_url": null,
+    "train_rule": "exponential",
+    "test_rule": "retrograde_gradient"
+  },
+  {
+    "name": "E4-logistic-exponential-on-exponential",
+    "group": "E4",
+    "family": "logistic",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6655451830701494,
+      "log_loss": 0.611978459369685,
+      "brier": 0.2115854592596178,
+      "ece": 0.014180299887028774,
+      "n": 33012,
+      "base_rate": 0.6438264873379377
+    },
+    "run_id": "6xqmgwjt",
+    "run_url": null,
+    "train_rule": "exponential",
+    "test_rule": "exponential"
+  },
+  {
+    "name": "E4-logistic-exponential-on-power_law",
+    "group": "E4",
+    "family": "logistic",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6552064021926193,
+      "log_loss": 0.6082613116200011,
+      "brier": 0.20977702978876359,
+      "ece": 0.019655074266981796,
+      "n": 121206,
+      "base_rate": 0.659422800851443
+    },
+    "run_id": "lnunbj1v",
+    "run_url": null,
+    "train_rule": "exponential",
+    "test_rule": "power_law"
+  },
+  {
+    "name": "E4-logistic-exponential-on-retrograde_gradient",
+    "group": "E4",
+    "family": "logistic",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.614348191190289,
+      "log_loss": 0.6734631474535359,
+      "brier": 0.2400600187232647,
+      "ece": 0.02933838225182316,
+      "n": 121902,
+      "base_rate": 0.532173385178258
+    },
+    "run_id": "6tld0amz",
+    "run_url": null,
+    "train_rule": "exponential",
+    "test_rule": "retrograde_gradient"
+  },
+  {
+    "name": "E4-lightgbm-exponential-on-exponential",
+    "group": "E4",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6776913493509594,
+      "log_loss": 0.6038731957039495,
+      "brier": 0.20799074193891084,
+      "ece": 0.010308503706034587,
+      "n": 33012,
+      "base_rate": 0.6438264873379377
+    },
+    "run_id": "9rhnvzvo",
+    "run_url": null,
+    "train_rule": "exponential",
+    "test_rule": "exponential"
+  },
+  {
+    "name": "E4-lightgbm-exponential-on-power_law",
+    "group": "E4",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6629190981490727,
+      "log_loss": 0.6049332066459345,
+      "brier": 0.2082005212217439,
+      "ece": 0.020479031709077535,
+      "n": 121206,
+      "base_rate": 0.659422800851443
+    },
+    "run_id": "dgf7kipk",
+    "run_url": null,
+    "train_rule": "exponential",
+    "test_rule": "power_law"
+  },
+  {
+    "name": "E4-lightgbm-exponential-on-retrograde_gradient",
+    "group": "E4",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6215267264984092,
+      "log_loss": 0.6663744686182389,
+      "brier": 0.23684098183263985,
+      "ece": 0.02652829065853645,
+      "n": 121902,
+      "base_rate": 0.532173385178258
+    },
+    "run_id": "rm1j7pvl",
+    "run_url": null,
+    "train_rule": "exponential",
+    "test_rule": "retrograde_gradient"
+  },
+  {
+    "name": "E4-mlp-exponential-on-exponential",
+    "group": "E4",
+    "family": "mlp",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6764901886613244,
+      "log_loss": 0.60434783392093,
+      "brier": 0.20821783424271728,
+      "ece": 0.009863494454143877,
+      "n": 33012,
+      "base_rate": 0.6438264873379377
+    },
+    "run_id": "u219v026",
+    "run_url": null,
+    "train_rule": "exponential",
+    "test_rule": "exponential"
+  },
+  {
+    "name": "E4-mlp-exponential-on-power_law",
+    "group": "E4",
+    "family": "mlp",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6613054854325522,
+      "log_loss": 0.6052980343404778,
+      "brier": 0.20841199744534408,
+      "ece": 0.022391946319941153,
+      "n": 121206,
+      "base_rate": 0.659422800851443
+    },
+    "run_id": "jys8fuol",
+    "run_url": null,
+    "train_rule": "exponential",
+    "test_rule": "power_law"
+  },
+  {
+    "name": "E4-mlp-exponential-on-retrograde_gradient",
+    "group": "E4",
+    "family": "mlp",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6280572247006223,
+      "log_loss": 0.6637180884568189,
+      "brier": 0.2355515245873103,
+      "ece": 0.019873559659644185,
+      "n": 121902,
+      "base_rate": 0.532173385178258
+    },
+    "run_id": "5eg0sv5t",
+    "run_url": null,
+    "train_rule": "exponential",
+    "test_rule": "retrograde_gradient"
+  },
+  {
+    "name": "E4-hlr-power_law-on-exponential",
+    "group": "E4",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6329691686000722,
+      "log_loss": 0.7041216034886414,
+      "brier": 0.23787819347828068,
+      "ece": 0.11626860958503647,
+      "n": 161236,
+      "base_rate": 0.6249782926889776
+    },
+    "run_id": "34vq5k74",
+    "run_url": null,
+    "train_rule": "power_law",
+    "test_rule": "exponential"
+  },
+  {
+    "name": "E4-hlr-power_law-on-power_law",
+    "group": "E4",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6334105041590434,
+      "log_loss": 0.700289881919627,
+      "brier": 0.23662792867620142,
+      "ece": 0.12229204654835849,
+      "n": 23984,
+      "base_rate": 0.6355903935957304
+    },
+    "run_id": "wlblqz4f",
+    "run_url": null,
+    "train_rule": "power_law",
+    "test_rule": "power_law"
+  },
+  {
+    "name": "E4-hlr-power_law-on-retrograde_gradient",
+    "group": "E4",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6002684636013152,
+      "log_loss": 0.7819704641310842,
+      "brier": 0.2720902529595007,
+      "ece": 0.15115528007307347,
+      "n": 121902,
+      "base_rate": 0.532173385178258
+    },
+    "run_id": "81sl0fpg",
+    "run_url": null,
+    "train_rule": "power_law",
+    "test_rule": "retrograde_gradient"
+  },
+  {
+    "name": "E4-per_memory-power_law-on-exponential",
+    "group": "E4",
+    "family": "per_memory",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6099633332957795,
+      "log_loss": 0.6580192439150528,
+      "brier": 0.23235539566107902,
+      "ece": 0.06942284179542103,
+      "n": 161236,
+      "base_rate": 0.6249782926889776
+    },
+    "run_id": "l8r1epuq",
+    "run_url": null,
+    "train_rule": "power_law",
+    "test_rule": "exponential"
+  },
+  {
+    "name": "E4-per_memory-power_law-on-power_law",
+    "group": "E4",
+    "family": "per_memory",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6192419518171834,
+      "log_loss": 0.6467183533668033,
+      "brier": 0.2274452808310796,
+      "ece": 0.05914637665895283,
+      "n": 23984,
+      "base_rate": 0.6355903935957304
+    },
+    "run_id": "vfyg73zj",
+    "run_url": null,
+    "train_rule": "power_law",
+    "test_rule": "power_law"
+  },
+  {
+    "name": "E4-per_memory-power_law-on-retrograde_gradient",
+    "group": "E4",
+    "family": "per_memory",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.5972862227372993,
+      "log_loss": 0.690926291259842,
+      "brier": 0.24757554730028944,
+      "ece": 0.07223203118694452,
+      "n": 121902,
+      "base_rate": 0.532173385178258
+    },
+    "run_id": "dzurq1z1",
+    "run_url": null,
+    "train_rule": "power_law",
+    "test_rule": "retrograde_gradient"
+  },
+  {
+    "name": "E4-logistic-power_law-on-exponential",
+    "group": "E4",
+    "family": "logistic",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6578962615661756,
+      "log_loss": 0.6258887067535505,
+      "brier": 0.21797185803572705,
+      "ece": 0.022545148763214375,
+      "n": 161236,
+      "base_rate": 0.6249782926889776
+    },
+    "run_id": "nm52pblv",
+    "run_url": null,
+    "train_rule": "power_law",
+    "test_rule": "exponential"
+  },
+  {
+    "name": "E4-logistic-power_law-on-power_law",
+    "group": "E4",
+    "family": "logistic",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6655772432804714,
+      "log_loss": 0.6184148867247741,
+      "brier": 0.21478255183324782,
+      "ece": 0.02607229410650359,
+      "n": 23984,
+      "base_rate": 0.6355903935957304
+    },
+    "run_id": "l8jkd6lx",
+    "run_url": null,
+    "train_rule": "power_law",
+    "test_rule": "power_law"
+  },
+  {
+    "name": "E4-logistic-power_law-on-retrograde_gradient",
+    "group": "E4",
+    "family": "logistic",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6141529635336366,
+      "log_loss": 0.6809143988922967,
+      "brier": 0.24347146870504913,
+      "ece": 0.06533322750477524,
+      "n": 121902,
+      "base_rate": 0.532173385178258
+    },
+    "run_id": "cqaysvdk",
+    "run_url": null,
+    "train_rule": "power_law",
+    "test_rule": "retrograde_gradient"
+  },
+  {
+    "name": "E4-lightgbm-power_law-on-exponential",
+    "group": "E4",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6642487479561071,
+      "log_loss": 0.6212187341402914,
+      "brier": 0.21582547147833153,
+      "ece": 0.02640539621626048,
+      "n": 161236,
+      "base_rate": 0.6249782926889776
+    },
+    "run_id": "uvz3c8op",
+    "run_url": null,
+    "train_rule": "power_law",
+    "test_rule": "exponential"
+  },
+  {
+    "name": "E4-lightgbm-power_law-on-power_law",
+    "group": "E4",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6714752497437563,
+      "log_loss": 0.613762130084753,
+      "brier": 0.21276976738546294,
+      "ece": 0.02380936258844561,
+      "n": 23984,
+      "base_rate": 0.6355903935957304
+    },
+    "run_id": "30shn2dw",
+    "run_url": null,
+    "train_rule": "power_law",
+    "test_rule": "power_law"
+  },
+  {
+    "name": "E4-lightgbm-power_law-on-retrograde_gradient",
+    "group": "E4",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.607744842161724,
+      "log_loss": 0.6826522835136808,
+      "brier": 0.24419612239870547,
+      "ece": 0.06952197545795649,
+      "n": 121902,
+      "base_rate": 0.532173385178258
+    },
+    "run_id": "lei89rji",
+    "run_url": null,
+    "train_rule": "power_law",
+    "test_rule": "retrograde_gradient"
+  },
+  {
+    "name": "E4-mlp-power_law-on-exponential",
+    "group": "E4",
+    "family": "mlp",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6607789552292955,
+      "log_loss": 0.6217543759663324,
+      "brier": 0.21604469412354535,
+      "ece": 0.015494271324078235,
+      "n": 161236,
+      "base_rate": 0.6249782926889776
+    },
+    "run_id": "uhg4bp90",
+    "run_url": null,
+    "train_rule": "power_law",
+    "test_rule": "exponential"
+  },
+  {
+    "name": "E4-mlp-power_law-on-power_law",
+    "group": "E4",
+    "family": "mlp",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6718978416387107,
+      "log_loss": 0.6127538229497819,
+      "brier": 0.21234777224107526,
+      "ece": 0.01336452675611569,
+      "n": 23984,
+      "base_rate": 0.6355903935957304
+    },
+    "run_id": "9j1s9ht5",
+    "run_url": null,
+    "train_rule": "power_law",
+    "test_rule": "power_law"
+  },
+  {
+    "name": "E4-mlp-power_law-on-retrograde_gradient",
+    "group": "E4",
+    "family": "mlp",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.619146231373372,
+      "log_loss": 0.6751130498522901,
+      "brier": 0.24072529094393816,
+      "ece": 0.056329869463869656,
+      "n": 121902,
+      "base_rate": 0.532173385178258
+    },
+    "run_id": "kl9r1wlk",
+    "run_url": null,
+    "train_rule": "power_law",
+    "test_rule": "retrograde_gradient"
+  },
+  {
+    "name": "E4-hlr-retrograde_gradient-on-exponential",
+    "group": "E4",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.5885322388306264,
+      "log_loss": 0.7246142782736299,
+      "brier": 0.2515333467948835,
+      "ece": 0.1341212414751707,
+      "n": 161236,
+      "base_rate": 0.6249782926889776
+    },
+    "run_id": "5ep5zdba",
+    "run_url": null,
+    "train_rule": "retrograde_gradient",
+    "test_rule": "exponential"
+  },
+  {
+    "name": "E4-hlr-retrograde_gradient-on-power_law",
+    "group": "E4",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.5837289084821096,
+      "log_loss": 0.7127202630610552,
+      "brier": 0.24557234372821304,
+      "ece": 0.1368096047356093,
+      "n": 121206,
+      "base_rate": 0.659422800851443
+    },
+    "run_id": "jada3xs6",
+    "run_url": null,
+    "train_rule": "retrograde_gradient",
+    "test_rule": "power_law"
+  },
+  {
+    "name": "E4-hlr-retrograde_gradient-on-retrograde_gradient",
+    "group": "E4",
+    "family": "hlr",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6233630772757498,
+      "log_loss": 0.7524823276115402,
+      "brier": 0.2611213790935954,
+      "ece": 0.13256145405407874,
+      "n": 24596,
+      "base_rate": 0.5147178402992356
+    },
+    "run_id": "yarw2097",
+    "run_url": null,
+    "train_rule": "retrograde_gradient",
+    "test_rule": "retrograde_gradient"
+  },
+  {
+    "name": "E4-per_memory-retrograde_gradient-on-exponential",
+    "group": "E4",
+    "family": "per_memory",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.623328821499274,
+      "log_loss": 0.6570159069668557,
+      "brier": 0.23201632991558205,
+      "ece": 0.06280584108013214,
+      "n": 161236,
+      "base_rate": 0.6249782926889776
+    },
+    "run_id": "ysglm7vd",
+    "run_url": null,
+    "train_rule": "retrograde_gradient",
+    "test_rule": "exponential"
+  },
+  {
+    "name": "E4-per_memory-retrograde_gradient-on-power_law",
+    "group": "E4",
+    "family": "per_memory",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6259055937607112,
+      "log_loss": 0.637923039107066,
+      "brier": 0.22321770074340186,
+      "ece": 0.06582405411703499,
+      "n": 121206,
+      "base_rate": 0.659422800851443
+    },
+    "run_id": "201b5hcs",
+    "run_url": null,
+    "train_rule": "retrograde_gradient",
+    "test_rule": "power_law"
+  },
+  {
+    "name": "E4-per_memory-retrograde_gradient-on-retrograde_gradient",
+    "group": "E4",
+    "family": "per_memory",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6053785870614843,
+      "log_loss": 0.6857324862161734,
+      "brier": 0.24544515631809183,
+      "ece": 0.06895312079185145,
+      "n": 24596,
+      "base_rate": 0.5147178402992356
+    },
+    "run_id": "gnum912c",
+    "run_url": null,
+    "train_rule": "retrograde_gradient",
+    "test_rule": "retrograde_gradient"
+  },
+  {
+    "name": "E4-logistic-retrograde_gradient-on-exponential",
+    "group": "E4",
+    "family": "logistic",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.5872529978534891,
+      "log_loss": 0.6751279905346133,
+      "brier": 0.2409935444803897,
+      "ece": 0.10585006299974216,
+      "n": 161236,
+      "base_rate": 0.6249782926889776
+    },
+    "run_id": "fa2qvrzu",
+    "run_url": null,
+    "train_rule": "retrograde_gradient",
+    "test_rule": "exponential"
+  },
+  {
+    "name": "E4-logistic-retrograde_gradient-on-power_law",
+    "group": "E4",
+    "family": "logistic",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.5864057876052305,
+      "log_loss": 0.6683630103076229,
+      "brier": 0.23777662623287749,
+      "ece": 0.12670052900629708,
+      "n": 121206,
+      "base_rate": 0.659422800851443
+    },
+    "run_id": "zqgib2xo",
+    "run_url": null,
+    "train_rule": "retrograde_gradient",
+    "test_rule": "power_law"
+  },
+  {
+    "name": "E4-logistic-retrograde_gradient-on-retrograde_gradient",
+    "group": "E4",
+    "family": "logistic",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6443442303131182,
+      "log_loss": 0.6577947875095924,
+      "brier": 0.23302279898734943,
+      "ece": 0.019869628976857536,
+      "n": 24596,
+      "base_rate": 0.5147178402992356
+    },
+    "run_id": "1vbf6i2h",
+    "run_url": null,
+    "train_rule": "retrograde_gradient",
+    "test_rule": "retrograde_gradient"
+  },
+  {
+    "name": "E4-lightgbm-retrograde_gradient-on-exponential",
+    "group": "E4",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.5680356884998522,
+      "log_loss": 0.6921871926437118,
+      "brier": 0.24899241592892263,
+      "ece": 0.12926036129447588,
+      "n": 161236,
+      "base_rate": 0.6249782926889776
+    },
+    "run_id": "exqd2ehr",
+    "run_url": null,
+    "train_rule": "retrograde_gradient",
+    "test_rule": "exponential"
+  },
+  {
+    "name": "E4-lightgbm-retrograde_gradient-on-power_law",
+    "group": "E4",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.5642373243821271,
+      "log_loss": 0.6956907290843156,
+      "brier": 0.2502259503352102,
+      "ece": 0.15409203017375298,
+      "n": 121206,
+      "base_rate": 0.659422800851443
+    },
+    "run_id": "x0iw4jcl",
+    "run_url": null,
+    "train_rule": "retrograde_gradient",
+    "test_rule": "power_law"
+  },
+  {
+    "name": "E4-lightgbm-retrograde_gradient-on-retrograde_gradient",
+    "group": "E4",
+    "family": "lightgbm",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6509813297301246,
+      "log_loss": 0.6534253075233346,
+      "brier": 0.23109780513063796,
+      "ece": 0.024841764668645978,
+      "n": 24596,
+      "base_rate": 0.5147178402992356
+    },
+    "run_id": "fan33mnu",
+    "run_url": null,
+    "train_rule": "retrograde_gradient",
+    "test_rule": "retrograde_gradient"
+  },
+  {
+    "name": "E4-mlp-retrograde_gradient-on-exponential",
+    "group": "E4",
+    "family": "mlp",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6004806129162832,
+      "log_loss": 0.6608263961663778,
+      "brier": 0.2339846740586463,
+      "ece": 0.08229191561567178,
+      "n": 161236,
+      "base_rate": 0.6249782926889776
+    },
+    "run_id": "q8erexx8",
+    "run_url": null,
+    "train_rule": "retrograde_gradient",
+    "test_rule": "exponential"
+  },
+  {
+    "name": "E4-mlp-retrograde_gradient-on-power_law",
+    "group": "E4",
+    "family": "mlp",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.5958389282312397,
+      "log_loss": 0.657068374630769,
+      "brier": 0.23190944076888956,
+      "ece": 0.10363659867208248,
+      "n": 121206,
+      "base_rate": 0.659422800851443
+    },
+    "run_id": "1lsfpsjk",
+    "run_url": null,
+    "train_rule": "retrograde_gradient",
+    "test_rule": "power_law"
+  },
+  {
+    "name": "E4-mlp-retrograde_gradient-on-retrograde_gradient",
+    "group": "E4",
+    "family": "mlp",
+    "feature_set": "full",
+    "params": {},
+    "metrics": {
+      "auc": 0.6521139633866138,
+      "log_loss": 0.6546442611449715,
+      "brier": 0.23166686950578624,
+      "ece": 0.03659183791058806,
+      "n": 24596,
+      "base_rate": 0.5147178402992356
+    },
+    "run_id": "prwwpip0",
+    "run_url": null,
+    "train_rule": "retrograde_gradient",
+    "test_rule": "retrograde_gradient"
+  }
+]

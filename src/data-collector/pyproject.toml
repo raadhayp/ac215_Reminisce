@@ -16,10 +16,15 @@ reminisce-common = { path = "../common", editable = true }
 dev = ["pytest>=9.1", "pytest-cov>=7.1"]
 # The intake CLI (intake.py) runs on a team laptop, never in the container.
 intake = ["pillow>=13.0,<14", "pillow-heif>=1.1,<2"]
+# followup.py: writes the follow-up attempts parquet (laptop only, like intake).
+followup = ["pyarrow>=26.0,<27"]
+# followup.py transcribe: local speech-to-text. Not a default group: heavy, laptop only.
+# av < 17: faster-whisper 1.2.1 passes `metadata_errors`, which later av releases removed.
+transcribe = ["faster-whisper==1.2.1", "av>=16.0,<17"]
 
 [tool.uv]
 package = false
-default-groups = ["dev", "intake"]
+default-groups = ["dev", "intake", "followup"]
 
 [tool.pytest.ini_options]
 addopts = "--cov=. --cov-report=term-missing --cov-report=xml"

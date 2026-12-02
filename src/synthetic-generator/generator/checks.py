@@ -14,6 +14,7 @@ run once over the finished dataset.
 | isolation         | both   | a truth field is in family.json, or truth files are in the dataset |
 | content           | family | clinical wording, or a person's name in a photo prompt |
 | template_collapse | corpus | too many 5-word phrases are shared across families |
+| style_diversity   | corpus | note lengths barely vary, or terse personas write as much |
 | coverage          | corpus | a share misses its config target by more than the tolerance |
 | hard_cases        | corpus | a labeled hard case is not in the data, or fewer than configured |
 
@@ -47,7 +48,13 @@ FAMILY_CHECKS = (
     "isolation",
     "content",
 )
-CORPUS_CHECKS = ("template_collapse", "coverage", "hard_cases", "isolation_files")
+CORPUS_CHECKS = (
+    "template_collapse",
+    "style_diversity",
+    "coverage",
+    "hard_cases",
+    "isolation_files",
+)
 TRUTH_FIELDS = {
     "profile",
     "severity",
@@ -271,6 +278,59 @@ def template_collapse_problems(
     return problems, share
 
 
+def style_metrics(notes: list[str], window: int = 100) -> dict:
+    """Length and vocabulary of a group of notes.
+
+    sttr is the standardized type-token ratio: distinct words / words in consecutive
+    100-word windows of the pooled notes, averaged. Unlike a plain type-token ratio it does
+    not fall just because a group has more text, so groups of different sizes compare fairly.
+    """
+    lengths = [len(words(n)) for n in notes]
+    pooled = [w for n in notes for w in words(n)]
+    windows = [pooled[i : i + window] for i in range(0, len(pooled) - window + 1, window)]
+    mean = sum(lengths) / len(lengths) if lengths else 0.0
+    sd = (sum((x - mean) ** 2 for x in lengths) / len(lengths)) ** 0.5 if lengths else 0.0
+    return {
+        "notes": len(notes),
+        "mean_words": round(mean, 1),
+        "sd_words": round(sd, 1),
+        "length_cv": round(sd / mean, 3) if mean else 0.0,
+        "sttr": round(sum(len(set(w)) / window for w in windows) / len(windows), 3)
+        if windows
+        else None,
+    }
+
+
+def style_diversity_problems(
+    groups: dict[str, dict[str, list[str]]], n_families: int, config: GeneratorConfig
+) -> tuple[list[str], dict]:
+    """Do the notes vary in length, and do the verbosity personas show?
+
+    `groups` is {axis: {value: notes}}, e.g. {"writer": {"anthropic": [...]},
+    "verbosity": {"terse": [...]}}; "all" holds every non-sparse note. Fails when the overall
+    length spread (coefficient of variation) is under `min_length_cv`, or when terse
+    narrators write at least as much as expansive ones. Skipped for small n.
+    """
+    table = {
+        axis: {value: style_metrics(notes) for value, notes in sorted(by_value.items())}
+        for axis, by_value in groups.items()
+    }
+    if n_families < config.validation.min_families_for_rates:
+        return [SKIPPED], table
+    problems = []
+    overall = table.get("all", {}).get("all")
+    if overall and overall["length_cv"] < config.validation.min_length_cv:
+        problems.append(
+            f"note length spread (cv) {overall['length_cv']} < {config.validation.min_length_cv}"
+        )
+    verbosity = table.get("verbosity", {})
+    if "terse" in verbosity and "expansive" in verbosity:
+        terse, expansive = verbosity["terse"]["mean_words"], verbosity["expansive"]["mean_words"]
+        if terse >= expansive:
+            problems.append(f"terse notes ({terse} words) not shorter than expansive ({expansive})")
+    return problems, table
+
+
 def distribution(values: list[str]) -> dict[str, float]:
     """Realized shares, sorted by key."""
     counts = Counter(values)
@@ -283,7 +343,13 @@ def coverage_axes(
 ) -> dict[str, tuple[dict[str, float], dict[str, float]]]:
     """{axis: (target shares, realized shares)} for every diversity axis in the config."""
     memories = [m for s in specs for m in s.memories]
-    return {
+    style = {}
+    if config.writer_mix:  # the planned writer; fallbacks are shown in the style table
+        style["writer"] = (targets(config.writer_mix), distribution([s.writer for s in specs]))
+    for trait, weights in sorted(config.personas.items()):
+        values = [p[trait] for s in specs for p in s.personas.values()]
+        style[f"persona_{trait}"] = (targets(weights), distribution(values))
+    return style | {
         "culture": (targets(config.cultures), distribution([s.culture for s in specs])),
         "home": (
             targets({"us": 1 - config.non_us_home_rate, "abroad": config.non_us_home_rate}),

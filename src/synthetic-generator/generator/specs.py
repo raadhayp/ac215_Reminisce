@@ -58,6 +58,10 @@ class FamilySpec(BaseModel):
     focal_person: str
     people: list[PersonSpec]
     memories: list[MemorySpec]
+    # Style only (not facts): which writer provider writes this family, and each uploader's
+    # persona traits. Empty for configs without writer_mix / personas (v2 and earlier).
+    writer: str | None = None
+    personas: dict[str, dict[str, str]] = Field(default_factory=dict)
 
 
 class TruthSpec(BaseModel):
@@ -159,6 +163,11 @@ class FamilyLog(BaseModel):
     output_tokens: int = 0
     cached_input_tokens: int = 0  # responses replayed from the cache (paid for earlier)
     cached_output_tokens: int = 0
+    planned_writer: str | None = None  # the provider the plan assigned
+    writer: str | None = None  # the provider that wrote the saved text (after any fallback)
+    model: str | None = None
+    fallback: str | None = None  # why the fallback writer was used, if it was
+    cost_usd: float = 0.0  # paid in this run, at the provider's prices
 
 
 class WriteLog(BaseModel):
