@@ -42,7 +42,10 @@ export function Sheet({ title, onClose, children, footer }) {
             <Icon name="close" />
           </button>
         </header>
-        <div className="sheet__body">{children}</div>
+        {/* focusable so keyboard users can scroll long content */}
+        <div className="sheet__body" tabIndex={0}>
+          {children}
+        </div>
         {footer && <footer className="sheet__foot">{footer}</footer>}
       </div>
     </dialog>
