@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0b24e810c1b833bd006b0f72f831ac87d295d3f590272d41b4",
+  "answer": "Russo\u2019s Bakery opened on Atwells Avenue in Providence in May 1985. Mom was up at three in the morning baking sfogliatelle, and Maria and Daniel handed out free cookies on the sidewalk. By seven, the line went out the door.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

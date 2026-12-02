@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0181a0a50f80961a006b0f72e8f6e487d285e7f284c215db0b",
+  "answer": "Grace graduated from the nursing school at University College Hospital in Ibadan, Nigeria, in November 1974. She was top of her class and gave a short speech. Chidi borrowed his cousin\u2019s camera to take the picture, and they got engaged two months later.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

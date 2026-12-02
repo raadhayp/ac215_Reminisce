@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0a40c6c64d731762006b0f72fbd0e087d28a6a17701cddcd07",
+  "answer": "The Naples visit memory lists Joseph Russo, Maria Keane, and Rosa Russo. They visited Naples in June 2016.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

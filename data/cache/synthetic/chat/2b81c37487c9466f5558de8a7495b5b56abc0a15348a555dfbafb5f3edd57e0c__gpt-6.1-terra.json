@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_09e8a40432f1d4dd006b0f72e681c487d28414c46f67ecd63f",
+  "answer": "You spent Christmas at your grandmother\u2019s compound in Enugu. The children danced to highlife music on a battery radio, and the whole compound cooked jollof rice in a pot big enough to sit in.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

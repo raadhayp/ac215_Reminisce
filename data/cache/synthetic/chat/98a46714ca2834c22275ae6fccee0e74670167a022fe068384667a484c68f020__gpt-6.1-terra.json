@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0cb3af06ee2b0733006b0f72f28b7887d289ee725347161f73",
+  "answer": "In July 1956, Rosa Russo and Nonno Vito were at the feast on Federal Hill in Providence. Nonno Vito bought her a paper cone of zeppole, while colored lights were strung across the street and a brass band played.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

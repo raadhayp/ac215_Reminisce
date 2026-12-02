@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_022555a6ec6a9c26006b0f72db745087d2bcd64b440e2b5fd6",
+  "answer": "Helen went ice fishing in January 1968 on Lake Superior near Duluth, Minnesota. She went with Grandpa Walt and caught a lake trout almost as long as her arm.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

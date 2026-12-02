@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0e3e674229d82514006b0f72e43e1887d287282fb05cc243ab",
+  "answer": "Mom drove to Kate\u2019s apartment in Minneapolis in a snowstorm the day after Nora was born. She sat with Nora on the couch for hours, telling her about ice fishing with Grandpa Walt. She also brought a hand-knit hat that was much too big at the time, but Nora finally fits it now.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

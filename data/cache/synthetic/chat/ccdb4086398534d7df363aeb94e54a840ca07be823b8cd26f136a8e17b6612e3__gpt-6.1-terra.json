@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_065a7206f2e239c3006b0f72e2aa8887d2b36fb93eb8ec76cd",
+  "answer": "Helen retired in June 2018. She had taught history at Duluth East High School for thirty-five years.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

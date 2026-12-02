@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0de7194cb00c1a0c006b0f72eb1ee487d2b587465e2a609b31",
+  "answer": "The first apartment was in Alief, Houston, Texas. Grace and Chidi rented the one-bedroom apartment after moving to Houston in 1979.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}
