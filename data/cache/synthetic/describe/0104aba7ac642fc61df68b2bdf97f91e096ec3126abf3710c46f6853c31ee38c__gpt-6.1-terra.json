@@ -1,0 +1,18 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0a94bcda73019306006b108b0f3a9887d2ac4741e3afe3aba7",
+  "activities": [
+    "One adult holds a sleeping baby.",
+    "Another adult smiles at the camera."
+  ],
+  "approx_era": "1970s",
+  "mood": "Warm and peaceful",
+  "num_people": 3,
+  "objects": [
+    "Sofa",
+    "Yellow blanket",
+    "Curtains",
+    "Table lamp"
+  ],
+  "setting": "An indoor sitting room with a sofa and curtains."
+}

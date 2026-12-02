@@ -1,0 +1,18 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0400d0c5472a1150006b108a90ffb487d2bde7f854f7339a62",
+  "activities": [
+    "An older adult sits holding a sleeping baby."
+  ],
+  "approx_era": "Contemporary; exact era uncertain.",
+  "mood": "Warm and peaceful.",
+  "num_people": 2,
+  "objects": [
+    "Sofa",
+    "knitted hat",
+    "glasses",
+    "curtains",
+    "potted plant"
+  ],
+  "setting": "A living room beside a window, with snow visible outside."
+}

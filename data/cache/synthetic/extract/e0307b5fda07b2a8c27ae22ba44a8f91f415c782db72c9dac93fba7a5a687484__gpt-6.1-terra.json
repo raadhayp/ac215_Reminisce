@@ -1,0 +1,51 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0fb31dc466e6243d006b108b1ce04087d2a844edd807b6f9bf",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "1985-05"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom was up at three in the morning baking sfogliatelle."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "The line went out the door by seven."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Maria and Daniel handed out free cookies on the sidewalk."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom ran the bakery for twenty-two years."
+    }
+  ],
+  "emotional_weight": 5,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Rosa"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Joseph"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Maria"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Daniel"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Atwells Avenue, Providence, RI"
+  },
+  "summary": "Mom and Dad opened Russo's Bakery on Atwells Avenue in May 1985. Mom baked sfogliatelle early in the morning, while Maria and Daniel handed out free cookies outside.",
+  "title": "Russo's Bakery Opening Day"
+}

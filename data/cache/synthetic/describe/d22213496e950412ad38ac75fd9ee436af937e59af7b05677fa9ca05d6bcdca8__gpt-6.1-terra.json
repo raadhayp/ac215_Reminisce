@@ -1,0 +1,18 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_052d221cfe147e0b006b108af0561c87d2826c05cf7a8742db",
+  "activities": [
+    "A child eats from a paper cone.",
+    "People gather in the background; one holds a large brass instrument."
+  ],
+  "approx_era": "Vintage appearance; era uncertain.",
+  "mood": "Festive and nostalgic.",
+  "num_people": 12,
+  "objects": [
+    "Paper cone",
+    "Food",
+    "String lights",
+    "Brass instrument"
+  ],
+  "setting": "A street at dusk, strung with colorful lights."
+}

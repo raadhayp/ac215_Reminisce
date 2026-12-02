@@ -1,0 +1,17 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0a6f35bdae769d55006b108a57c05487d29a7af8c77c3f0344",
+  "activities": [
+    "One person smiles while holding a paddle.",
+    "Others handle canoes at the water\u2019s edge."
+  ],
+  "approx_era": "1970s or 1980s, suggested by clothing and warm colours",
+  "mood": "Cheerful and outdoorsy",
+  "num_people": 6,
+  "objects": [
+    "Canoes",
+    "Paddle",
+    "Life jackets"
+  ],
+  "setting": "A forested lakeshore."
+}

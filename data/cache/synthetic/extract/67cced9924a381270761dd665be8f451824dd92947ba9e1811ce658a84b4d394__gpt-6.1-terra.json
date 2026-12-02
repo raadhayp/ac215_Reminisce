@@ -1,0 +1,47 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_02c31c174f2d0302006b108ae8e48c87d297d6a5114726b5b8",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "2019-12"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "They returned to Enugu for the first time in twenty years."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Grace walked straight to the old compound."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "The mango tree she planted as a girl was still standing."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Her cousins threw a party that lasted three days."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "She danced more than anyone."
+    }
+  ],
+  "emotional_weight": 5,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Grace"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Chidi"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Enugu, Nigeria"
+  },
+  "summary": "In December 2019, Grace and Chidi returned to Enugu for the first time in twenty years. Grace found the mango tree she had planted as a girl, and her cousins threw a three-day party where she danced more than anyone.",
+  "title": "Back to Enugu"
+}

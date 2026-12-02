@@ -1,0 +1,18 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_05bed450993ffecc006b108aaff9e487d28ae22c383e5b9d98",
+  "activities": [
+    "Two people sitting at a table playing cards"
+  ],
+  "approx_era": "Unclear; casual clothing and warm-toned image",
+  "mood": "Quiet and focused",
+  "num_people": 2,
+  "objects": [
+    "Playing cards",
+    "Table",
+    "Folding chairs",
+    "Framed picture",
+    "Window blinds"
+  ],
+  "setting": "A room with a window and blinds"
+}

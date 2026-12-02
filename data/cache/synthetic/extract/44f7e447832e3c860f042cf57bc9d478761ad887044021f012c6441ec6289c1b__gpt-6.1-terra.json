@@ -1,0 +1,43 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0120deb9f0c1f96e006b108a8be71087d2a153035532eb6fa3",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "2018-06"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Helen retired after thirty-five years teaching history."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Former students filled the gym, and one who was now a teacher gave a speech."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "They gave her a quilt made from old class T-shirts."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "She cried, then gave a twenty-minute speech of her own."
+    }
+  ],
+  "emotional_weight": 5,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Helen"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "David"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Duluth East High School, Duluth, MN"
+  },
+  "summary": "Helen retired in June 2018 after thirty-five years teaching history at Duluth East High School. Former students filled the gym, gave her a quilt and heard her give a twenty-minute speech.",
+  "title": "Helen's Retirement Party"
+}

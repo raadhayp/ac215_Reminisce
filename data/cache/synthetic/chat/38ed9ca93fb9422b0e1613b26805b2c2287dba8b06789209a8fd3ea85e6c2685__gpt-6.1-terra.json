@@ -1,9 +1,0 @@
-{
-  "_model": "gpt-6.1-terra",
-  "_response_id": "resp_0dfe553f4f1df0a5006b0f72f442e887d2b05b01efc930f2bd",
-  "answer": "Mom and Dad met at Scarborough Beach in Narragansett, Rhode Island, in July 1967. Dad was a lifeguard, and he pretended to rescue Mom\u2019s friend\u2019s runaway umbrella so he could talk to her. Dad still claims the umbrella story is exaggerated.",
-  "cited_event_ids": [
-    "m1"
-  ],
-  "grounded": true
-}

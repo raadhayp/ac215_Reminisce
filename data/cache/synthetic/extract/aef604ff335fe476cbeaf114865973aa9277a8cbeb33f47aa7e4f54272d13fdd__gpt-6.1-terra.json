@@ -1,0 +1,51 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0f8fe6549ffcfd67006b108ac4b54887d28efad9fff745ce04",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "1992"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom wore her green and gold wrapper to the citizenship ceremony."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "She held a small American flag."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Dad, Ada and the uploader sat in the front row."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Afterward, the family celebrated with jollof rice at home."
+    }
+  ],
+  "emotional_weight": 5,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Grace"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Chidi"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Emeka"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Ada"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Federal courthouse, Houston, TX"
+  },
+  "summary": "Mom became a United States citizen at the federal courthouse in Houston in 1992. Her family attended the ceremony and celebrated with jollof rice at home afterward.",
+  "title": "Mom Becomes a Citizen"
+}

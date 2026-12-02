@@ -1,0 +1,43 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0ea9783ebe26303a006b108ab2f50887d2a1d20c45dc685f6e",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "1979"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "They rented a one-bedroom apartment in Alief."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "The air conditioner broke in the first week, and they slept on the balcony."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Their only furniture was a card table and two folding chairs."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom hung a picture of Enugu over the table so it felt like home."
+    }
+  ],
+  "emotional_weight": 3,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Grace"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Chidi"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Alief, Houston, TX"
+  },
+  "summary": "Mom and Dad moved to Houston in 1979 and rented a one-bedroom apartment in Alief. When the air conditioner broke during their first week, they slept on the balcony.",
+  "title": "First Apartment in Houston"
+}

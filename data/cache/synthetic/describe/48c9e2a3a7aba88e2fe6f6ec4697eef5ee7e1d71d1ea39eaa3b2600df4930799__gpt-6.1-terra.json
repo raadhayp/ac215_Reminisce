@@ -1,0 +1,19 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_059c8e57bb76f1a0006b108b05d06087d29e94bc78e573bcf2",
+  "activities": [
+    "Two people stand under an umbrella, one holding a bouquet.",
+    "Several people stand on the steps behind them."
+  ],
+  "approx_era": "Mid-20th-century style",
+  "mood": "Quiet and reflective",
+  "num_people": 11,
+  "objects": [
+    "Umbrellas",
+    "Bouquet of flowers",
+    "Veil",
+    "Suits",
+    "Stone steps"
+  ],
+  "setting": "Rainy steps outside a stone building."
+}

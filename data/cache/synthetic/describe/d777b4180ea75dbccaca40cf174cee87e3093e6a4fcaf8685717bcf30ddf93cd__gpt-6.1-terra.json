@@ -1,0 +1,19 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0b7cfd8e800bd738006b108a758b7487d2bdcf00298a862934",
+  "activities": [
+    "Three people posing for a photo.",
+    "An adult crouching beside two children in costumes."
+  ],
+  "approx_era": "Possibly late 1990s or early 2000s",
+  "mood": "Cheerful and playful",
+  "num_people": 3,
+  "objects": [
+    "Ladybug costume",
+    "Robot costume",
+    "Front door",
+    "Porch light",
+    "Snow"
+  ],
+  "setting": "A snowy front porch outside a house."
+}

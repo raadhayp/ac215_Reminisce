@@ -1,0 +1,47 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_012951128025cf1a006b108ade622487d2807c3d204362d1f9",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "2010-04"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom checked Zuri's breathing like the nurse she is."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "She sang Zuri an Igbo lullaby."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "She refused to hand Zuri back for an hour."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "She calls Zuri her second chance at being young."
+    }
+  ],
+  "emotional_weight": 5,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Grace"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Ada"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Zuri"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Memorial Hermann Hospital, Houston, TX"
+  },
+  "summary": "Mom held Zuri for the first time at the hospital in April 2010. She checked Zuri's breathing, sang her an Igbo lullaby, and held her for an hour.",
+  "title": "Mom Meets Zuri"
+}

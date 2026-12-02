@@ -1,0 +1,43 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_03df451f61eafd47006b108aff404887d282381f61f4c8273e",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "1967-07"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Dad was a lifeguard."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom says Dad pretended to rescue her friend's runaway umbrella just to talk to her."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "They walked to the clam shack and split an order of clam cakes."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Dad still claims the umbrella story is exaggerated."
+    }
+  ],
+  "emotional_weight": 5,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Rosa"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Joseph"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Scarborough Beach, Narragansett, RI"
+  },
+  "summary": "Mom and Dad met at Scarborough Beach in the summer of 1967. After an encounter involving a runaway umbrella, they walked to a clam shack and shared clam cakes.",
+  "title": "Where Mom and Dad Met"
+}

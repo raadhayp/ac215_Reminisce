@@ -1,0 +1,17 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_026bc9bee3d62366006b108ad2f2e887d291084816f5bcc72a",
+  "activities": [
+    "Three people pose together; two smile while one wipes an eye."
+  ],
+  "approx_era": "Contemporary; exact era unclear.",
+  "mood": "Joyful and emotional.",
+  "num_people": 3,
+  "objects": [
+    "Graduation cap and gown",
+    "Tissue",
+    "Green headwrap",
+    "Cream embroidered clothing"
+  ],
+  "setting": "Outdoors among trees, near a building."
+}

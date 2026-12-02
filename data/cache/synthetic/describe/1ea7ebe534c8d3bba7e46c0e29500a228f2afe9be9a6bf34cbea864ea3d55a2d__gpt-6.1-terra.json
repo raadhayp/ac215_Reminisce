@@ -1,0 +1,19 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_08f7c36caccf5f83006b108ab755cc87d2bf8d0185ea8babf9",
+  "activities": [
+    "One person smiles at the camera.",
+    "Two people sit behind the counter."
+  ],
+  "approx_era": "Unclear; the image has a modern digital appearance.",
+  "mood": "Warm and relaxed.",
+  "num_people": 3,
+  "objects": [
+    "Blue scrubs",
+    "White nurse's cap",
+    "Metal thermos",
+    "Papers",
+    "Counter"
+  ],
+  "setting": "An indoor clinical workspace with a counter and fluorescent lighting."
+}

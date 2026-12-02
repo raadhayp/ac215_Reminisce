@@ -1,0 +1,47 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0b1684112cea2d97006b108acc9eec87d2a862eca4ba849540",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "1993"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom wore her green and gold wrapper and waved a small American flag."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Dad, Emeka and Ada sat in the front row."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "The family celebrated afterwards with a big pot of jollof rice at home."
+    }
+  ],
+  "emotional_weight": 5,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Grace"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Chidi"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Emeka"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Ada"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Federal courthouse, Houston, TX"
+  },
+  "summary": "Mom became an American citizen at the federal courthouse in Houston in 1993. Her family attended the ceremony and celebrated at home with jollof rice.",
+  "title": "Mom's Citizenship Day"
+}

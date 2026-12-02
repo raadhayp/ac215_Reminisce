@@ -1,9 +1,0 @@
-{
-  "_model": "gpt-6.1-terra",
-  "_response_id": "resp_0101b1bb067d8e5e006b0f72dd41ec87d28514ff2ea048c79b",
-  "answer": "In July 1972, Helen went on a week-long canoe trip with her Girl Scout troop in the Boundary Waters near Ely, Minnesota. A thunderstorm flattened their tents on the third night. Helen also carried a canoe on a portage for the first time and was very proud.",
-  "cited_event_ids": [
-    "m1"
-  ],
-  "grounded": true
-}

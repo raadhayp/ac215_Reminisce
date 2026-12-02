@@ -1,0 +1,18 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0e8f62aeec60459b006b108a62bf4487d2a704c00ca8848a23",
+  "activities": [
+    "Posing for a photo",
+    "Holding a bouquet"
+  ],
+  "approx_era": "1980s",
+  "mood": "Celebratory and composed",
+  "num_people": 2,
+  "objects": [
+    "Graduation cap and gown",
+    "Purple flowers",
+    "Tan blazer",
+    "Necktie"
+  ],
+  "setting": "Outdoors on a lawn, with trees and a brick building in the background."
+}

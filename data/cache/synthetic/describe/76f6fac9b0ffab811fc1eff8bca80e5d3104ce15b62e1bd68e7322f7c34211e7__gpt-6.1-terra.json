@@ -1,0 +1,19 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_03e5dd083e64a7f7006b108a6acdf087d2970414fb336c1799",
+  "activities": [
+    "Standing together and laughing",
+    "Holding a bouquet"
+  ],
+  "approx_era": "1980s style",
+  "mood": "Joyful",
+  "num_people": 2,
+  "objects": [
+    "White rose bouquet",
+    "Veil",
+    "Wedding dress",
+    "Gray suit",
+    "Boutonniere"
+  ],
+  "setting": "Outside a brick church surrounded by autumn trees."
+}

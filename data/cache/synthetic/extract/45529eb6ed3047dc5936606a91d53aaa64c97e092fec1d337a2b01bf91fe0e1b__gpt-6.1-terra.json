@@ -1,0 +1,47 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0d34f508e72ebf75006b108b38831c87d2987a6b37a07ba00e",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "2022-06"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Grandma brought a tray of pizzelle for Lily\u2019s friends."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Grandma wore her good pearls."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Grandpa cheered so loudly when Lily\u2019s name was called that the whole row turned around."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Afterwards they all went for ice cream."
+    }
+  ],
+  "emotional_weight": 4,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Rosa"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Joseph"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Lily"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Cranston High School East, Cranston, RI"
+  },
+  "summary": "Grandma and Grandpa attended Lily\u2019s high school graduation in June 2022. Grandma brought pizzelle for Lily\u2019s friends, Grandpa cheered loudly when Lily\u2019s name was called, and afterward they all went for ice cream.",
+  "title": "Lily\u2019s High School Graduation"
+}

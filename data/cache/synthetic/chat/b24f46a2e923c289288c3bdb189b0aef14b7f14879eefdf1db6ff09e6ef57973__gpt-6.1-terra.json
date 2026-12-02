@@ -1,9 +1,0 @@
-{
-  "_model": "gpt-6.1-terra",
-  "_response_id": "resp_0f51a4e837f7f879006b0f72f6336c87d295b0660be076396b",
-  "answer": "You brought Maria home from the hospital in March 1974. Dad drove the whole way at twenty miles an hour because he was nervous.",
-  "cited_event_ids": [
-    "m1"
-  ],
-  "grounded": true
-}

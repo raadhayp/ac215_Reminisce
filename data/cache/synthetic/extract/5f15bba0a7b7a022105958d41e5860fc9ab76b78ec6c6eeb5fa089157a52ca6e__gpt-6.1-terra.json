@@ -1,0 +1,47 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0307c84746168d8f006b108a6610e087d2aa518e38bc914613",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "1982-05"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Helen earned her teaching degree."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "It snowed during the outdoor ceremony."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "David brought Helen a bunch of lilacs."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "They had been dating for a year."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Helen was the first person in her family to finish college."
+    }
+  ],
+  "emotional_weight": 4,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Helen"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "David"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "University of Minnesota Duluth, Duluth, MN"
+  },
+  "summary": "Helen graduated from the University of Minnesota Duluth with her teaching degree in May 1982. Snow fell during the outdoor ceremony, and David brought her lilacs.",
+  "title": "Helen's College Graduation"
+}
