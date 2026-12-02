@@ -219,7 +219,8 @@ In the pilot, two photos had each other's voice notes and nothing noticed. After
 photo and transcribing its voice note, the processor now embeds the scene description and the
 family's words about the photo (transcript plus notes) and compares them
 (`steps/media_check.py`). Below `MEDIA_MISMATCH_THRESHOLD` it writes a `media_flags` row; the
-family marks it ok or wrong in the Review view. Nothing in the graph changes.
+family marks it ok or wrong in the Review view. The flag itself changes nothing in the graph;
+"wrong" detaches the voice note from that memory ([`api.md`](api.md#photovoice-check-media-flags)).
 
 `scripts/media_mismatch_report.py` chose the threshold from recorded responses only (no API
 call, no text printed). It scores every true photo/voice pair and, as negatives, every swap

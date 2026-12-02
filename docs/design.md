@@ -422,11 +422,13 @@ another family's id; `PUBLIC_DEMO=true` makes the marked writes 403.
 | GET | `/families/{id}/recall-predictions` | | p per memory; 503 without recall-service | M3 |
 | POST | `/families/{id}/sessions/{sid}/attempts` | `{event_id, hint_level, start_hint_level?, outcome, resonance, response_latency_ms}` | 201 the attempt; 409 if ended | M2, start M4 |
 | POST | `/families/{id}/sessions/{sid}/end` | `{stop_reason}` | the session | M2 |
-| GET | `/families/{id}/review` | | `{unverified_facts, duplicate_candidates, conflicts, people_to_confirm}` | M4 |
+| GET | `/families/{id}/review` | | `{unverified_facts, duplicate_candidates, conflicts, people_to_confirm, recently_confirmed}` | M4 |
 | POST | `/families/{id}/facts/{fid}/review` (demo 403) | `{decision: confirm \| reject \| unsure, reviewer_person_id}` | 201 `{review_id, decision, confirmed_fact_id}`; 400 for a focal or foreign reviewer | M4 |
+| POST | `/families/{id}/facts/{fid}/review/undo` (demo 403) | `{reviewer_person_id}` | `{review_id, undone_decision, retired_fact_id}`; 409 if nothing to undo or another reviewer decided | M4 |
 | POST | `/families/{id}/people/{pid}/confirm` (demo 403) | | the person, `needs_confirmation: false` | M4 |
+| POST | `/families/{id}/people/{pid}/merge` (demo 403) | `{into_person_id}` | the kept person with the merged name in `aliases`; 409 unless `pid` needs confirmation | M4 |
 | GET | `/families/{id}/media-flags` | `?status` | `[{id, event_title, score, status}]` | M4 |
-| POST | `/families/{id}/media-flags/{fid}/decision` (demo 403) | `{decision: ok \| wrong}` | the flag | M4 |
+| POST | `/families/{id}/media-flags/{fid}/decision` (demo 403) | `{decision: ok \| wrong}` | the flag; `wrong` detaches the voice note; 409 if already answered | M4 |
 | GET | `/families/{id}/progress` | | `{sessions: [report card], summary + trend, memories}` | M4 |
 | GET | `/families/{id}/memories/{eid}/history` | | attempts with credit, `p` now (null if recall-service fails) | M4 |
 | GET / POST | `/families/{id}/schedule` | POST `{scheduled_for, kind?, created_by?, note?}` | plans, soonest first; 201 the plan | M4 |
@@ -757,8 +759,8 @@ are pinned per service; tests live in each service's `tests/` folder.
 - The real follow-up was scored with the M3 logistic model, not the MLP now served; the
   adaptive gain on v3 is tiny (+0.002); the per-memory trajectory target and the recent-memory
   group target are not met.
-- Duplicate candidates and photo/voice flags are recorded but not acted on; the photo/voice
-  check flags about 1 in 5 genuine pilot photos.
+- Two memories decided "same" are recorded but not merged; the photo/voice check flags about
+  1 in 5 genuine pilot photos.
 - No login: the role switch is a view, real data cannot go to the cloud, and the cloud demo
   is read-only.
 - The processor's `gpt-5-mini` models shut down on December 11, 2026; the cloud runs in mock

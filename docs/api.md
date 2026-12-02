@@ -204,7 +204,9 @@ return 403 with a message saying the demo is read-only:
 - `POST /families/{id}/uploads`
 - `POST /families/{id}/duplicate-candidates/{candidate_id}/decision`
 - Milestone 4: `POST /families/{id}/facts/{fact_id}/review`,
-  `POST /families/{id}/people/{person_id}/confirm` and
+  `POST /families/{id}/facts/{fact_id}/review/undo`,
+  `POST /families/{id}/people/{person_id}/confirm`,
+  `POST /families/{id}/people/{person_id}/merge` and
   `POST /families/{id}/media-flags/{flag_id}/decision`
 
 Sessions, attempts and every read route keep working, so the adaptive demo can be used on the
@@ -229,11 +231,13 @@ storing free text (details below).
 
 | Method | Route | Module | What it does |
 |---|---|---|---|
-| GET | `/families/{id}/review` | `review.py` | the review queue: model facts, duplicate candidates, conflicts, people to confirm |
+| GET | `/families/{id}/review` | `review.py` | the review queue: model facts, duplicate candidates, conflicts, people to confirm, recently confirmed facts |
 | POST | `/families/{id}/facts/{fact_id}/review` | `review.py` | confirm / reject / unsure on one model fact |
+| POST | `/families/{id}/facts/{fact_id}/review/undo` | `review.py` | undo your own latest decision on a model fact |
 | POST | `/families/{id}/people/{person_id}/confirm` | `review.py` | mark a person created from a name as known to the family |
+| POST | `/families/{id}/people/{person_id}/merge` | `review.py` | an unidentified person is someone already known: merge them |
 | GET | `/families/{id}/media-flags` | `media_flags.py` | photos whose voice note may belong to another photo |
-| POST | `/families/{id}/media-flags/{flag_id}/decision` | `media_flags.py` | mark a flag `ok` or `wrong` |
+| POST | `/families/{id}/media-flags/{flag_id}/decision` | `media_flags.py` | mark a flag `ok` or `wrong`; `wrong` detaches the voice note |
 | GET | `/families/{id}/progress` | `clinician.py` | a report card per practice session, the summary and trends, memory by memory |
 | GET | `/families/{id}/memories/{event_id}/history` | `clinician.py` | one memory's attempts and its predicted p now |
 | GET, POST | `/families/{id}/schedule` | `schedule.py` | list / create planned sessions |
@@ -264,7 +268,8 @@ After it describes a photo and transcribes its voice note, the processor compare
 description with the transcript plus the family's notes (cosine similarity of their
 bge-small embeddings, `src/data-processor/steps/media_check.py`). Below
 `MEDIA_MISMATCH_THRESHOLD` (default 0.56) it logs a `media_flags` row: a possible swap, for
-a family member to check in the Review view. A flag changes nothing in the memory graph.
+a family member to check in the Review view. A flag by itself changes nothing in the memory
+graph; the family's answer does (below).
 
 The response shape (ids and score illustrative):
 
@@ -278,8 +283,19 @@ curl -s "localhost:8000/families/fam-a/media-flags?status=pending"
 ```
 
 `POST /families/{id}/media-flags/{flag_id}/decision` with `{"decision": "ok"}` (it does
-match) or `{"decision": "wrong"}` returns the updated flag. Flags are listed least similar
-first; `status` filters by `pending`, `ok` or `wrong`. How the threshold was chosen:
+match) or `{"decision": "wrong"}` returns the updated flag. A flag is answered once: deciding
+it again is a 409. Flags are listed least similar first; `status` filters by `pending`, `ok`
+or `wrong`.
+
+- **ok** clears the flag; nothing else changes.
+- **wrong** detaches the photo's voice notes from the photo's memory: their `event_media`
+  links are removed, and the details they gave are retired (`facts.retired_reason =
+  'wrong_photo'`): every fact from a voice note processed on its own, and the `transcript`
+  facts made together with the photo. Retired facts are kept but no longer used by the chunk,
+  hints, recall features, the memory view or the review queue; a retired place or person also
+  leaves the chunk's Place and People lines. Conflict groups left in agreement are cleared.
+  The memory's chunk is rebuilt. The model-written title and summary are not rewritten (the
+  chunk labels the summary unverified). The voice note itself is not deleted. How the threshold was chosen:
 [`architecture.md`](architecture.md#photo-and-voice-check-milestone-4).
 
 ### Family review and upload consent
@@ -299,10 +315,14 @@ Everything waiting for a family member:
   and unsure ones stay, marked by `latest_review`.
 - `duplicate_candidates`: pending pairs of memories that may be the same one, with both
   titles, dates and places. Decide them with
-  `POST /families/{id}/duplicate-candidates/{candidate_id}/decision`.
+  `POST /families/{id}/duplicate-candidates/{candidate_id}/decision`. The decision is
+  recorded and a pair decided `different` is never suggested again; memories are not merged
+  (see [`decisions_m4.md`](decisions_m4.md#acting-on-review-decisions)).
 - `conflicts`: verified facts from different relatives that disagree (same `conflict_group`).
   They are shown, never resolved automatically.
 - `people_to_confirm`: people the pipeline created from a name it could not match.
+- `recently_confirmed`: model facts whose latest review is a confirmation (newest first, at
+  most 20), same shape as `unverified_facts`, so the reviewer can undo one.
 
 ```bash
 curl -s localhost:8000/families/fam-a/review
@@ -329,7 +349,8 @@ curl -s localhost:8000/families/fam-a/review
                {"id": "…", "value": "1991", "source_person_id": "e5f6…",
                 "source_person_name": "Cara A"}]}
   ],
-  "people_to_confirm": [{"id": "8b21…", "canonical_name": "Uncle Ray", "aliases": []}]
+  "people_to_confirm": [{"id": "8b21…", "canonical_name": "Uncle Ray", "aliases": []}],
+  "recently_confirmed": []
 }
 ```
 
@@ -368,6 +389,31 @@ out of the chunk.
 
 Status 201; `confirmed_fact_id` is `null` for reject and unsure.
 
+#### `POST /families/{id}/facts/{fact_id}/review/undo`
+
+Undoes the latest decision on one model fact. Body: `{"reviewer_person_id": "c3d4…"}`, the
+same reviewer rules as above (400). Only the family member who made the latest decision can
+undo it; otherwise 409. An `undo` row is appended to `fact_reviews`, so the history keeps
+both decisions.
+
+- **confirm undone**: the verified copy the confirmation made is retired
+  (`facts.retired_at`, `retired_reason = 'undone'`), not deleted. It no longer counts as
+  verified anywhere (chunk, hints, recall features, memory view, review queue), and the model
+  fact is back in `unverified_facts`. A conflict group the copy joined is cleared if the facts
+  left in it agree. If the confirmation only pointed at a fact the family had already given,
+  that fact is kept.
+- **reject or unsure undone**: the latest review is now `undo`, so the value is back in the
+  chunk and the queue shows it without a mark.
+
+The chunk is rebuilt in the same transaction. Undoing twice is a 409 ("there is no decision
+to undo"); confirming again makes a new verified copy. 404 for a fact that is not this
+family's or not a model fact.
+
+```json
+{"review_id": "b2c3…", "fact_id": "6f1c…", "event_id": "2b9e…", "undone_decision": "confirm",
+ "retired_fact_id": "d4e5…", "created_at": "2026-12-01T18:12:02Z"}
+```
+
 #### `POST /families/{id}/people/{person_id}/confirm`
 
 Marks a person the pipeline created from a name mention as known to the family (clears
@@ -375,6 +421,24 @@ Marks a person the pipeline created from a name mention as known to the family (
 
 ```json
 {"id": "8b21…", "canonical_name": "Uncle Ray", "aliases": [], "needs_confirmation": false}
+```
+
+#### `POST /families/{id}/people/{person_id}/merge`
+
+A family member says a person the pipeline could not identify is someone already listed.
+Body: `{"into_person_id": "c3d4…"}`. Within this family only, the unidentified person's
+memories (`event_people`), facts (as their source), reviews and uploads move to the kept
+person; the kept person's `aliases` gain the other's name and aliases, so later mentions of
+that name resolve to them; the unidentified record is removed. No fact's `verified` flag
+changes. Each affected memory's chunk is rebuilt.
+
+- 404 if `person_id` is not this family's; 409 if it is not a person waiting for
+  confirmation (known people are never merged away); 400 if `into_person_id` is not another
+  of this family's people.
+
+```json
+{"id": "c3d4…", "canonical_name": "Raymond Lee", "aliases": ["Ray", "Uncle Ray"],
+ "needs_confirmation": false}
 ```
 
 #### Consent on `POST /families/{id}/uploads`
