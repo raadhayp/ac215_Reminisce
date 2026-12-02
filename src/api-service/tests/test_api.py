@@ -232,6 +232,23 @@ def test_processor_unreachable_leaves_item_pending(client, monkeypatch, settings
     assert body["status"] == "pending"
 
 
+def test_each_baseline_session_starts_at_memory_one(client, seeded):
+    first = client.get("/families/fam-a/baseline/next-cue").json()
+    for _ in range(2):  # two sessions in a row
+        sid = client.post("/families/fam-a/sessions", json={"kind": "baseline"}).json()["id"]
+        cue = client.get(f"/families/fam-a/baseline/next-cue?session_id={sid}").json()
+        assert cue["position"] == 1 and cue["event_id"] == first["event_id"]
+        client.post(
+            f"/families/fam-a/sessions/{sid}/attempts",
+            json={"event_id": cue["event_id"], "hint_level": 0},
+        )
+        moved = client.get(f"/families/fam-a/baseline/next-cue?session_id={sid}").json()
+        assert moved["position"] == 2
+        client.post(f"/families/fam-a/sessions/{sid}/end", json={})
+    other = client.post("/families/fam-b/sessions", json={"kind": "baseline"}).json()["id"]
+    assert client.get(f"/families/fam-a/baseline/next-cue?session_id={other}").status_code == 404
+
+
 def test_baseline_session_flow(client, seeded):
     cue = client.get("/families/fam-a/baseline/next-cue").json()
     assert cue["mode"] == "baseline" and len(cue["hints"]) == 4

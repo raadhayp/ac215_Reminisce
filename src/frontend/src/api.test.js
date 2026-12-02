@@ -62,6 +62,13 @@ describe('api request', () => {
     await api.nextCue('fam-russo', 'adaptive', 's1')
     expect(fetch.mock.calls[0][0]).toBe('/api/families/fam-russo/adaptive/next-cue?session_id=s1')
   })
+
+  it('builds the baseline next-cue path with the session id', async () => {
+    const fetch = respond(200, {})
+    vi.stubGlobal('fetch', fetch)
+    await api.nextCue('fam-russo', 'baseline', 's1')
+    expect(fetch.mock.calls[0][0]).toBe('/api/families/fam-russo/baseline/next-cue?session_id=s1')
+  })
 })
 
 describe('mediaUrl', () => {
