@@ -144,9 +144,14 @@ To remove someone's data: delete their folder under `data/raw/real/`, run
 them. Old objects can also be removed from the bucket with `dvc gc --cloud`. Confirm to the
 person by message when it is done.
 
-## Next step: remote collection (Milestone 4)
+## Remote collection: what Milestone 4 delivers
 
-The app now runs on Cloud Run, but with uploads switched off (`PUBLIC_DEMO=true`). In
-Milestone 4 participants will upload their own photos through it, with the same consent
-questions and the same metadata stripping on the server. Until then, every item goes through a
-team member and this tool.
+Milestone 4 delivers the in-app contributor flow: the Upload view asks the same consent
+questions as this tool (storing and using the memory is required; outside AI services are a
+separate, optional yes), and the server strips photo metadata by re-encoding the pixels. It
+runs locally. The cloud app keeps uploads switched off (`PUBLIC_DEMO=true`) until it has
+login and per-family accounts in Milestone 5, because without them anyone with the link could
+upload into any family. Until then, real items still go through a team member and this tool.
+
+To grow the pilot we will ask for more contributors on the course forum (Ed), with the
+participant guide in [`collection/`](collection/).
