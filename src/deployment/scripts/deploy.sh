@@ -170,6 +170,9 @@ EOF
     --port 8080 --memory 2Gi --cpu 1 --max-instances "$MAX_INSTANCES" \
     --env-vars-file "$TMP/processor.yaml" --set-secrets POSTGRES_PASSWORD=db-password:latest \
     --set-cloudsql-instances "$SQL_CONN" "${vols[@]}" --no-allow-unauthenticated
+  # The API calls the private processor with an ID token as reminisce-run.
+  "${G[@]}" run services add-iam-policy-binding data-processor --region "$GCP_REGION" \
+    --member "serviceAccount:$RUN_SA_EMAIL" --role roles/run.invoker >/dev/null
 
   say "api-service"
   { settings_env
@@ -177,6 +180,8 @@ EOF
     echo "PROCESSOR_URL: \"$(service_url data-processor)\""
     echo "RECALL_SERVICE_URL: \"$recall_url\""
     echo 'RECALL_TIMEOUT_S: "10"'
+    echo "PROCESSOR_AUDIENCE: \"$(service_url data-processor)\""
+    echo 'CHAT_MODEL: "gpt-6.1-terra"'  # no key in the cloud: replays recorded answers
   } >"$TMP/api.yaml"
   "${G[@]}" run deploy api-service "${COMMON_RUN[@]}" --min-instances "$(min_instances api-service)" --image "$(image api-service)" \
     --port 8080 --memory 2Gi --cpu 1 --max-instances "$MAX_INSTANCES" \

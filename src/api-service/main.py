@@ -16,6 +16,7 @@ import adaptive
 import chat
 import clinician
 import duplicates
+import media_flags
 import queries
 import retrieval
 import review
@@ -71,6 +72,7 @@ app.include_router(review.router)
 app.include_router(schedule.router)
 app.include_router(clinician.router)
 app.include_router(chat.router)
+app.include_router(media_flags.router)
 
 
 @app.get("/", tags=["meta"])
