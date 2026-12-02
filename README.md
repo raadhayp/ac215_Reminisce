@@ -414,9 +414,12 @@ cue it now, from 17 features built by one function shared by training and servin
   policy loses again (−0.271 [−0.275, −0.267]).
 - **Writer and persona text never reaches the recall model** (its features come from the
   plan, not the prose), so v3's gains come from ten times more simulated people and timelines.
-- **Served model:** recall-service still serves the M3 logistic model (`recall-logistic:v18`).
-  Promoting the MLP through the pipeline's register gate (which compares validation log-loss
-  with production's, trained on v2, so not like for like) is a Milestone 5 step.
+- **Served model: the MLP.** Pipeline run `reminisce-recall-20261201235735` retrained it on v3
+  (`sim-8567dcad-4da811`, the experiments' data) and got the same validation numbers as the
+  selection (AUC 0.664, log-loss 0.633, ECE 0.011), so the result reproduced. The gate re-scored
+  the M3 logistic model on the same validation rows (AUC 0.654, log-loss 0.640); the MLP beat
+  it and was promoted (`recall-mlp:v39`). recall-service on Cloud Run now serves
+  `mlp-sim-8567dcad-4da811-kn9ivuvw`.
 
 E3 ran as four parallel Vertex AI custom jobs (`reminisce-e3-<family>-20261202-014233`); every
 run, with its W&B link, is in [`docs/examples/experiments_v3.md`](docs/examples/experiments_v3.md).
@@ -440,7 +443,8 @@ side by side: [`docs/examples/experiments_v2_v3.md`](docs/examples/experiments_v
 - **Real data**: the pilot follow-up, as a sanity check on the simulator and the model
   (aggregates only; rows scored by two models with a rubric cross-check, not human-reviewed).
   All 50 cues were recalled unaided (1.0; 47 / 47 where the notes were not seen), median
-  latency 4.6 s after 18.4–20.5 days. The production model predicted a mean p of 0.512
+  latency 4.6 s after 18.4–20.5 days. The M3 logistic model (production at the time; the MLP
+  has not been scored on the follow-up) predicted a mean p of 0.512
   (Brier 0.238, log-loss 0.670; no AUC with one outcome class) and the simulator's healthy
   baseline 0.44: both under-predict this group of healthy young adults, who are at the
   ceiling. About two thirds of each memory's verified facts came back (mean share 0.67), and
@@ -496,7 +500,7 @@ make pipeline-run       # submit to Vertex AI Pipelines (root gs://$GCS_BUCKET/p
 
 Every step is a container step running one `trainer` subcommand in the model-training image, so `make pipeline-local` runs the exact same commands with no credentials. Follow a cloud run in the Console (Vertex AI → Pipelines) or with `uv run --project src/ml-workflow --frozen python src/ml-workflow/run.py status <name>`.
 
-**The register gate.** The register step promotes to `production` only if the model beats the per-memory baseline on validation AUC and its ECE is within 0.05; otherwise it registers `candidate` and says why. Run `reminisce-recall-20261111232249` passed (val AUC 0.664 vs per-memory 0.621, ECE 0.023) and was promoted.
+**The register gate.** The register step promotes to `production` only if the model beats the per-memory baseline on validation AUC, its ECE is within 0.05, and its validation log-loss beats the current production model's; otherwise it registers `candidate` and says why. The evaluate step re-scores the production model on the run's own validation rows (`evaluate --models-root`; the report's `production_val`), so the comparison is on the same data. Run `reminisce-recall-20261111232249` (M3) passed (val AUC 0.664 vs per-memory 0.621, ECE 0.023) and was promoted. Run `reminisce-recall-20261201235735` (M4, v3) passed with the MLP (val AUC 0.664 vs per-memory 0.619, ECE 0.011, log-loss 0.633 vs production's 0.640 on the same rows) and was promoted.
 
 ### Production monitoring
 
@@ -510,10 +514,11 @@ Set up with `make gcp-monitoring` (safe to re-run). Request logs carry the path 
 
 ### Model registry
 
-- **W&B artifact `recall-logistic`** with aliases `candidate` and `production`. Only the pipeline's register step sets them, through the gate above.
-- **Production = `recall-logistic:v18`**, from pipeline run `reminisce-recall-20261111232249` / W&B run `45xet5bd`. Its files are at `gs://reminisce-dvc-rmz/models/recall/logistic-sim-61252b2a-da44f9-45xet5bd/`, and `make deploy` pins recall-service to that folder through the `production.json` pointer.
-- `GET /model` on recall-service reports the registry alias and version (`production`, `v18`), the W&B run and the data version.
-- **Vertex AI Model Registry:** the same model is uploaded as `reminisce-recall`, model ID `6039206154024779776`, version 1. It is a registry entry only: recall-service serves the model, and no Vertex endpoint is deployed. The upload command is in [`src/ml-workflow/README.md`](src/ml-workflow/README.md).
+- **W&B artifacts `recall-logistic` and `recall-mlp`** (one per model family) with aliases `candidate` and `production`. Only the pipeline's register step sets them, through the gate above.
+- **Production now = `recall-mlp:v39`** (`raadhaypatel-work/reminisce-recall/recall-mlp:v39`), model `mlp-sim-8567dcad-4da811-kn9ivuvw`, from pipeline run `reminisce-recall-20261201235735` (M4). `gs://reminisce-dvc-rmz/models/recall/production.json` points at it, and `make deploy` pins recall-service to its folder through that pointer.
+- **M3 production was `recall-logistic:v18`**, from pipeline run `reminisce-recall-20261111232249` / W&B run `45xet5bd`, files at `gs://reminisce-dvc-rmz/models/recall/logistic-sim-61252b2a-da44f9-45xet5bd/`.
+- `GET /model` on recall-service reports the registry alias and version (for example `production`, `v39`), the W&B run and the data version.
+- **Vertex AI Model Registry:** the M3 logistic model is uploaded as `reminisce-recall`, model ID `6039206154024779776`, version 1. It is a registry entry only: recall-service serves the model, and no Vertex endpoint is deployed. The upload command is in [`src/ml-workflow/README.md`](src/ml-workflow/README.md).
 - Locally, recall-service serves a small committed copy of the selected model from `models/release/recall/`, so a fresh clone needs no W&B or GCP.
 
 ---
@@ -634,9 +639,8 @@ of Milestone 3 is fixed ([`docs/decisions_m4.md`](docs/decisions_m4.md#backend-f
 |---|---|---|
 | Models | The processor's `gpt-5-mini-2025-08-07` (photo description and extraction) shuts down on **December 11, 2026**. The cloud and CI run in mock mode, so the demo is unaffected, but real ingestion needs a new model | M5, first item: move `VLM_MODEL` / `EXTRACTION_MODEL`, then re-record the replay cache (`make warm-cache`) |
 | CD | `cd.yml` has not run yet: it needs the first push of `milestone4`, `make cicd-setup`, and `milestone4` as the default branch | run once by hand after the push (see [CI and CD](#ci-and-cd)) |
-| Model | The MLP selected on v3 is not served yet: recall-service still serves the M3 logistic model | M5: retrain through the pipeline on v3 and promote through the register gate |
 | Data | The follow-up rows (`data-v4`) were scored by two models with a rubric cross-check; no person reviewed them (no team time before the deadline) | a human pass over the 50 rows if time allows; wave 3 reviewed by a person |
-| Model | The recall model (mean p 0.512) and the simulator (0.44) both under-predict the pilot's real unaided recall (1.0) | M5: calibrate on real data |
+| Model | The M3 logistic model (mean p 0.512) and the simulator (0.44) both under-predict the pilot's real unaided recall (1.0) | M5: calibrate on real data |
 | Review | A confirmation cannot be undone in the app: the verified copy stays, and the fact leaves the review queue | M5: an undo that retires the verified copy |
 | Review | The photo/voice check flags about 1 in 5 genuine pilot photos (11 of 50) to catch about 3 in 4 swaps | M5: a relative test within the family (98 of 100 pilot pairs rank correctly) |
 | Review | Duplicate-candidate and photo-flag decisions are recorded but not acted on (no merge yet) | M5: linking in three bands, recalibrated from decisions |
@@ -696,7 +700,6 @@ docs/                        architecture, data versioning, synthetic data, coll
 ## Next steps (Milestone 5)
 
 - Migrate the processor off `gpt-5-mini` before December 11, then re-record the replay cache.
-- Retrain the recall model on v3 through the pipeline and promote the MLP through the register gate.
 - Kubernetes (GKE) with manual scaling; CD from `main` to Kubernetes; the coverage gate at 70%.
 - Login and per-family accounts, so participants can upload through the cloud app.
 - Linking in three bands (auto-link, ask the family, keep separate), recalibrated from Review decisions.

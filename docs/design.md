@@ -175,7 +175,7 @@ flowchart LR
 | Perception models | OpenAI whisper-1 (word timestamps), gpt-5-mini (scene, extraction) with Structured Outputs | cheap, reliable JSON with a claimed source per field |
 | Chat model | `gpt-6.1-terra` (`CHAT_MODEL`), Structured Outputs | a current model that outlives the Dec 11 shutdown of gpt-5-mini |
 | Synthetic writers | OpenAI `gpt-6-luna`, Anthropic `claude-haiku-5-5`, Google `gemini-3.8-flash` on Vertex AI | three providers so the text is not one model's voice |
-| Recall model | scikit-learn: logistic regression served (M3); an MLP selected on the 10× data (M4); LightGBM and HLR compared | selected by a pre-registered rule; calibrated |
+| Recall model | scikit-learn: logistic regression served (M3); an MLP selected on the 10× data and served (M4); LightGBM and HLR compared | selected by a pre-registered rule; calibrated |
 | Experiments | Weights & Biases (runs, artifacts, registry aliases) | every run records config, data version, commit and the model |
 | Packaging | one Dockerfile + `pyproject.toml` + `uv.lock` per Python service; `package-lock.json` for the frontend | pinned, reproducible builds; the same images locally and on Cloud Run |
 | Cloud | Cloud Run (services + jobs), Cloud SQL, GCS, Secret Manager, Artifact Registry, Vertex AI, Cloud Logging/Monitoring | serverless, scales to zero, no servers to manage |
@@ -602,14 +602,16 @@ though the gain over logistic is small. The MLP beats the per-memory rate on val
 (0.664 vs 0.619). Every run is in W&B (links in
 [`examples/experiments_v3.md`](examples/experiments_v3.md)).
 
-**What is served.** recall-service still serves the M3 logistic model (`recall-logistic:v18`).
-Promoting the MLP goes through the pipeline's register gate, which now also requires beating
-production's validation log-loss; production was trained and validated on v2, so the two
-numbers are not like for like. Retraining through the pipeline on v3 and promoting through the
-gate is a Milestone 5 step.
+**What is served.** The MLP. Vertex AI pipeline run `reminisce-recall-20261201235735` retrained
+it on v3 (`sim-8567dcad-4da811`, the experiments' data) and got the selection's validation
+numbers again (AUC 0.664, log-loss 0.633, ECE 0.011), so the result reproduced. The register
+gate also requires beating production's validation log-loss. The evaluate step re-scores the
+current production model (the M3 logistic, `recall-logistic:v18`) on the run's own validation
+rows: AUC 0.654, log-loss 0.640. The MLP beat it and was promoted (`recall-mlp:v39`); recall-service
+on Cloud Run now serves `mlp-sim-8567dcad-4da811-kn9ivuvw`. Test AUC stays 0.675.
 
-**What the follow-up shows.** The production model's predictions for the 50 real cues are a
-sanity check, not an evaluation (n = 50, healthy adults, near the ceiling).
+**What the follow-up shows.** The M3 logistic model's predictions for the 50 real cues (it was
+production when they were scored; the MLP has not been scored on them) are a sanity check, not an evaluation (n = 50, healthy adults, near the ceiling).
 Every real cue was recalled unaided (observed rate 1.0); the model's mean predicted p was
 0.512, Brier 0.238, log-loss 0.670, and AUC cannot be computed with one outcome class. The
 model under-predicts this population by a wide margin: a calibration gap for healthy young
@@ -675,7 +677,7 @@ rubric adjudication, not human-reviewed; details in
 |---|---|
 | Unaided rate | 1.0 (50 / 50; 47 / 47 where the notes were not seen); every hint level 0, as observed |
 | Median latency; gap | 4.6 s; 18.4–20.5 days |
-| Production model, mean predicted p | 0.512 (Brier 0.238, log-loss 0.670; no AUC: one class) |
+| M3 logistic model (production then), mean predicted p | 0.512 (Brier 0.238, log-loss 0.670; no AUC: one class) |
 | Simulated healthy baseline, unaided rate | 0.44 (0.483 for memories from the last 10 years) |
 | Verified facts per memory; recalled | mean 4.72; mean 3.08 |
 | Share of verified facts recalled | mean 0.67, median 0.71 (by order shown: 0.687, 0.629, 0.693, 0.677, 0.648) |
@@ -752,7 +754,7 @@ are pinned per service; tests live in each service's `tests/` folder.
   it (0.51 and 0.44 vs 1.0).
 - The follow-up rows are model-scored with a blind second-model cross-check; no person
   reviewed them.
-- The MLP selected on v3 is not served yet (promotion through the gate is an M5 step); the
+- The real follow-up was scored with the M3 logistic model, not the MLP now served; the
   adaptive gain on v3 is tiny (+0.002); the per-memory trajectory target and the recent-memory
   group target are not met.
 - Duplicate candidates and photo/voice flags are recorded but not acted on; the photo/voice
@@ -767,7 +769,6 @@ are pinned per service; tests live in each service's `tests/` folder.
 
 - Kubernetes (GKE) with manual scaling; CD to `main` deploying to Kubernetes.
 - Processor model migration off gpt-5-mini, then re-record the replay cache.
-- Retrain on v3 through the pipeline and promote the selected MLP through the register gate.
 - Login and per-family accounts, so real uploads can go through the cloud app.
 - Linking in three bands (auto-link, ask the family, keep separate) recalibrated from Review
   decisions.

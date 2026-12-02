@@ -45,6 +45,7 @@ One line each: decision; alternatives; why. Milestone 3 decisions are in
 
 - `life_period` uses a fixed reference date (`REF_DATE = 2026-01-01`) in training and serving; alternative: today's date; serving would drift from training once the year turned.
 - The register step promotes a model only if it also beats production's validation log-loss; alternative: the AUC and calibration gate only; a model that passes the gate but is worse than production should stay a candidate.
+- The gate re-scores the current production model on the run's own validation rows (`evaluate --models-root`, `production_val` in the report); alternatives: the log-loss recorded when production was registered, or promoting by hand; the recorded number came from older data, so it was not like for like.
 - A voice note added to an already-processed photo is processed on its own and folded into the photo's memory; alternative: reprocess the whole photo; the photo's facts and links stay as they are, and new facts that disagree are flagged.
 - The processor retries a `processing` item only after its lease (15 minutes) has run out, and claims an item under a row lock; alternative: reset every `processing` item at startup; two instances could process the same item twice.
 - Photo/voice check with an absolute cosine threshold of 0.56; alternatives: a relative test within the family (98 of 100 pilot pairs rank correctly), an LLM judge; the absolute test works on the first upload, costs nothing, and at 0.56 catches about 3 in 4 swaps for about 1 in 5 false alarms.
@@ -64,7 +65,7 @@ One line each: decision; alternatives; why. Milestone 3 decisions are in
 - E3 sweeps on v3 run as parallel Vertex AI custom jobs, one per model family (`make e3-vertex`); alternative: run locally; billed to the Google Cloud credits and done in under an hour.
 - When E3 has not run, selection uses E1 default settings and says so; alternative: block selection; a dry run can still be compared end to end (used before the real v3 run).
 - On v3 the pre-registered rule selected an MLP (one hidden layer of 64, alpha 0.01) instead of M3's logistic regression; alternatives: keep logistic for continuity, take LightGBM (lowest log-loss, 0.6322 vs 0.6330); the rule was fixed in advance, MLP and LightGBM are within the 0.005 tie band so the simpler one wins, and logistic (0.6386) is outside it.
-- The MLP is not promoted to production in M4; alternative: register it by hand; promotion goes through the pipeline's gate, and production's validation log-loss was measured on v2, so the comparison needs a rerun on v3 (M5).
+- The MLP is promoted through the pipeline, not by hand; alternative: register it by hand; run `reminisce-recall-20261201235735` retrained it on v3 with the same validation numbers (AUC 0.664, log-loss 0.633), beat the re-scored logistic (log-loss 0.640) and set `recall-mlp:v39` as production.
 - The real v3 run used three providers and dropped the one family that failed twice instead of patching it; alternative: rewrite it by hand; the checks decide, and 299 of 300 keeps the 10× scale.
 - Per-memory evaluation targets were set before the v3 results were computed; alternative: report without targets; the M1 feedback asked for targets.
 - The LLM-from-history baseline and the Duolingo method check moved to M5; alternative: build them now; M4 focuses on the frontend and testing.

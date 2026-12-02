@@ -129,8 +129,9 @@ SQL is separate (about $0.30/day while running; `make cloud-pause` stops it).
 `recall-service` loads `MODEL_URI`. If `MODEL_URI` is empty in `config.env` (the default),
 `make deploy` reads `gs://<bucket>/models/recall/production.json`, which the pipeline's register
 step writes when a model passes the evaluation gate, and pins the model folder it names (now
-`gs://reminisce-dvc-rmz/models/recall/logistic-sim-61252b2a-da44f9-45xet5bd/`, W&B
-`recall-logistic:v18`). A promotion takes effect with `make deploy STEP=services`. If neither is
+`gs://reminisce-dvc-rmz/models/recall/mlp-sim-8567dcad-4da811-kn9ivuvw/`, W&B
+`recall-mlp:v39`, promoted by pipeline run `reminisce-recall-20261201235735`; in M3 it was the
+logistic model, `recall-logistic:v18`). A promotion takes effect with `make deploy STEP=services`. If neither is
 set, recall-service loads the W&B Model Registry `production` alias at startup. `GET /model`
 reports the version, W&B run, registry alias and data version.
 

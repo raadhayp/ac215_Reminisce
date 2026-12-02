@@ -1,5 +1,5 @@
 {
-  "family": "logistic",
+  "family": "mlp",
   "features": [
     "bias",
     "sqrt_unaided",
@@ -19,72 +19,90 @@
     "last_hint_level"
   ],
   "params": {
-    "C": 0.001,
+    "hidden": [
+      64
+    ],
+    "alpha": 0.01,
     "seed": 0
   },
-  "model_version": "logistic-sim-61252b2a-da44f9-2510ksjy",
-  "data_version": "sim-61252b2a-da44f9",
-  "git_commit": "ebc684d",
-  "wandb_run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/2510ksjy",
-  "wandb_run_id": "2510ksjy",
-  "trained_at": "2026-11-12T03:51:55+00:00",
+  "model_version": "mlp-sim-8567dcad-4da811-kn9ivuvw",
+  "data_version": "sim-8567dcad-4da811",
+  "git_commit": "dd77c42",
+  "wandb_run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/kn9ivuvw",
+  "wandb_run_id": "kn9ivuvw",
+  "trained_at": "2026-12-02T05:05:55+00:00",
   "feature_set": "full",
   "metrics": {
-    "test/auc": 0.6326207593626145,
-    "test/log_loss": 0.667438756223083,
-    "test/brier": 0.2374288817242432,
-    "test/ece": 0.041466307923188894,
-    "test/n": 8612,
-    "test/base_rate": 0.5219461216906642
+    "val/auc": 0.664002703798668,
+    "val/log_loss": 0.6329551037048468,
+    "val/brier": 0.22112124669169717,
+    "val/ece": 0.011035463814381119,
+    "val/n": 81772,
+    "val/base_rate": 0.5936628674852028
   },
   "reliability": [
     {
+      "bin": 0,
+      "mean_p": 0.07798979927493423,
+      "rate": 0.13333333333333333,
+      "n": 30
+    },
+    {
       "bin": 1,
-      "mean_p": 0.17721059539943693,
-      "rate": 0.2727272727272727,
-      "n": 11
+      "mean_p": 0.17425938860233472,
+      "rate": 0.21927374301675978,
+      "n": 1432
     },
     {
       "bin": 2,
-      "mean_p": 0.26509175827071096,
-      "rate": 0.19047619047619047,
-      "n": 168
+      "mean_p": 0.24672408777838045,
+      "rate": 0.256601607347876,
+      "n": 3484
     },
     {
       "bin": 3,
-      "mean_p": 0.36012233838292945,
-      "rate": 0.3225806451612903,
-      "n": 651
+      "mean_p": 0.3571024470484213,
+      "rate": 0.38699360341151384,
+      "n": 4690
     },
     {
       "bin": 4,
-      "mean_p": 0.45715573682546234,
-      "rate": 0.4231638418079096,
-      "n": 1770
+      "mean_p": 0.45583263114910344,
+      "rate": 0.4677748885586924,
+      "n": 10768
     },
     {
       "bin": 5,
-      "mean_p": 0.5514210104026527,
-      "rate": 0.5179407176287052,
-      "n": 2564
+      "mean_p": 0.5530812370857735,
+      "rate": 0.5668763535113953,
+      "n": 19394
     },
     {
       "bin": 6,
-      "mean_p": 0.6459750111446545,
-      "rate": 0.5897887323943662,
-      "n": 2272
+      "mean_p": 0.6496891147077061,
+      "rate": 0.6532396059751191,
+      "n": 21623
     },
     {
       "bin": 7,
-      "mean_p": 0.7375385177758959,
-      "rate": 0.6987607244995233,
-      "n": 1049
+      "mean_p": 0.7442936300638469,
+      "rate": 0.7388857625211029,
+      "n": 15993
     },
     {
       "bin": 8,
-      "mean_p": 0.8247232077644933,
-      "rate": 0.7874015748031497,
-      "n": 127
+      "mean_p": 0.8337860520478105,
+      "rate": 0.8110367892976589,
+      "n": 4186
+    },
+    {
+      "bin": 9,
+      "mean_p": 0.9130398608131629,
+      "rate": 0.872093023255814,
+      "n": 172
     }
-  ]
+  ],
+  "registry_alias": "production",
+  "registry_version": "v39",
+  "wandb_artifact": "raadhaypatel-work/reminisce-recall/recall-mlp:v39"
 }

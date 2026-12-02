@@ -155,7 +155,7 @@ Figure: the real, v2, v3 and per-writer rows of `docs/examples/synthetic_vs_real
 - **The adaptive gain shrank:** selection-only vs baseline +0.012 → +0.002 [+0.001, +0.003];
   the pre-registered hint-start policy still loses (−0.271).
 - Per-memory: calibration met (median gap 0.063); recent memories just miss (−0.050);
-  trajectory not met (0.17 vs 0.5). Served model is still the M3 logistic (promotion in M5).
+  trajectory not met (0.17 vs 0.5). The MLP is now served: the pipeline reproduced it on v3 and the gate promoted it.
 
 Figure: the E1/selection table in W&B and `docs/examples/figures/v3/calibration_test.png`.
 <!-- FILL: W&B public report link + screenshot -->
@@ -257,12 +257,13 @@ needed; captions in brackets.
 10. **Why did the selected model change to an MLP?** With ten times the data the tuned MLP
     and LightGBM beat logistic regression by more than the 0.005 tie band, and the rule takes
     the simpler of the two. It is the M3 "sparse data limits sophistication" point, answered.
-11. **Why is logistic regression still served?** Promotion goes through the pipeline's register
-    gate, which compares validation log-loss with production's, and production was trained on
-    v2, so the numbers are not like for like. Retraining on v3 and promoting is an M5 step.
+11. **How did the MLP get to production?** Through the pipeline's register gate. A Vertex AI
+    run retrained it on v3 and got the experiment's numbers again (val AUC 0.664, log-loss
+    0.633). The gate re-scores the old logistic model on the same validation rows (log-loss
+    0.640), so the comparison is like for like. The MLP won, and Cloud Run now serves it.
 12. **What does the follow-up add if healthy adults recall almost everything?** It checks that
     our logging, scoring and simulator match real people at a known gap. They did not: every
-    cue was unaided, while the model predicted 0.51 and the simulator 0.44, a calibration gap
+    cue was unaided, while the M3 logistic model predicted 0.51 and the simulator 0.44, a calibration gap
     for this group. The per-memory detail counts (0.67 of verified facts recalled) are where
     change shows. The scores come from two models cross-checked against the rubric, not from a
     person; we say that as a limitation.
@@ -298,5 +299,5 @@ needed; captions in brackets.
     and nothing is a health measure.
 25. **Why no login?** Accounts and permissions are Milestone 5; that is why the cloud holds only
     synthetic families and the demo is read-only. The role switch only changes which views show.
-26. **What would you do with more time?** Serve the v3 MLP through the gate, have a person
+26. **What would you do with more time?** Score the served MLP on the real follow-up, have a person
     review the 50 follow-up rows, and build the three-band linking from Review decisions. Then Kubernetes and drift monitoring in M5.

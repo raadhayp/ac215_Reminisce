@@ -32,7 +32,7 @@ The service name and where to start, so the bare URL is not a 404.
 curl -s localhost:8200/health
 ```
 ```json
-{"status": "ok", "service": "recall-service", "model_version": "logistic-sim-61252b2a-da44f9-2510ksjy"}
+{"status": "ok", "service": "recall-service", "model_version": "mlp-sim-8567dcad-4da811-kn9ivuvw"}
 ```
 
 ### `GET /model`
@@ -44,7 +44,7 @@ curl -s localhost:8200/model
 ```
 ```json
 {
-  "model_version": "logistic-sim-61252b2a-da44f9-2510ksjy",
+  "model_version": "mlp-sim-8567dcad-4da811-kn9ivuvw",
   "family": "logistic",
   "params": {"C": 0.001, "seed": 0},
   "features": ["bias", "sqrt_unaided", "sqrt_hinted", "sqrt_missed", "memory_age_decades",
@@ -81,7 +81,7 @@ curl -s localhost:8200/predict -H 'content-type: application/json' -d '{"feature
   "has_conflict": 0, "n_people": 2, "has_voice_note": 1, "connectivity": 3}}'
 ```
 ```json
-{"p": 0.6317, "half_life_days": null, "model_version": "logistic-sim-61252b2a-da44f9-2510ksjy"}
+{"p": 0.6317, "half_life_days": null, "model_version": "mlp-sim-8567dcad-4da811-kn9ivuvw"}
 ```
 
 Batch: `{"instances": [{...}, {...}]}` returns
@@ -146,7 +146,7 @@ curl -s "localhost:8000/families/fam-russo/adaptive/next-cue?session_id=6f0c…"
   "start_levels": "zero",
   "p": 0.6012,
   "sessions_since_cued": 4,
-  "model_version": "logistic-sim-61252b2a-da44f9-2510ksjy",
+  "model_version": "mlp-sim-8567dcad-4da811-kn9ivuvw",
   "event_id": "1b9e…",
   "title": "…",
   "photo_url": "/families/fam-russo/media/…",
@@ -173,7 +173,7 @@ curl -s localhost:8000/families/fam-russo/recall-predictions
 ```
 ```json
 {
-  "model_version": "logistic-sim-61252b2a-da44f9-2510ksjy",
+  "model_version": "mlp-sim-8567dcad-4da811-kn9ivuvw",
   "memories": [
     {"event_id": "1b9e…", "p": 0.6012, "half_life_days": null, "sessions_since_cued": 4,
      "cued_this_session": false}
