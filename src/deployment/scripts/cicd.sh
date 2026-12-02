@@ -95,7 +95,7 @@ iam "${G[@]}" artifacts repositories add-iam-policy-binding "$AR_REPO" --locatio
 iam "${G[@]}" iam service-accounts add-iam-policy-binding "$RUN_SA_EMAIL" --member "$MEMBER" \
   --role roles/iam.serviceAccountUser
 iam "${G[@]}" storage buckets add-iam-policy-binding "gs://$GCS_BUCKET" --member "$MEMBER" \
-  --role roles/storage.objectUser
+  --role roles/storage.objectUser --condition None
 
 say "cd.yml in $REPO (id $REPO_ID) may act as $DEPLOY_SA_NAME"
 iam "${G[@]}" iam service-accounts add-iam-policy-binding "$DEPLOY_SA_EMAIL" \

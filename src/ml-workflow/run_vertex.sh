@@ -13,7 +13,7 @@ GENERATED="${GENERATED:-v2}"
 
 HASH="$(uv run --project src/session-simulator --frozen python -c \
   "from pathlib import Path; from simulator.patient import inputs_hash; \
-print(inputs_hash(Path('data/synthetic'), Path('data/ground_truth'), ['$GENERATED']))")"
+print(inputs_hash(Path('data/synthetic'), Path('data/ground_truth'), '$GENERATED'.split(',')))")"
 INPUTS="gs://${GCS_BUCKET}/datasets/sim-inputs/${HASH}"
 if ! gcloud storage ls "${INPUTS}/synthetic/" >/dev/null 2>&1; then
   STAGE="$(mktemp -d)"
