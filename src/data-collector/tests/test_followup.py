@@ -85,7 +85,7 @@ CALL = call_from(
         (19.0, "A lot"),
         (40.0, "Here is the next one what comes to mind"),
         (44.0, "Hmm I am not sure, some building"),
-        (50.0, "Here's a hint this was at the gym"),
+        (50.0, "Here's a hint you were at the gym"),
         (54.0, "Oh the robotics contest with Kasper"),
         (60.0, "How strongly did that one come back"),
         (63.0, "A little"),
@@ -276,7 +276,8 @@ def test_llm_rows_follow_the_rubric():
         "saw_notes": True,
     }
     row = followup_llm.to_row("fu-a", item, {"memory_index": 2})
-    assert row["hint_level"] == 1 and row["response_latency_ms"] == 2500
+    assert row["hint_level"] == 0 and row["confidence"] == "low"  # never invents a hint
+    assert row["rationale"].startswith("CHECK") and row["response_latency_ms"] == 2500
     assert (row["facts_total"], row["facts_recalled"]) == (2, 1)
     assert row["linked_memory_indexes"] == "1" and row["new_detail_texts"] == "a, b"
     assert row["scored_by"] == "llm" and row["resonance"] == ""
@@ -307,6 +308,48 @@ def test_llm_pass_skips_families_without_external_model_consent(monkeypatch, tmp
     drafts = [{"pilot_id": "fu-a", "rows": [{"memory_index": 1}]}]
     assert followup_llm.llm_pass(drafts, [CALL], memories, 3.0, True, tmp_path) == drafts
     assert sent == []
+
+
+def test_llm_pass_uses_the_answer_and_word_timestamps(monkeypatch, tmp_path):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    memories = {"fu-a": score.load_memories(write_manifest(tmp_path, allow=True))}
+    item = {
+        "order_shown": 1,
+        "hints_given": 0,
+        "outcome": "unaided",
+        "resonance": "high",
+        "first_specific_fact_s": None,
+        "verified_facts": [{"fact": "lake", "recalled": True}],
+        "new_details": ["we swam"],
+        "linked_memory_indexes": [],
+        "saw_notes": False,
+        "rationale": "r",
+        "confidence": "high",
+    }
+    answer = {
+        "memories": [
+            {**item, "memory_index": 1, "segment_start_s": 0.0, "segment_end_s": 40.0},
+            {
+                **item,
+                "memory_index": 2,
+                "order_shown": 2,
+                "segment_start_s": 40.0,
+                "segment_end_s": 70.0,
+            },
+        ]
+    }
+    response = {
+        "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+        "choices": [{"message": {"content": json.dumps(answer)}}],
+    }
+    monkeypatch.setattr(followup_llm, "request", lambda body, key: response)
+    drafts = [score.draft_call(CALL, memories["fu-a"])]
+    rows = followup_llm.llm_pass(drafts, [CALL], memories, 3.0, True, tmp_path)[0]["rows"]
+    assert [r["scored_by"] for r in rows] == ["llm", "llm"]
+    assert rows[0]["new_detail_texts"] == "we swam"
+    # "Mirror" (third word of the 4.0 s line, 4.8 s) is the first fact word; "Okay" is at 0 s
+    assert rows[0]["response_latency_ms"] == 4800
+    assert (tmp_path / "llm_cost.jsonl").is_file()
 
 
 # Database loading

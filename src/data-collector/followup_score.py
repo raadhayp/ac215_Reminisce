@@ -27,11 +27,12 @@ PROMPT_PATTERNS = (
     r"\bnext (?:is|up)\b",
     r"tell me (?:about|what)",
 )
+# Only second-person or explicit hint phrases: without speaker labels, "this was at ..." is
+# far more often the participant describing the photo than the interviewer's level-1 hint.
 HINT_PATTERNS = (
     r"\bhint\b",
-    r"this was (?:at|in)\b",
     r"you were (?:there )?with\b",
-    r"it was (?:in|on|around) (?:\w+ )?(?:19|20)\d\d",
+    r"you (?:went|were) (?:to|at|in)\b",
 )
 # The participant reading their own written notes aloud ("according to the description").
 SAW_NOTES = (
@@ -235,6 +236,12 @@ def assign(segment_words: list[set[str]], memories: list[dict]) -> list[int]:
     return list(best)
 
 
+def fact_latency_ms(words: list[dict], fact_words: set[str]) -> int | None:
+    """Milliseconds from the segment's first word to the first word naming a verified fact."""
+    first = next((w for w in words if any(heard(f, {w["w"]}) for f in fact_words)), None)
+    return int((first["t"] - words[0]["t"]) * 1000) if first else None
+
+
 def score_segment(words: list[dict], memory: dict, others: list[dict]) -> dict:
     """Draft score for one memory from the words of its segment (rules only)."""
     units = fact_units(memory)
@@ -261,8 +268,7 @@ def score_segment(words: list[dict], memory: dict, others: list[dict]) -> dict:
     else:
         outcome, level = "missed", min(n_hints, 3)
     fact_words = {w for u in units for w in u["words"]}
-    first_fact = next((w for w in words if any(heard(f, {w["w"]}) for f in fact_words)), None)
-    latency = int((first_fact["t"] - words[0]["t"]) * 1000) if first_fact and words else None
+    latency = fact_latency_ms(words, fact_words)
     linked = [
         o["index"]
         for o in others
@@ -348,6 +354,15 @@ def review_markdown(drafts: list[dict], calls: list[dict]) -> str:
         "new_detail_texts: details not in the notes, separated by ';'. links: other memories",
         "(by memory number) the person brought up.\n",
     ]
+    check = [
+        f"{r['family_id']} memory {r['memory_index']} ({r['outcome']}, {r['confidence']})"
+        for d in drafts
+        for r in d["rows"]
+        if r["confidence"] != "high" or r["outcome"] in ("hinted", "incorrect", "missed")
+    ]
+    out.append("Names in transcripts come from speech-to-text: a misspelled name is not a")
+    out.append("contradiction. 'incorrect' needs a clearly different place, person or time.\n")
+    out.append(f"**Check these first ({len(check)}):** " + "; ".join(check) + "\n")
     for d in drafts:
         call = by_id[d["pilot_id"]]
         out.append(f"\n## {d['pilot_id']}  (call length {call['duration_s'] / 60:.1f} min)\n")

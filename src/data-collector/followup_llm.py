@@ -15,6 +15,8 @@ import os
 import urllib.request
 from pathlib import Path
 
+import followup_score as score
+
 MODEL = os.environ.get("FOLLOWUP_LLM_MODEL", "gpt-5.4-mini-2026-03-17")
 # USD per 1M tokens for MODEL (OpenAI model page, checked 2026-12-01). Update with MODEL.
 PRICE_IN = float(os.environ.get("FOLLOWUP_LLM_PRICE_IN", "0.75"))
@@ -40,7 +42,8 @@ For each of the 5 memories return:
 - resonance: "high"/"medium"/"low" only if the participant answered how strongly it came
   back (a lot / some / a little), else null. Never guess it.
 - first_specific_fact_s: time of the first specific fact (a place, person, time or event
-  detail) the participant said in that segment, or null.
+  detail) the participant said in that segment, or null (a cross-check; latency itself is
+  computed from word timestamps).
 - verified_facts: split the verified facts into short atomic facts (date, place, each
   person, each distinct event detail from the description) and mark each recalled true/false
   from what the participant said in the segment (not what the interviewer said).
@@ -143,8 +146,10 @@ def to_row(pilot_id: str, item: dict, rule_row: dict) -> dict:
     outcome = item["outcome"]
     if outcome == "unaided":
         level = 0
-    elif outcome == "hinted":
-        level = max(level, 1)
+    confidence, rationale = item["confidence"], item["rationale"]
+    if outcome == "hinted" and level == 0:
+        # The rubric needs a hint for "hinted"; never invent one. The reviewer decides.
+        confidence, rationale = "low", f"CHECK: 'hinted' but no hint was counted. {rationale}"
     first = item["first_specific_fact_s"]
     latency = (
         int((first - item["segment_start_s"]) * 1000)
@@ -171,8 +176,8 @@ def to_row(pilot_id: str, item: dict, rule_row: dict) -> dict:
         "linked_memory_indexes": " ".join(map(str, links)),
         "saw_notes": "yes" if item["saw_notes"] else "no",
         "scored_by": "llm",
-        "confidence": item["confidence"],
-        "rationale": item["rationale"],
+        "confidence": confidence,
+        "rationale": rationale,
         "facts_detail": facts,
     }
 
@@ -236,6 +241,13 @@ def llm_pass(
             out.append(draft)
             continue
         rows = [to_row(pid, i, rules[i["memory_index"]]) for i in items]
+        # Latency from word timestamps (the model only sees segment-level times).
+        words = score.word_list(by_call[pid])
+        by_index = {m["index"]: m for m in memories[pid]}
+        for row in rows:
+            seg = [w for w in words if row["segment_start_s"] <= w["t"] < row["segment_end_s"]]
+            facts = {w for u in score.fact_units(by_index[row["memory_index"]]) for w in u["words"]}
+            row["response_latency_ms"] = score.fact_latency_ms(seg, facts) if seg else None
         out.append({"pilot_id": pid, "rows": sorted(rows, key=lambda r: r["memory_index"])})
         print(f"{pid}: scored")
     cost = (used_in * PRICE_IN + used_out * PRICE_OUT) / 1e6
