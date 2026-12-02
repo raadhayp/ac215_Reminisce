@@ -70,7 +70,14 @@ the session with `POST …/end` (`stop_reason: "completed"`).
   logged as `incorrect`, not argued.
 - Keep it light. If the person wants to stop, stop, and end the session with
   `stop_reason: "participant_stopped"`.
-- Do not record audio in the follow-up. The rows are the data.
+- Recording is allowed only with the participant's consent, asked before the call starts, to
+  both the recording and its transcription. The November 2026 calls were recorded on Zoom with
+  every participant's consent. The audio (and any video or chat file) stays on the team
+  laptop: it is never committed to git, uploaded to the bucket, or deployed. Transcripts and
+  draft scores live in a folder outside the repository. Only the scored rows go to DVC.
+- From a recording, attempts are scored afterwards with `followup.py` (see
+  `src/data-collector/README.md`): local transcription, a draft score per memory, and a person
+  who confirms every row before it is loaded.
 
 ## Interviewer script
 
@@ -95,11 +102,12 @@ At the end:
 
 ## After the session
 
-- `days_since_last_attempt` is empty on a memory's first logged attempt. For the analysis,
-  the gap to the first session (the recording date) is taken from the intake log.
-- Back up the database rows for the pilot families (`pg_dump --table=recall_attempts`
-  filtered to `pilot-%`) into `data/raw/real/` and publish a new data version with
-  `make intake ARGS="publish"`, as for any real-data change.
+- `days_since_last_attempt` is set to the gap since the first session (the last time the
+  person deliberately went over the memory), not left empty. The November 2026 pilot did this;
+  [`followup_results.md`](followup_results.md) explains the choice.
+- The scored rows are written to `data/raw/real/followup/attempts.parquet` + `manifest.json`
+  (`followup.py load`), versioned with DVC like the rest of the real data. The same command
+  with `--to-db` writes them to a running database as real `sessions` and `recall_attempts`.
 - Report aggregates only: unaided rate, mean hint level, resonance shares. Never quotes.
 
 ## What this data is used for
