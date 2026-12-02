@@ -3,10 +3,11 @@
 GET   /families/{id}/schedule              planned sessions, soonest first
 POST  /families/{id}/schedule              plan a session {scheduled_for, kind?, created_by?, note?}
 PATCH /families/{id}/schedule/{sid}        {status?: scheduled|done|cancelled, session_id?}
-GET   /families/{id}/schedule/suggested    next suggested date and which memories are due
+GET   /families/{id}/schedule/suggested    next suggested date and which memories are due (?tz=)
 
 The suggestion rule (documented in docs/api.md):
-- date: today, but at least MIN_GAP_DAYS after the last practice session (spacing);
+- date: today in the caller's time zone (?tz=, default UTC), but at least MIN_GAP_DAYS after
+  the last practice session (spacing);
 - due memories: the adaptive policy's coverage rule (never practised, or not practised in the
   last COVERAGE_WINDOW - 1 = 4 sessions), plus memories whose predicted p of unaided recall is
   below the policy's TARGET_P (0.6) when recall-service is available. Overdue first (most
@@ -19,9 +20,10 @@ cannot leave text on the public demo.
 
 from datetime import UTC, datetime, timedelta
 from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import psycopg
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 import clinician
@@ -135,9 +137,19 @@ def _reason(memory: dict, p: float | None) -> str:
 
 @router.get("/families/{family_id}/schedule/suggested")
 def suggested(
-    family_id: str = Depends(require_family), conn: psycopg.Connection = Depends(get_conn)
+    tz: str = Query("UTC", max_length=64, description="The family member's IANA time zone"),
+    family_id: str = Depends(require_family),
+    conn: psycopg.Connection = Depends(get_conn),
 ):
-    """The next suggested practice date and the memories due then (rule in the module doc)."""
+    """The next suggested practice date and the memories due then (rule in the module doc).
+
+    The date is the family member's local date in `tz` (UTC when not sent, for older clients),
+    so late evening in the US does not already suggest tomorrow.
+    """
+    try:
+        zone = ZoneInfo(tz)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=f"unknown time zone {tz!r}") from exc
     practice = clinician.practice_sessions(conn, family_id)
     memories = clinician.memory_status(conn, family_id, practice)
     preds, model_version = clinician.predicted_p(conn, family_id, "schedule_suggested")
@@ -157,7 +169,10 @@ def suggested(
     )
     now = datetime.now(UTC)
     last = practice[-1]["started_at"] if practice else None
-    date = max(now.date(), (last + timedelta(days=MIN_GAP_DAYS)).date()) if last else now.date()
+    today = now.astimezone(zone).date()
+    date = (
+        max(today, (last + timedelta(days=MIN_GAP_DAYS)).astimezone(zone).date()) if last else today
+    )
     upcoming = db.fetch_one(
         conn,
         """SELECT * FROM scheduled_sessions

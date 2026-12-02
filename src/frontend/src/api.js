@@ -72,7 +72,11 @@ Object.assign(api, {
   progress: (familyId) => request(`/families/${familyId}/progress`),
   memoryHistory: (familyId, eventId) => request(`/families/${familyId}/memories/${eventId}/history`),
   schedule: (familyId) => request(`/families/${familyId}/schedule`),
-  suggestedSession: (familyId) => request(`/families/${familyId}/schedule/suggested`),
+  // The browser's time zone, so the suggested date is the family member's local date.
+  suggestedSession: (familyId) =>
+    request(
+      `/families/${familyId}/schedule/suggested?tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`,
+    ),
   addSchedule: (familyId, plan) => request(`/families/${familyId}/schedule`, json(plan)),
   updateSchedule: (familyId, scheduleId, change) =>
     request(`/families/${familyId}/schedule/${scheduleId}`, { ...json(change), method: 'PATCH' }),
