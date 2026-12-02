@@ -185,6 +185,8 @@ def cmd_report(args) -> int:
         return 0
     if args.results_dir:
         experiments.RESULTS = Path(args.results_dir)
+    if args.figures_dir:
+        experiments.FIGURES = Path(args.figures_dir)
     out = report.write(
         Path(args.out) if args.out else REPO / "docs" / "examples" / "experiments.md"
     )
@@ -258,6 +260,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     rp = sub.add_parser("report", help="write docs/examples/experiments.md")
     rp.add_argument("--results-dir", default=None)
     rp.add_argument("--out", default=None)
+    rp.add_argument("--figures-dir", default=None, help="default docs/examples/figures")
     rp.add_argument(
         "--compare", default=None, help="v2=DIR,v3=DIR: side-by-side page (needs --out)"
     )

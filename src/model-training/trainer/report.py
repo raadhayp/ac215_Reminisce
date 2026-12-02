@@ -1,6 +1,7 @@
 """Render docs/examples/experiments.md from the saved experiment results (no hand-typed numbers)."""
 
 import json
+import os
 from pathlib import Path
 
 from trainer import experiments
@@ -124,6 +125,8 @@ def compare(versions: dict[str, Path], path: Path, note: str = "") -> Path:
 
 def write(path: Path) -> Path:
     """Write the markdown report and return its path."""
+    # Figures are linked relative to the page, from wherever the experiments wrote them.
+    fig = Path(os.path.relpath(experiments.FIGURES.resolve(), path.resolve().parent)).as_posix()
     parts = [
         "# Recall model experiments",
         "",
@@ -239,7 +242,7 @@ def write(path: Path) -> Path:
             "The second row scores the simulator's own hidden probability: no model can "
             "beat it on average, so it shows how much is learnable.",
             "",
-            "![Reliability on test](figures/calibration_test.png)",
+            f"![Reliability on test]({fig}/calibration_test.png)",
             "",
         ]
     pm = final.get("per_memory") if final else None
@@ -393,7 +396,7 @@ def write(path: Path) -> Path:
                 ],
             ),
             "",
-            "![Session score over sessions](figures/trajectory.png)",
+            f"![Session score over sessions]({fig}/trajectory.png)",
             "",
         ]
     path.parent.mkdir(parents=True, exist_ok=True)

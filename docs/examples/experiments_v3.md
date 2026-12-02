@@ -42,7 +42,7 @@ Rule (docs/model_selection.md): lowest validation log-loss among each family's b
 
 The second row scores the simulator's own hidden probability: no model can beat it on average, so it shows how much is learnable.
 
-![Reliability on test](figures/calibration_test.png)
+![Reliability on test](figures/v3/calibration_test.png)
 
 ## Per-memory evaluation (test families)
 
@@ -190,4 +190,4 @@ Same, for the selection-only ablation (adaptive memory choice, always hint 0):
 | recall_light | [0.4, 0.3, 0.3] | 0.002 | [0.001, 0.003] | adaptive_select better |
 | recall_heavy | [0.8, 0.1, 0.1] | 0.002 | [0.001, 0.003] | adaptive_select better |
 
-![Session score over sessions](figures/trajectory.png)
+![Session score over sessions](figures/v3/trajectory.png)
