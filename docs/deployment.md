@@ -135,6 +135,25 @@ logistic model, `recall-logistic:v18`). A promotion takes effect with `make depl
 set, recall-service loads the W&B Model Registry `production` alias at startup. `GET /model`
 reports the version, W&B run, registry alias and data version.
 
+## Incident: the first M4 cloud deploy (2 Dec 2026)
+
+What happened: `make deploy` ran the existing `db-init` job, which was still the M3 version
+(no migration loop), so the M4 tables (`fact_reviews`, `media_flags`, ...) were never created.
+The ingest that followed failed on 2,992 of 3,373 uploads; the error chart in
+[`m4_cloud_monitoring.png`](screenshots/m4_cloud_monitoring.png) shows the spike. The smoke
+test passed because it did not touch the M4 tables.
+
+Fixes (`448e88a`, `0ddff02`):
+- `deploy.sh migrate` (and so CD) redeploys the `db-init` job from the current script before
+  running it, so the job can no longer go stale.
+- The smoke test reads the review queue and media flags, so a missing migration fails CD.
+- The failed uploads were set back to `pending` and reprocessed by `data-processor-batch`
+  (each upload runs in one transaction, so a failure leaves nothing to duplicate): 3,373 done,
+  0 failed.
+- The processor service no longer drains the backlog before it listens on Cloud Run
+  (`STARTUP_BATCH=false`): with 3,000 pending uploads its startup probe timed out and one CD
+  run failed. The batch job does that work.
+
 ## Deployed URLs
 
 | Service | URL | Access |

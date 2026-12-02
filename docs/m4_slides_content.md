@@ -5,9 +5,7 @@ demo of the whole user experience and how each screen talks to the API and the m
 CI/CD and testing, then the W&B results, the follow-up sessions and monitoring, then what is
 next. A recorded backup demo script and a two-sentence Q&A crib are at the end.
 
-Timing: about 6 minutes of demo, 7 minutes of slides, 2 minutes spare. Items marked
-`<!-- FILL -->` are waiting for the first CI/CD run or a screenshot; until then say "pending
-the first push".
+Timing: about 6 minutes of demo, 7 minutes of slides, 2 minutes spare.
 
 Before the talk: `make run` (mock mode), check http://localhost:3000, open the API docs at
 http://localhost:8000/docs in a second tab, record at least 3 practice sessions for
@@ -131,7 +129,7 @@ Run page: https://github.com/raadhayp/ac215_Reminisce/actions/runs/46817388625 (
 - M5: same workflow, `main` → Kubernetes.
 
 Figure: sequence 6d from `docs/design.md`; the CD run page.
-<!-- FILL: link/screenshot of the first CD run and the Cloud Run app after it -->
+CD runs: https://github.com/raadhayp/ac215_Reminisce/actions/runs/46816708140 (first, by hand) and https://github.com/raadhayp/ac215_Reminisce/actions/runs/46820994666 (started automatically by CI). App after CD: `docs/screenshots/m4_cloud_session_desktop.png`.
 
 ## Slide 11: 10× synthetic data, honestly
 
@@ -285,8 +283,9 @@ needed; captions in brackets.
     on the deploy branch.
 19. **Why a separate cd.yml?** It runs only after the whole CI passed, with its own minimal
     permissions. It deploys images tagged with the commit, migrates, deploys and smoke-tests.
-20. **Has CD run?** <!-- FILL: yes, run link --> It runs after the final push, once `milestone4`
-    is the default branch; until then the same steps run from a laptop.
+20. **Has CD run?** Yes: https://github.com/raadhayp/ac215_Reminisce/actions/runs/46820994666, started by CI on `milestone4`
+    (the default branch). It runs after every green CI on that branch; the same steps also run
+    from a laptop with `make deploy`.
 21. **What do you monitor?** Errors, prediction latency, the predicted-p distribution, adaptive
     fallbacks, and Ask answers by source and ungrounded questions. A 5xx alert e-mails us.
 22. **What breaks on December 11?** The processor's gpt-5-mini models shut down; the demo runs
