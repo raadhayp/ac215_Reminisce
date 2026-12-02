@@ -1,19 +1,14 @@
 # Synthetic dataset `v3`: PASSED
 
-> **Mock run (template writer, placeholder media).** This is the v3 report from
-> `MOCK_MODELS=true`. The plan, writer assignment, personas, hard cases, coverage and ground
-> truth are final; the text is the template writer's. It is replaced by the real-writer report
-> once the paid run is approved and validated.
+Seed 20261201, config `0525f812e330`, reference year 2026, writer `llm` (writer-v1+persona-v1).
 
-Seed 20261201, config `0525f812e330`, reference year 2026, writer `template` (template-v1).
-
-Models: writer `template (mock)`, image `placeholder (mock)`, tts `placeholder (mock)`, embedding `BAAI/bge-small-en-v1.5`.
+Models: writer `anthropic:claude-haiku-5-5, gemini:gemini-3.8-flash, openai:gpt-6-luna`, image `placeholder (mock)`, tts `placeholder (mock)`, embedding `BAAI/bge-small-en-v1.5`.
 
 | Families planned | Written | Dropped | Memories | Uploads | Voice notes | People |
 |---|---|---|---|---|---|---|
-| 300 | 300 | 0 | 2405 | 2495 | 840 | 1159 |
+| 300 | 299 | 1 | 2399 | 2488 | 836 | 1154 |
 
-Retries: 2 families needed more than one attempt (303 attempts in total).
+Retries: 34 families needed more than one attempt (341 attempts in total).
 
 ## Checks
 
@@ -32,9 +27,13 @@ Retries: 2 families needed more than one attempt (303 attempts in total).
 | hard_cases | PASS | 0 |
 | isolation_files | PASS | 0 |
 
+## Dropped families
+
+- gen-v3-259: writer returned the wrong uploads for m03
+
 ## Distributions (target vs realized share)
 
-Template collapse: 0.158 of distinct 5-word phrases appear in more than one family.
+Template collapse: 0.013 of distinct 5-word phrases appear in more than one family.
 
 **writer**
 
@@ -151,12 +150,12 @@ Template collapse: 0.158 of distinct 5-word phrases appear in more than one fami
 | home | 0.08 | 0.08 |
 | loss | 0.08 | 0.08 |
 | migration | 0.08 | 0.08 |
-| music | 0.08 | 0.08 |
+| music | 0.08 | 0.09 |
 | new_baby | 0.08 | 0.09 |
 | school | 0.08 | 0.09 |
 | sport | 0.08 | 0.08 |
 | travel | 0.08 | 0.08 |
-| wedding | 0.08 | 0.08 |
+| wedding | 0.08 | 0.09 |
 | work | 0.08 | 0.08 |
 
 **profiles**
@@ -179,17 +178,19 @@ Template collapse: 0.158 of distinct 5-word phrases appear in more than one fami
 
 | Case | Configured | Realized |
 |---|---|---|
-| same_event_pairs | 90 | 90 |
-| conflicts | 45 | 45 |
-| aliases | 90 | 90 |
-| near_miss_pairs | 90 | 90 |
-| sparse_items | 200 | 200 |
+| same_event_pairs | 89 | 89 |
+| conflicts | 44 | 45 |
+| aliases | 89 | 90 |
+| near_miss_pairs | 89 | 90 |
+| sparse_items | 199 | 199 |
 
 ## Writers
 
 | Writer | Planned | Written | Fell back | Dropped | Models | Paid (USD) |
 |---|---|---|---|---|---|---|
-| template | 0 | 300 | 0 | 0 | - | 0.00 |
+| anthropic | 100 | 95 | 5 | 0 | claude-haiku-5-5 | 0.00 |
+| gemini | 100 | 100 | 0 | 0 | gemini-3.8-flash | 0.74 |
+| openai | 100 | 104 | 0 | 1 | gpt-6-luna | 0.00 |
 
 ## Style (non-sparse notes)
 
@@ -197,26 +198,28 @@ STTR is the type-token ratio over 100-word windows (higher = more varied vocabul
 
 | Group | Value | Notes | Mean words | SD words | Length CV | STTR |
 |---|---|---|---|---|---|---|
-| all | all | 2295 | 45.3 | 14.4 | 0.318 | 0.714 |
-| writer | template | 2295 | 45.3 | 14.4 | 0.318 | 0.714 |
-| date_style | approximate | 823 | 44.2 | 14.1 | 0.32 | 0.715 |
-| date_style | precise | 737 | 44.9 | 13.9 | 0.31 | 0.719 |
-| date_style | relative | 735 | 46.8 | 15.0 | 0.319 | 0.721 |
-| detail_focus | objects | 635 | 44.5 | 13.8 | 0.31 | 0.716 |
-| detail_focus | people | 563 | 45.0 | 14.6 | 0.325 | 0.717 |
-| detail_focus | places | 585 | 46.4 | 15.2 | 0.328 | 0.72 |
-| detail_focus | sensory | 512 | 45.3 | 13.7 | 0.303 | 0.72 |
-| register | colloquial | 444 | 43.8 | 13.5 | 0.309 | 0.72 |
-| register | formal | 478 | 45.6 | 15.2 | 0.333 | 0.715 |
-| register | heritage_words | 445 | 44.6 | 14.4 | 0.324 | 0.716 |
-| register | plain | 928 | 46.1 | 14.2 | 0.309 | 0.718 |
-| verbosity | expansive | 474 | 66.2 | 9.4 | 0.142 | 0.727 |
-| verbosity | moderate | 916 | 45.3 | 8.1 | 0.178 | 0.72 |
-| verbosity | terse | 905 | 34.3 | 7.8 | 0.228 | 0.706 |
-| warmth | effusive | 522 | 46.3 | 14.8 | 0.321 | 0.718 |
-| warmth | reserved | 579 | 45.8 | 15.0 | 0.327 | 0.715 |
-| warmth | warm | 1194 | 44.6 | 13.8 | 0.31 | 0.717 |
+| all | all | 2289 | 52.2 | 25.8 | 0.494 | 0.77 |
+| writer | anthropic | 722 | 51.3 | 26.9 | 0.526 | 0.765 |
+| writer | gemini | 750 | 46.9 | 26.1 | 0.556 | 0.798 |
+| writer | openai | 817 | 57.9 | 23.2 | 0.401 | 0.751 |
+| date_style | approximate | 817 | 51.0 | 25.1 | 0.492 | 0.766 |
+| date_style | precise | 737 | 50.5 | 25.2 | 0.498 | 0.77 |
+| date_style | relative | 735 | 55.3 | 26.9 | 0.486 | 0.773 |
+| detail_focus | objects | 630 | 51.1 | 24.5 | 0.479 | 0.774 |
+| detail_focus | people | 563 | 50.5 | 27.2 | 0.538 | 0.77 |
+| detail_focus | places | 584 | 52.6 | 25.8 | 0.49 | 0.767 |
+| detail_focus | sensory | 512 | 55.1 | 25.6 | 0.464 | 0.766 |
+| register | colloquial | 444 | 50.0 | 25.5 | 0.511 | 0.779 |
+| register | formal | 478 | 54.1 | 25.2 | 0.465 | 0.762 |
+| register | heritage_words | 444 | 51.7 | 25.0 | 0.483 | 0.773 |
+| register | plain | 923 | 52.6 | 26.5 | 0.505 | 0.769 |
+| verbosity | expansive | 474 | 88.9 | 13.1 | 0.147 | 0.78 |
+| verbosity | moderate | 916 | 58.4 | 10.7 | 0.183 | 0.765 |
+| verbosity | terse | 899 | 26.6 | 9.1 | 0.343 | 0.762 |
+| warmth | effusive | 520 | 55.2 | 25.8 | 0.466 | 0.775 |
+| warmth | reserved | 578 | 48.8 | 26.0 | 0.532 | 0.763 |
+| warmth | warm | 1191 | 52.6 | 25.5 | 0.486 | 0.771 |
 
 ## Cost (USD)
 
-Writing: $0.00 paid in the run that wrote this dataset (0 input and 0 output tokens), plus $0.00 of responses replayed from the cache (paid for in an earlier run). Media: estimated $0.00, actual $0.00.
+Writing: $0.74 paid in the run that wrote this dataset (249632 input and 148110 output tokens), plus $0.53 of responses replayed from the cache (paid for in an earlier run). Media: estimated $0.00, actual $0.00.
