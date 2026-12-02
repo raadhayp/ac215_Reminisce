@@ -1,0 +1,16 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_056e8365bf9efd8a006b108aa86cb087d290f15de312228d28",
+  "activities": [
+    "One person poses holding a rolled document.",
+    "Four people stand in the background."
+  ],
+  "approx_era": "1970s-style clothing and warm colours",
+  "mood": "Calm and proud",
+  "num_people": 5,
+  "objects": [
+    "White uniforms and caps",
+    "Rolled document"
+  ],
+  "setting": "Outside a brick building with large windows."
+}

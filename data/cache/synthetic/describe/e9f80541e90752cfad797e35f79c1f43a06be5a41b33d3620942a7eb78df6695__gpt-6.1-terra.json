@@ -1,0 +1,16 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0123d5b828000a93006b108afb3a5087d291d89ce70bf78728",
+  "activities": [
+    "One person is laughing while the other smiles and holds an umbrella."
+  ],
+  "approx_era": "Retro style suggestive of the 1950s or 1960s; exact era uncertain.",
+  "mood": "Cheerful and relaxed.",
+  "num_people": 2,
+  "objects": [
+    "Red and yellow striped beach umbrella",
+    "Polka-dot swimsuit",
+    "Red lifeguard shirt"
+  ],
+  "setting": "A sunny beach beside the ocean."
+}

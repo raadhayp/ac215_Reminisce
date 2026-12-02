@@ -128,7 +128,7 @@ flowchart LR
     COL["data-collector<br/>one-shot job"]
     RS["recall-service<br/>:8200"]
     PG[("PostgreSQL 17 + pgvector<br/>memory graph, sessions, reviews, chat")]
-    MOD["Model adapters<br/>whisper-1 · gpt-5-mini · bge-small<br/>recorded replay in mock mode"]
+    MOD["Model adapters<br/>whisper-1 · gpt-6.1-terra · bge-small<br/>recorded replay in mock mode"]
     CHAT["Chat model<br/>gpt-6.1-terra or recorded or template"]
     subgraph offline["Offline: data and training"]
         GEN["synthetic-generator<br/>3 writer providers + personas"]
@@ -172,7 +172,7 @@ flowchart LR
 | API | FastAPI + pydantic, psycopg 3 with a pool, plain SQL | typed request/response models give OpenAPI for free; plain SQL with no ORM keeps family scoping visible in every query |
 | Database | PostgreSQL 17 + pgvector | one store for the graph, sessions and vectors; family filter and vector search in one query; CHECK constraints enforce provenance |
 | Embeddings | `BAAI/bge-small-en-v1.5` via fastembed (ONNX, CPU) | strong small retrieval model; no GPU, no network, no cost |
-| Perception models | OpenAI whisper-1 (word timestamps), gpt-5-mini (scene, extraction) with Structured Outputs | cheap, reliable JSON with a claimed source per field |
+| Perception models | OpenAI whisper-1 (word timestamps), gpt-6.1-terra (scene, extraction) with Structured Outputs | cheap, reliable JSON with a claimed source per field |
 | Chat model | `gpt-6.1-terra` (`CHAT_MODEL`), Structured Outputs | a current model that outlives the Dec 11 shutdown of gpt-5-mini |
 | Synthetic writers | OpenAI `gpt-6-luna`, Anthropic `claude-haiku-5-5`, Google `gemini-3.8-flash` on Vertex AI | three providers so the text is not one model's voice |
 | Recall model | scikit-learn: logistic regression served (M3); an MLP selected on the 10× data and served (M4); LightGBM and HLR compared | selected by a pre-registered rule; calibrated |
@@ -233,8 +233,8 @@ flowchart LR
     end
     subgraph infer["3. Models and inference"]
         TX["Transcribe<br/>whisper-1"]
-        DS["Describe scene<br/>gpt-5-mini"]
-        EX["Extract event<br/>gpt-5-mini"]
+        DS["Describe scene<br/>gpt-6.1-terra"]
+        EX["Extract event<br/>gpt-6.1-terra"]
         POST["Provenance, resolve people,<br/>link events, conflicts, media check"]
         EMB["Chunk + embed<br/>bge-small"]
         RM["Recall model<br/>recall-service"]
@@ -765,14 +765,11 @@ are pinned per service; tests live in each service's `tests/` folder.
   swaps inside one family, not a voice note that belongs to no photo.
 - No login: the role switch is a view, real data cannot go to the cloud, and the cloud demo
   is read-only.
-- The processor's `gpt-5-mini` models shut down on December 11, 2026; the cloud runs in mock
-  mode, so the demo is unaffected, but real ingestion needs the migration.
 - Known issues are listed in the README ("Known issues and limitations").
 
 **Milestone 5**
 
 - Kubernetes (GKE) with manual scaling; CD to `main` deploying to Kubernetes.
-- Processor model migration off gpt-5-mini, then re-record the replay cache.
 - Login and per-family accounts, so real uploads can go through the cloud app.
 - Linking in three bands (auto-link, ask the family, keep separate) recalibrated from Review
   decisions.

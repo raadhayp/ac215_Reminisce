@@ -1,0 +1,43 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0f4012695853e7b4006b108aabae7487d2abda6e8f71254988",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "1974-11"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Grace was top of her class."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "She gave a short speech in her starched white cap."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Chidi borrowed his cousin's camera to take the picture."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Grace and Chidi got engaged two months later."
+    }
+  ],
+  "emotional_weight": 5,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Grace"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Chidi"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "University College Hospital, Ibadan, Nigeria"
+  },
+  "summary": "Grace graduated from nursing school at University College Hospital in Ibadan in November 1974. Chidi borrowed his cousin's camera to take her picture, and they got engaged two months later.",
+  "title": "Grace's Nursing Graduation"
+}

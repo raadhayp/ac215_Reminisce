@@ -1,0 +1,19 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0be1cb995ae3c9ae006b108a4ef26887d2a7180ad6e55f14ed",
+  "activities": [
+    "A child holds up a large fish.",
+    "An adult stands nearby, smiling."
+  ],
+  "approx_era": "Uncertain; the clothing and muted colours suggest a vintage style.",
+  "mood": "Cheerful",
+  "num_people": 2,
+  "objects": [
+    "Large fish",
+    "Wooden hut",
+    "Red snowsuit",
+    "Plaid jacket",
+    "Cap"
+  ],
+  "setting": "A snowy, frozen lake beside a wooden hut."
+}

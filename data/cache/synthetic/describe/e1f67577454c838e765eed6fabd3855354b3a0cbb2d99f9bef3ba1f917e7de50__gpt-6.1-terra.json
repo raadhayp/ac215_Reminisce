@@ -1,0 +1,19 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0539c5e1eb334915006b108adac25087d291aaabbd67e8f535",
+  "activities": [
+    "One person holds a sleeping baby.",
+    "Another person reclines in a hospital bed."
+  ],
+  "approx_era": "2000s or later",
+  "mood": "Calm and tender",
+  "num_people": 3,
+  "objects": [
+    "Hospital bed",
+    "Blanket",
+    "Baby hat",
+    "Glasses",
+    "Wristband"
+  ],
+  "setting": "A hospital room."
+}

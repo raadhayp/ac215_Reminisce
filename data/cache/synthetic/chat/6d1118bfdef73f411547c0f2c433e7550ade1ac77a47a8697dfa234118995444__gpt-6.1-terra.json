@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0a1ef92f1485d7dc006b108bd22ce087d2af5c6ab5ceb08afd",
+  "answer": "Mom and Dad\u2019s wedding was on September 14, 1985, at Lakeside Presbyterian Church in Duluth, Minnesota. Dad forgot the rings in the car, so his best man had to run and get them; Mom says that\u2019s her favorite part. Grandma made forty pans of bars, and the reception was a potluck in the church basement.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

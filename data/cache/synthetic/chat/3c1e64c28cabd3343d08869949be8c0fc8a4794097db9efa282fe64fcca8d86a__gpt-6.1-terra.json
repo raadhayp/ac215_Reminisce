@@ -1,9 +1,0 @@
-{
-  "_model": "gpt-6.1-terra",
-  "_response_id": "resp_0b6410cfb918b8e9006b0f72ecbea487d2b1fb551767975ef4",
-  "answer": "Family members remember the year differently: some say 1992, while others say 1993. Mom became a U.S. citizen at the federal courthouse in Houston.",
-  "cited_event_ids": [
-    "m1"
-  ],
-  "grounded": true
-}

@@ -1,12 +1,12 @@
 {
   "description": "POST /retrieve: query -> embedding -> family-scoped pgvector cosine search -> top-k memory events with scores and exact chunk text",
-  "generated_at": "2026-11-12T01:54:24+00:00",
-  "data_version": "syn-00d53aea+gen-none+real-4a1d0b46",
-  "git_commit": "6b5bfac",
+  "generated_at": "2026-12-02T21:29:49+00:00",
+  "data_version": "syn-00d53aea+gen-none+real-none",
+  "git_commit": "unknown",
   "models": {
-    "vlm": "gpt-5-mini-2025-08-07",
+    "vlm": "gpt-6.1-terra",
     "embedding": "BAAI/bge-small-en-v1.5",
-    "extraction": "gpt-5-mini-2025-08-07",
+    "extraction": "gpt-6.1-terra",
     "transcribe": "whisper-1",
     "mock_models": "true"
   },
@@ -23,86 +23,86 @@
         "embedding_model": "BAAI/bge-small-en-v1.5",
         "results": [
           {
-            "event_id": "0da5fa57-2eaf-46cd-b192-4f83425e8770",
-            "title": "Mom and Dad's wedding",
-            "score": 0.6865,
-            "chunk_text": "Title: Mom and Dad's wedding\nVerified facts:\n- date: 1970-10-10\n- place: Holy Ghost Church, Providence, RI\n- person: Joseph Russo\n- person: Rosa Russo\n- detail: It poured rain all morning\n- detail: Mom's veil got soaked on the church steps\n- detail: Reception was in the church hall\nSummary (model-written, unverified): Rosa and Joseph were married at Holy Ghost Church on October 10, 1970. It poured rain that morning, soaking the bride's veil on the church steps; the reception was held in the church hall with trays of Nonna's lasagna.\nPlace: Holy Ghost Church, Providence, RI\nLife period: young adult\nPeople: Joseph Russo, Rosa Russo\nScene (unverified): setting: Outdoor steps in front of a stone building, raining; activities: Couple standing under an umbrella, Group of people standing in background, some holding umbrellas; objects: Umbrellas, Bouquet of daisies and baby\u0002s breath, Bridal veil and dress, Men\u0002s suits and ties, Boutonniere; people visible: 11; era: 1960s to 1970s; mood: Formal and solemn, gently intimate"
-          },
-          {
-            "event_id": "b465f993-6331-424a-bb74-8eeb98517ec0",
-            "title": "Where Mom and Dad Met",
-            "score": 0.6386,
-            "chunk_text": "Title: Where Mom and Dad Met\nVerified facts:\n- date: 1967-07\n- place: Scarborough Beach, Narragansett, RI\n- person: Joseph Russo\n- person: Rosa Russo\n- detail: Dad still claims the umbrella story is exaggerated\n- detail: Dad was a lifeguard\n- detail: He pretended to rescue her friend's runaway umbrella to talk to her\n- detail: They walked to the clam shack and split an order of clam cakes\nSummary (model-written, unverified): They met at Scarborough Beach in July 1967 when Joseph, a lifeguard, approached Rosa by pretending to rescue her friend's runaway umbrella so he could talk to her. Afterward they walked to a clam shack and split an order of clam cakes; Joseph later says the umbrella story is exaggerated.\nPlace: Scarborough Beach, Narragansett, RI\nLife period: young adult\nPeople: Joseph Russo, Rosa Russo\nScene (unverified): setting: Sandy beach with ocean and clear sky; activities: Standing and talking, Laughing/smiling, Holding a striped beach umbrella; objects: Striped beach umbrella, Swimsuits; people visible: 2; era: 1950s-1960s (retro swimwear and color tones); mood: Happy, relaxed, playful"
-          },
-          {
-            "event_id": "8d1b3ab9-e415-4692-8c6a-cf26cc9ec17c",
-            "title": "Feast on Federal Hill",
-            "score": 0.593,
-            "chunk_text": "Title: Feast on Federal Hill\nVerified facts:\n- date: 1956-07\n- place: Federal Hill, Providence, RI\n- person: Nonno Vito\n- person: Rosa Russo\n- detail: Nonno Vito bought her a paper cone of zeppole\n- detail: The street was strung with colored lights and a brass band was playing\nSummary (model-written, unverified): When she was eight, her father Nonno Vito took her to the Feast of Our Lady of Mount Carmel on Federal Hill. She was given a paper cone of zeppole, stayed up for fireworks, and remembers the lights and brass band \u2014 calling it the first time she felt grown up.\nPlace: Federal Hill, Providence, RI\nLife period: childhood\nPeople: Nonno Vito, Rosa Russo\nScene (unverified): setting: Outdoor street festival or evening market with string lights overhead; activities: Child eating a fried snack, People milling in the background, Musicians performing (brass instrument visible); objects: Paper cone holding fried snacks, String lights, Brass instrument (tuba or sousaphone); people visible: 12; era: 1950s-1970s; mood: Warm, nostalgic, festive"
-          }
-        ]
-      }
-    },
-    {
-      "request": {
-        "family_id": "fam-okafor",
-        "query": "when did Grace become an American citizen?",
-        "k": 3
-      },
-      "response": {
-        "family_id": "fam-okafor",
-        "query": "when did Grace become an American citizen?",
-        "embedding_model": "BAAI/bge-small-en-v1.5",
-        "results": [
-          {
-            "event_id": "5fbc3f51-ed1c-4c76-bd17-7eb665d8991c",
-            "title": "Mom becomes a citizen",
-            "score": 0.6971,
-            "chunk_text": "Title: Mom becomes a citizen\nVerified facts:\n- date: 1992 (family members disagree)\n- date: 1993 (family members disagree)\n- place: Federal courthouse, Houston, TX\n- person: Ada Bell\n- person: Chidi Okafor\n- person: Emeka Okafor\n- person: Grace Okafor\n- detail: Became an American citizen at the federal courthouse in Houston\n- detail: Dad, Ada and Emeka sat in the front row.\n- detail: Dad, Emeka and Ada sat in the front row\n- detail: Mom became a United States citizen at the federal courthouse in Houston in 1992.\n- detail: She wore her green and gold wrapper to the citizenship ceremony.\n- detail: Wore her green and gold wrapper and waved a small American flag at the ceremony\nSummary (model-written, unverified): Grace became a United States citizen at a federal courthouse in Houston in 1992. Her family attended the ceremony and they celebrated afterward with jollof rice at home.\nPlace: Federal courthouse, Houston, TX\nLife period: midlife\nPeople: Ada Bell, Chidi Okafor, Emeka Okafor, Grace Okafor\nScene (unverified): setting: Front steps of a large stone building with columns (likely a public or civic building); activities: Posing for a photo, Holding a small American flag, Holding a certificate or document; objects: Small American flag, Paper certificate or document, Stone steps and columns; people visible: 4; era: 2000s or 2010s (modern); mood: Happy and celebratory\nScene (unverified): setting: Indoor room with wood-paneled walls and chairs, likely a formal or civic space; activities: Posing for a portrait-style photograph, One person holding a small American flag; objects: Small American flag, Chairs, Wall-mounted lights; people visible: 4; era: 1990s to early 2000s; mood: Serious and composed"
-          },
-          {
-            "event_id": "e72a1981-2e14-4616-ac3c-a24e40dbe85f",
-            "title": "Grace's nursing graduation",
-            "score": 0.5794,
-            "chunk_text": "Title: Grace's nursing graduation\nVerified facts:\n- date: 1974-11\n- place: University College Hospital, Ibadan, Nigeria\n- person: Chidi Okafor\n- person: Grace Okafor\n- detail: Chidi borrowed his cousin's camera to take the picture; they got engaged two months later\n- detail: Gave a short speech\n- detail: Graduated from the nursing school at University College Hospital in Ibadan\n- detail: Was top of her class\nSummary (model-written, unverified): Grace graduated from the nursing school at University College Hospital in Ibadan and was recognized as top of her class. She gave a short speech wearing her starched white cap; Chidi took the photograph using his cousin's camera and they became engaged two months later.\nPlace: University College Hospital, Ibadan, Nigeria\nLife period: young adult\nPeople: Chidi Okafor, Grace Okafor\nScene (unverified): setting: Outdoor area in front of a brick institutional building with windows and a covered entrance; activities: Standing and posing for a photo, Holding a rolled document or diploma; objects: Rolled document or diploma, White nursing caps, White uniforms; people visible: 5; era: 1960s or 1970s; mood: Calm and proud"
-          },
-          {
-            "event_id": "baa454b2-cd7f-41b7-98ed-359dcb6b1895",
-            "title": "Night shifts at Ben Taub",
-            "score": 0.5641,
-            "chunk_text": "Title: Night shifts at Ben Taub\nVerified facts:\n- date: 1986-08\n- place: Ben Taub Hospital, Houston, TX\n- person: Grace Okafor\n- detail: Coworkers called her 'Mama Grace' because she brought them pepper soup\n- detail: She worked at Ben Taub Hospital for nineteen years\n- detail: She would come home at seven in the morning and make us breakfast before school\n- detail: Started working night shifts as a nurse at Ben Taub Hospital in 1986\nSummary (model-written, unverified): Grace began working night shifts as a nurse at Ben Taub Hospital in 1986 and continued there for many years. The photo shows a warm, friendly scene at what appears to be a nurses' station with colleagues nearby.\nPlace: Ben Taub Hospital, Houston, TX\nLife period: midlife\nPeople: Grace Okafor\nScene (unverified): setting: Indoor institutional setting, looks like a hospital or nurses' station; activities: Three people sitting and talking or working at a counter, One person smiling toward the camera; objects: Counter or desk, Thermos flask, Papers and folders, Shelving and office supplies in background; people visible: 3; era: 1980s\u20131990s; mood: Warm, friendly, professional"
-          }
-        ]
-      }
-    },
-    {
-      "request": {
-        "family_id": "fam-marsh",
-        "query": "ice fishing with her father on the lake",
-        "k": 3
-      },
-      "response": {
-        "family_id": "fam-marsh",
-        "query": "ice fishing with her father on the lake",
-        "embedding_model": "BAAI/bge-small-en-v1.5",
-        "results": [
-          {
-            "event_id": "c3c4e6f0-edbb-4230-acf2-ad09ce6df5c0",
-            "title": "Ice fishing with Grandpa Walt",
-            "score": 0.6839,
-            "chunk_text": "Title: Ice fishing with Grandpa Walt\nVerified facts:\n- date: 1968-01\n- place: Lake Superior, Duluth, MN\n- person: Grandpa Walt\n- person: Helen Marsh\n- detail: Grandpa Walt told the story at every family dinner after that\n- detail: Helen caught a lake trout almost as long as her arm\n- detail: They had a thermos of cocoa\n- detail: They sat in a little wooden fish house with a kerosene heater\nSummary (model-written, unverified): When Helen was seven, her father Grandpa Walt took her ice fishing on Lake Superior. They sat in a small wooden fish house with a kerosene heater and a thermos of cocoa, and Helen caught a lake trout nearly as long as her arm; Grandpa Walt retold the story at every family dinner thereafter.\nPlace: Lake Superior, Duluth, MN\nLife period: childhood\nPeople: Grandpa Walt, Helen Marsh\nScene (unverified): setting: Snow-covered frozen lake with an ice fishing shelter in the background; activities: Displaying a large fish caught while ice fishing, Standing on the ice; objects: Large fish, Small wooden ice fishing shack, Winter clothing (snowsuit, hat, jacket); people visible: 2; era: 1970s-1990s; mood: Happy, proud"
-          },
-          {
-            "event_id": "03f4d3bd-c89b-487b-81e1-81ef9bf0e522",
+            "event_id": "17ef5c78-9ffe-4683-bb8e-69d796225286",
             "title": "Mom and Dad's Wedding",
-            "score": 0.5728,
-            "chunk_text": "Title: Mom and Dad's Wedding\nVerified facts:\n- date: 1985-09-14\n- place: Lakeside Presbyterian Church, Duluth, MN\n- person: David Marsh\n- person: Helen Marsh\n- detail: Grandma made forty pans of bars\n- detail: Mom says the forgotten rings are her favorite part\n- detail: Reception was a potluck in the church basement\nSummary (model-written, unverified): Helen and David were married at Lakeside Presbyterian Church on September 14, 1985. The reception was a potluck in the church basement where Grandma made forty pans of bars; the groom forgot the rings in the car and the best man ran to get them, which Helen says is her favorite part.\nPlace: Lakeside Presbyterian Church, Duluth, MN\nLife period: young adult\nPeople: David Marsh, Helen Marsh\nScene (unverified): setting: Outdoor in front of a small brick church with autumn trees in the background; activities: Couple standing and laughing, posing for a photo; objects: Bridal bouquet of white roses, Bride veil and lace dress with puffed sleeves, Groom tuxedo with bow tie and boutonniere, Brick church building with arched windows and door; people visible: 2; era: 1980s; mood: Joyful and celebratory"
+            "score": 0.6698,
+            "chunk_text": "Title: Mom and Dad's Wedding\nVerified facts:\n- date: 1970-10-10\n- place: Holy Ghost Church, Providence, RI\n- person: Joseph Russo\n- person: Rosa Russo\n- detail: It poured rain all morning.\n- detail: Mom says the rain was good luck.\n- detail: Mom's veil got soaked on the church steps.\n- detail: The reception was in the church hall with trays of Nonna's lasagna.\nSummary (model-written, unverified): Mom and Dad were married at Holy Ghost Church on October 10, 1970. Rain soaked Mom's veil on the church steps, and the reception in the church hall featured Nonna's lasagna.\nPlace: Holy Ghost Church, Providence, RI\nLife period: young adult\nPeople: Joseph Russo, Rosa Russo\nScene (unverified): setting: Rainy steps outside a stone building.; activities: Two people stand under an umbrella, one holding a bouquet., Several people stand on the steps behind them.; objects: Umbrellas, Bouquet of flowers, Veil, Suits, Stone steps; people visible: 11; era: Mid-20th-century style; mood: Quiet and reflective"
           },
           {
-            "event_id": "d8009b10-5589-41d1-afc4-b112a022269d",
-            "title": "Boundary Waters canoe trip",
-            "score": 0.5599,
-            "chunk_text": "Title: Boundary Waters canoe trip\nVerified facts:\n- date: 1972-07\n- place: Boundary Waters, Ely, MN\n- person: Helen Marsh\n- detail: A thunderstorm flattened their tents on the third night\n- detail: Carried a canoe on a portage for the first time and was very proud\n- detail: Week-long canoe trip with her Girl Scout troop\nSummary (model-written, unverified): When she was twelve, she went on a week-long canoe trip in the Boundary Waters with her Girl Scout troop. A thunderstorm flattened their tents on the third night, and she carried a canoe on a portage for the first time; the trip is why she says she loves camping.\nPlace: Boundary Waters, Ely, MN\nLife period: childhood\nPeople: Helen Marsh\nScene (unverified): setting: Lakeshore with conifer forest in the background; activities: Preparing canoes, Holding paddles, Standing at water's edge; objects: Three aluminum canoes, Wooden paddles, Orange life jackets; people visible: 6; era: 1970s or 1980s (based on clothing and photo color); mood: Playful and cheerful, outdoorsy"
+            "event_id": "60ab6576-791d-4dac-bcec-017d909c2423",
+            "title": "Where Mom and Dad Met",
+            "score": 0.6244,
+            "chunk_text": "Title: Where Mom and Dad Met\nVerified facts:\n- date: 1967-07\n- place: Scarborough Beach, Narragansett, RI\n- person: Joseph Russo\n- person: Rosa Russo\n- detail: Dad still claims the umbrella story is exaggerated.\n- detail: Dad was a lifeguard.\n- detail: Mom says Dad pretended to rescue her friend's runaway umbrella just to talk to her.\n- detail: They walked to the clam shack and split an order of clam cakes.\nSummary (model-written, unverified): Mom and Dad met at Scarborough Beach in the summer of 1967. After an encounter involving a runaway umbrella, they walked to a clam shack and shared clam cakes.\nPlace: Scarborough Beach, Narragansett, RI\nLife period: young adult\nPeople: Joseph Russo, Rosa Russo\nScene (unverified): setting: A sunny beach beside the ocean.; activities: One person is laughing while the other smiles and holds an umbrella.; objects: Red and yellow striped beach umbrella, Polka-dot swimsuit, Red lifeguard shirt; people visible: 2; era: Retro style suggestive of the 1950s or 1960s; exact era uncertain.; mood: Cheerful and relaxed."
+          },
+          {
+            "event_id": "a4be4695-f3fe-437a-9d1d-b87cc727a2e4",
+            "title": "Mom Finally Sees Naples",
+            "score": 0.5684,
+            "chunk_text": "Title: Mom Finally Sees Naples\nVerified facts:\n- date: 2016-06\n- place: Naples, Italy\n- person: Joseph Russo\n- person: Maria Keane\n- person: Nonno Vito\n- person: Rosa Russo\n- detail: Dad bought her a lemon granita to cheer her up.\n- detail: Mom cried in front of the building.\n- detail: Mom visited Naples, where her parents grew up.\nSummary (model-written, unverified): In June 2016, Mom visited Naples, where her parents grew up. She cried outside the building on the street where Nonno Vito was born, and Dad bought her a lemon granita to cheer her up.\nPlace: Naples, Italy\nLife period: recent\nPeople: Joseph Russo, Maria Keane, Nonno Vito, Rosa Russo\nScene (unverified): setting: A narrow, sunlit street lined with buildings and balconies.; activities: Three people pose for a photo., One person holds a drink.; objects: Laundry hanging overhead, Drink cup, Backpack, Cap, Glasses; people visible: 3; era: 2000s or later; mood: Cheerful and relaxed"
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "family_id": "fam-okafor",
+        "query": "when did Grace become an American citizen?",
+        "k": 3
+      },
+      "response": {
+        "family_id": "fam-okafor",
+        "query": "when did Grace become an American citizen?",
+        "embedding_model": "BAAI/bge-small-en-v1.5",
+        "results": [
+          {
+            "event_id": "6dd52570-1cb3-4a2d-8050-b6ac309cc938",
+            "title": "Mom Becomes a Citizen",
+            "score": 0.6868,
+            "chunk_text": "Title: Mom Becomes a Citizen\nVerified facts:\n- date: 1992 (family members disagree)\n- date: 1993 (family members disagree)\n- place: Federal courthouse, Houston, TX\n- person: Ada Bell\n- person: Chidi Okafor\n- person: Emeka Okafor\n- person: Grace Okafor\n- detail: Dad, Emeka and Ada sat in the front row.\n- detail: Mom wore her green and gold wrapper and waved a small American flag.\n- detail: Mom wore her green and gold wrapper to the citizenship ceremony.\n- detail: She held a small American flag.\nSummary (model-written, unverified): Mom became a United States citizen at the federal courthouse in Houston in 1992. Her family attended the ceremony and celebrated with jollof rice at home afterward.\nPlace: Federal courthouse, Houston, TX\nLife period: midlife\nPeople: Ada Bell, Chidi Okafor, Emeka Okafor, Grace Okafor\nScene (unverified): setting: A wood-paneled room with chairs and wall lights.; activities: Posing together, Holding a small U.S. flag; objects: U.S. flag, Chairs, Wall lights; people visible: 4; era: Modern era; exact decade unclear; mood: Formal and subdued\nScene (unverified): setting: Outside a columned building, on broad steps.; activities: Posing for a photo, Holding a small flag and a certificate; objects: American flag, Certificate, Steps, Columns; people visible: 4; era: 2000s or later; mood: Happy and celebratory"
+          },
+          {
+            "event_id": "6adb0cea-0978-4896-a3dc-a7581d3d31f2",
+            "title": "Grace's Nursing Graduation",
+            "score": 0.5923,
+            "chunk_text": "Title: Grace's Nursing Graduation\nVerified facts:\n- date: 1974-11\n- place: University College Hospital, Ibadan, Nigeria\n- person: Chidi Okafor\n- person: Grace Okafor\n- detail: Chidi borrowed his cousin's camera to take the picture.\n- detail: Grace and Chidi got engaged two months later.\n- detail: Grace was top of her class.\n- detail: She gave a short speech in her starched white cap.\nSummary (model-written, unverified): Grace graduated from nursing school at University College Hospital in Ibadan in November 1974. Chidi borrowed his cousin's camera to take her picture, and they got engaged two months later.\nPlace: University College Hospital, Ibadan, Nigeria\nLife period: young adult\nPeople: Chidi Okafor, Grace Okafor\nScene (unverified): setting: Outside a brick building with large windows.; activities: One person poses holding a rolled document., Four people stand in the background.; objects: White uniforms and caps, Rolled document; people visible: 5; era: 1970s-style clothing and warm colours; mood: Calm and proud"
+          },
+          {
+            "event_id": "61963b49-0cca-4805-9f9a-46c63c440b34",
+            "title": "Night Shifts at Ben Taub",
+            "score": 0.5865,
+            "chunk_text": "Title: Night Shifts at Ben Taub\nVerified facts:\n- date: 1986-08\n- place: Ben Taub Hospital, Houston, TX\n- person: Grace Okafor\n- detail: Her coworkers called her Mama Grace because she brought them pepper soup.\n- detail: She started working night shifts as a nurse in 1986.\n- detail: She worked at Ben Taub Hospital for nineteen years.\nSummary (model-written, unverified): In 1986, Grace began working night shifts as a nurse at Ben Taub Hospital. She came home at seven in the morning and made breakfast for her children before school.\nPlace: Ben Taub Hospital, Houston, TX\nLife period: midlife\nPeople: Grace Okafor\nScene (unverified): setting: An indoor clinical workspace with a counter and fluorescent lighting.; activities: One person smiles at the camera., Two people sit behind the counter.; objects: Blue scrubs, White nurse's cap, Metal thermos, Papers, Counter; people visible: 3; era: Unclear; the image has a modern digital appearance.; mood: Warm and relaxed."
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "family_id": "fam-marsh",
+        "query": "ice fishing with her father on the lake",
+        "k": 3
+      },
+      "response": {
+        "family_id": "fam-marsh",
+        "query": "ice fishing with her father on the lake",
+        "embedding_model": "BAAI/bge-small-en-v1.5",
+        "results": [
+          {
+            "event_id": "3dc5bc60-7da1-410b-ae33-0224710c1f08",
+            "title": "Ice Fishing with Grandpa Walt",
+            "score": 0.6871,
+            "chunk_text": "Title: Ice Fishing with Grandpa Walt\nVerified facts:\n- date: 1968-01\n- place: Lake Superior, Duluth, MN\n- person: Grandpa Walt\n- person: Helen Marsh\n- detail: Mom and Grandpa Walt sat in a little wooden fish house.\n- detail: Mom caught a lake trout almost as long as her arm.\n- detail: They had a kerosene heater and a thermos of cocoa.\nSummary (model-written, unverified): When Mom was seven, Grandpa Walt took her ice fishing on Lake Superior, where she caught a lake trout almost as long as her arm. Grandpa Walt told the story at every family dinner afterward.\nPlace: Lake Superior, Duluth, MN\nLife period: childhood\nPeople: Grandpa Walt, Helen Marsh\nScene (unverified): setting: A snowy, frozen lake beside a wooden hut.; activities: A child holds up a large fish., An adult stands nearby, smiling.; objects: Large fish, Wooden hut, Red snowsuit, Plaid jacket, Cap; people visible: 2; era: Uncertain; the clothing and muted colours suggest a vintage style.; mood: Cheerful"
+          },
+          {
+            "event_id": "4a45711e-179b-4b75-8dad-2b8f06f504cd",
+            "title": "Mom Meets Nora",
+            "score": 0.5773,
+            "chunk_text": "Title: Mom Meets Nora\nVerified facts:\n- date: 2023-02\n- place: Kate's apartment, Minneapolis, MN\n- person: Grandpa Walt\n- person: Helen Marsh\n- person: Kate Marsh\n- person: Nora\n- detail: Mom drove to Minneapolis in a snowstorm the day after Nora was born.\n- detail: Nora now fits the hat.\n- detail: She brought a hand-knit hat that was much too big.\n- detail: She sat with Nora on the couch for hours, telling her about ice fishing with Grandpa Walt.\nSummary (model-written, unverified): The day after Nora was born, her grandmother drove through a snowstorm to meet her in Minneapolis. She brought a hand-knit hat and spent hours with Nora, telling her about ice fishing with Grandpa Walt.\nPlace: Kate's apartment, Minneapolis, MN\nLife period: recent\nPeople: Grandpa Walt, Helen Marsh, Kate Marsh, Nora\nScene (unverified): setting: A living room beside a window, with snow visible outside.; activities: An older adult sits holding a sleeping baby.; objects: Sofa, knitted hat, glasses, curtains, potted plant; people visible: 2; era: Contemporary; exact era uncertain.; mood: Warm and peaceful."
+          },
+          {
+            "event_id": "ab21539f-eca9-4711-93bb-2cf489e1833a",
+            "title": "Mom and Dad's Wedding",
+            "score": 0.5682,
+            "chunk_text": "Title: Mom and Dad's Wedding\nVerified facts:\n- date: 1985-09-14\n- place: Lakeside Presbyterian Church, Duluth, MN\n- person: David Marsh\n- person: Helen Marsh\n- detail: Dad forgot the rings in the car, and his best man had to run for them.\n- detail: Grandma made forty pans of bars.\n- detail: Mom says the forgotten rings are her favorite part.\n- detail: The reception was a potluck in the church basement.\nSummary (model-written, unverified): Helen and David married at Lakeside Presbyterian Church on September 14, 1985. Dad forgot the rings in the car, and Mom says the forgotten rings are her favorite part.\nPlace: Lakeside Presbyterian Church, Duluth, MN\nLife period: young adult\nPeople: David Marsh, Helen Marsh\nScene (unverified): setting: Outside a brick church surrounded by autumn trees.; activities: Standing together and laughing, Holding a bouquet; objects: White rose bouquet, Veil, Wedding dress, Gray suit, Boutonniere; people visible: 2; era: 1980s style; mood: Joyful"
           }
         ]
       }

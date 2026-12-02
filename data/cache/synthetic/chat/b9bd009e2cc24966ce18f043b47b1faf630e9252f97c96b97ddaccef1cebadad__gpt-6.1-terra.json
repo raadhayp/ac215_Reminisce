@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_02c148bf5e2593ad006b108bebf7d887d284d7672c16e18901",
+  "answer": "In July 1956, Rosa and Nonno Vito were at the feast on Federal Hill in Providence. A brass band played beneath colored lights strung across the street, and Nonno Vito bought Rosa a paper cone of zeppole. He also let her stay up for the fireworks.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

@@ -1,0 +1,19 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_092954f83aa7f750006b108b23274087d29232beaa839f8e25",
+  "activities": [
+    "Three people gather around a stovetop; one holds a spatula over a frying pan."
+  ],
+  "approx_era": "2000s or later",
+  "mood": "Warm and cheerful",
+  "num_people": 3,
+  "objects": [
+    "Frying pan",
+    "Spatula",
+    "Plates of food",
+    "Lobster",
+    "Refrigerator",
+    "String lights"
+  ],
+  "setting": "A warmly lit kitchen decorated with colored string lights."
+}

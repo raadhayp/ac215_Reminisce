@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0f851d8b8f1826bb006b108bdc2ab087d283a78bfb3e6b727d",
+  "answer": "Mom spent Christmas at Nne Obiageli\u2019s compound in Enugu when she was eleven. The whole compound cooked jollof rice in a pot big enough to sit in, and at night the children danced to highlife music on a battery radio. Mom still hums the songs when she cooks.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

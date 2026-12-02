@@ -3,11 +3,11 @@
     "approx_date": "1992",
     "date_precision": "year",
     "emotional_weight": 5,
-    "id": "5fbc3f51-ed1c-4c76-bd17-7eb665d8991c",
+    "id": "6dd52570-1cb3-4a2d-8050-b6ac309cc938",
     "life_period": "midlife",
     "place": "Federal courthouse, Houston, TX",
-    "summary": "Grace became a United States citizen at a federal courthouse in Houston in 1992. Her family attended the ceremony and they celebrated afterward with jollof rice at home.",
-    "title": "Mom becomes a citizen"
+    "summary": "Mom became a United States citizen at the federal courthouse in Houston in 1992. Her family attended the ceremony and celebrated with jollof rice at home afterward.",
+    "title": "Mom Becomes a Citizen"
   },
   "linked_media": [
     {
@@ -54,14 +54,14 @@
     }
   ],
   "pipeline_run": {
-    "data_version": "syn-00d53aea+gen-none+real-4a1d0b46",
-    "git_commit": "6b5bfac",
+    "data_version": "syn-00d53aea+gen-none+real-none",
+    "git_commit": "unknown",
     "models": {
       "embedding": "BAAI/bge-small-en-v1.5",
-      "extraction": "gpt-5-mini-2025-08-07",
+      "extraction": "gpt-6.1-terra",
       "mock_models": "true",
       "transcribe": "whisper-1",
-      "vlm": "gpt-5-mini-2025-08-07"
+      "vlm": "gpt-6.1-terra"
     }
   }
 }

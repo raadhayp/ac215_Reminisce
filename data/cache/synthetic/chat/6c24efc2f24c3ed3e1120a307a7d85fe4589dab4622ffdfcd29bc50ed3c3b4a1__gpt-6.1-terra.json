@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_01eb6ad472fbc7f7006b108be9154887d29357d0b249fc3f34",
+  "answer": "The memory says Mom first held Zuri in April 2010 at Memorial Hermann Hospital in Houston, though the timing of her first hold has not been confirmed by the family. Mom sang Zuri an Igbo lullaby and refused to hand her back for an hour.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

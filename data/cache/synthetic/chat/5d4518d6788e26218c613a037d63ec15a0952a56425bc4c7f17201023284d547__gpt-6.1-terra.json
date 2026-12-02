@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_00d136d3de9153a8006b108bf17ba487d291fef8915fc0caff",
+  "answer": "You brought Maria home in March 1974, in Providence, Rhode Island. Dad drove the whole way at twenty miles an hour because he was nervous, and Maria was wrapped in a yellow blanket Mom had knitted.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

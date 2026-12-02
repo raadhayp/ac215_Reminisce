@@ -1,0 +1,55 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_083a36e92ae66006006b108b2f4fd887d2bc7e8d05d7fadc14",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "2016-06"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom visited Naples, where her parents grew up."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "The family found the street where Nonno Vito was born."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom cried in front of the building."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Dad bought her a lemon granita to cheer her up."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom said it was the best trip of her life."
+    }
+  ],
+  "emotional_weight": 5,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Rosa"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Joseph"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Maria"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Nonno Vito"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Naples, Italy"
+  },
+  "summary": "In June 2016, Mom visited Naples, where her parents grew up. She cried outside the building on the street where Nonno Vito was born, and Dad bought her a lemon granita to cheer her up.",
+  "title": "Mom Finally Sees Naples"
+}

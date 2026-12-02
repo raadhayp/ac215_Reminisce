@@ -1,0 +1,18 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_01b5f441f0455360006b108ac997dc87d281c5792209dde35d",
+  "activities": [
+    "Posing for a photo",
+    "Holding a small flag and a certificate"
+  ],
+  "approx_era": "2000s or later",
+  "mood": "Happy and celebratory",
+  "num_people": 4,
+  "objects": [
+    "American flag",
+    "Certificate",
+    "Steps",
+    "Columns"
+  ],
+  "setting": "Outside a columned building, on broad steps."
+}

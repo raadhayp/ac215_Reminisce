@@ -1,0 +1,18 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0d7eb09c8a0de75d006b108b19466487d2a996f5edda0406f1",
+  "activities": [
+    "Two children hold trays of baked goods.",
+    "Two adults stand in the doorway."
+  ],
+  "approx_era": "Uncertain; clothing and warm-toned image suggest a vintage style.",
+  "mood": "Cheerful and relaxed.",
+  "num_people": 4,
+  "objects": [
+    "Bread loaves",
+    "Trays of baked goods",
+    "Bakery sign",
+    "Apron"
+  ],
+  "setting": "Outside a bakery, beside a bread display and doorway."
+}

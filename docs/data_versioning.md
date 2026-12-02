@@ -39,7 +39,7 @@ files, written and checked by hand. They stay in git because:
 - Our TF said a very small amount of synthetic data in git is fine.
 
 Their recorded model responses (`data/cache/synthetic/`) stay in git for the same reason: mock
-mode replays real whisper-1 and gpt-5-mini output for them without an API key.
+mode replays real whisper-1 and gpt-6.1-terra output for them without an API key.
 
 ## The data version ID
 

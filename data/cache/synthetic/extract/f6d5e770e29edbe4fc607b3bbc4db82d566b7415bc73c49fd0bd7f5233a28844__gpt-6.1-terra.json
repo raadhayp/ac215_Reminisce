@@ -1,0 +1,51 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_01ea454a50c4adbe006b108a947e7087d29e994b584dbabeaf",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "2023-02"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom drove to Minneapolis in a snowstorm the day after Nora was born."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "She brought a hand-knit hat that was much too big."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "She sat with Nora on the couch for hours, telling her about ice fishing with Grandpa Walt."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Nora now fits the hat."
+    }
+  ],
+  "emotional_weight": 5,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Helen"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Kate"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Nora"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Grandpa Walt"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Kate's apartment, Minneapolis, MN"
+  },
+  "summary": "The day after Nora was born, her grandmother drove through a snowstorm to meet her in Minneapolis. She brought a hand-knit hat and spent hours with Nora, telling her about ice fishing with Grandpa Walt.",
+  "title": "Mom Meets Nora"
+}

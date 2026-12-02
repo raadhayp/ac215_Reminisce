@@ -1,0 +1,47 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0e9476e0469e7ad3006b108ad6abfc87d2b7492ac762ef640f",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "2002-05"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom took the night off from the hospital for the first time in months."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom cried through the whole ceremony."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom told every stranger nearby that Emeka was her son."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Dad wore his best agbada."
+    }
+  ],
+  "emotional_weight": 4,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Grace"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Chidi"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Emeka"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Rice University, Houston, TX"
+  },
+  "summary": "Emeka\u2019s parents attended his Rice University graduation in May 2002. His mother cried throughout the ceremony and proudly told nearby strangers that he was her son.",
+  "title": "Emeka\u2019s Rice Graduation"
+}

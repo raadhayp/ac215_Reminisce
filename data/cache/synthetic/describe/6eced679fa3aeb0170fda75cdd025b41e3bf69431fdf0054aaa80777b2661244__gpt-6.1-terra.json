@@ -1,0 +1,17 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0936cb9d9166de22006b108a9c7e6887d2864b405ac5d05fd3",
+  "activities": [
+    "Five children appear to dance or play.",
+    "One adult sits nearby."
+  ],
+  "approx_era": "Unclear; the black-and-white image and clothing suggest a mid-20th-century style.",
+  "mood": "Cheerful and lively.",
+  "num_people": 6,
+  "objects": [
+    "Large cooking pot",
+    "Firewood",
+    "Stool"
+  ],
+  "setting": "A courtyard between buildings, with palm trees in the background."
+}

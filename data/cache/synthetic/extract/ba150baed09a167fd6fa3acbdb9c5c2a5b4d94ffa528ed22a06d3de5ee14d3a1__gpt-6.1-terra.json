@@ -1,0 +1,43 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_01673abf3da8a78b006b108a52b0f487d2a8f79da33f267392",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "1968-01"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom and Grandpa Walt sat in a little wooden fish house."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "They had a kerosene heater and a thermos of cocoa."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom caught a lake trout almost as long as her arm."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Grandpa Walt told the story at every family dinner afterward."
+    }
+  ],
+  "emotional_weight": 4,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Helen"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Grandpa Walt"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Lake Superior, Duluth, MN"
+  },
+  "summary": "When Mom was seven, Grandpa Walt took her ice fishing on Lake Superior, where she caught a lake trout almost as long as her arm. Grandpa Walt told the story at every family dinner afterward.",
+  "title": "Ice Fishing with Grandpa Walt"
+}

@@ -1,0 +1,17 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_09dbf7345ceeaa30006b108a88f73087d2bb8245ac991da647",
+  "activities": [
+    "A woman holds up a quilt",
+    "People watch and applaud"
+  ],
+  "approx_era": "2000s or later",
+  "mood": "Cheerful and celebratory",
+  "num_people": 50,
+  "objects": [
+    "Colorful quilt",
+    "Red and blue balloons",
+    "Chairs"
+  ],
+  "setting": "A crowded gymnasium"
+}

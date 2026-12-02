@@ -1,0 +1,18 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0591c88272b28251006b108a7e0a6487d2994819a43e26d3b8",
+  "activities": [
+    "Posing for a photo",
+    "Holding an open map"
+  ],
+  "approx_era": "2000s or later",
+  "mood": "Cheerful and relaxed",
+  "num_people": 4,
+  "objects": [
+    "Map",
+    "Silver minivan",
+    "Snow-capped mountains",
+    "Water"
+  ],
+  "setting": "A roadside overlook above a mountain fjord."
+}

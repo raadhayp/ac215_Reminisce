@@ -1,0 +1,47 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0e5926fc7674b7e5006b108b26b85087d284f9631fce9a152c",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "2011-12-24"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Grandma Rosa makes the Feast of the Seven Fishes every Christmas Eve."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Grandpa Joe let Lily help fry the smelts, and she burned the first batch."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Grandma laughed and said everyone burns the first batch."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "They ate at the long table with all the cousins."
+    }
+  ],
+  "emotional_weight": 4,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Grandma Rosa"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Grandpa Joe"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Lily"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Rosa and Joseph's house, Cranston, RI"
+  },
+  "summary": "When Lily was seven, Grandpa Joe let her help fry smelts for Grandma Rosa\u2019s Christmas Eve Feast of the Seven Fishes. Lily burned the first batch, and Grandma Rosa laughed and reassured her before they ate with the cousins.",
+  "title": "Christmas Eve Fish Dinner"
+}

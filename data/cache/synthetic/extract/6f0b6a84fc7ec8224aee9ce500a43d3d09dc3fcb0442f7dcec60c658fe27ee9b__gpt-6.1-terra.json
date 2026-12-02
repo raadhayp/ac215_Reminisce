@@ -1,0 +1,43 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0e9dddfe90978fdb006b108b0ab15487d2a60279dcd3e2f8a8",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "1970-10-10"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "It poured rain all morning."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom's veil got soaked on the church steps."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "The reception was in the church hall with trays of Nonna's lasagna."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom says the rain was good luck."
+    }
+  ],
+  "emotional_weight": 5,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Rosa"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Joseph"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Holy Ghost Church, Providence, RI"
+  },
+  "summary": "Mom and Dad were married at Holy Ghost Church on October 10, 1970. Rain soaked Mom's veil on the church steps, and the reception in the church hall featured Nonna's lasagna.",
+  "title": "Mom and Dad's Wedding"
+}

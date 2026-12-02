@@ -712,6 +712,13 @@ database.
 Recording costs about $0.09 (18 calls to gpt-6.1-terra at $1 / $5 per million input / output
 tokens). The script prints its estimate and makes no call without `--yes`.
 
+The recorded answers depend on the chunk text, which holds the processor's model output
+(title, summary, scenes): re-recording the processor's cache means re-recording these too.
+Embeddings differ in the last digits between the host and the Linux image, so a memory that
+scores right at the 0.62 floor can be retrieved on one and not the other. After recording,
+check every suggested question returns `"source": "cached"` from the API container, and
+record any that do not from inside the api-service image (with a writable `CACHE_DIR`).
+
 #### Settings
 
 | Variable | Default | Meaning |

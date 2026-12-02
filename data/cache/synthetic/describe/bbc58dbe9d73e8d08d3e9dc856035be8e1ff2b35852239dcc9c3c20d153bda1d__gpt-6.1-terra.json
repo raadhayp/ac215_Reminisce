@@ -1,0 +1,16 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0a8583d1e7a7cc5b006b108ae581b887d2aaf2662210fefd2b",
+  "activities": [
+    "Two people pose for the photo.",
+    "Three people are visible in the background."
+  ],
+  "approx_era": "Modern era; exact period unclear.",
+  "mood": "Warm and relaxed.",
+  "num_people": 5,
+  "objects": [
+    "Tree",
+    "Buildings"
+  ],
+  "setting": "A courtyard beneath a leafy tree, with buildings in the background."
+}

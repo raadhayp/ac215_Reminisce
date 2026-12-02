@@ -1,9 +1,0 @@
-{
-  "_model": "gpt-6.1-terra",
-  "_response_id": "resp_06b3c0e0bbe8b00c006b0f72fa42b887d2962782ab9e0a304f",
-  "answer": "You had smelts as part of Grandma Rosa\u2019s Feast of the Seven Fishes. Grandpa Joe let Lily help fry them, and she burned the first batch.",
-  "cited_event_ids": [
-    "m1"
-  ],
-  "grounded": true
-}

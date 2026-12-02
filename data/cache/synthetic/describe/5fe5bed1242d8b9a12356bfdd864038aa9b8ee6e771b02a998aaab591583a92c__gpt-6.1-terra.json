@@ -1,0 +1,19 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_05bfd41236916a7d006b108b2bcfd887d293199f4b8f42a911",
+  "activities": [
+    "Three people pose for a photo.",
+    "One person holds a drink."
+  ],
+  "approx_era": "2000s or later",
+  "mood": "Cheerful and relaxed",
+  "num_people": 3,
+  "objects": [
+    "Laundry hanging overhead",
+    "Drink cup",
+    "Backpack",
+    "Cap",
+    "Glasses"
+  ],
+  "setting": "A narrow, sunlit street lined with buildings and balconies."
+}

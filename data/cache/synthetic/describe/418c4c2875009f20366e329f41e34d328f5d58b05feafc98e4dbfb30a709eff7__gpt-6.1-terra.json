@@ -1,0 +1,17 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_00c8b304976330fb006b108b35ab7087d2ae0f595863fdb4f6",
+  "activities": [
+    "Smiling and posing together",
+    "Holding a container of cookies"
+  ],
+  "approx_era": "Contemporary",
+  "mood": "Joyful and celebratory",
+  "num_people": 3,
+  "objects": [
+    "Graduation cap and gown",
+    "Container of cookies",
+    "Football goalpost"
+  ],
+  "setting": "Outdoors on a sports field."
+}

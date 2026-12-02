@@ -1,0 +1,17 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0f8c356f9929148b006b108ac1ca5c87d284184959742aa116",
+  "activities": [
+    "Posing together",
+    "Holding a small U.S. flag"
+  ],
+  "approx_era": "Modern era; exact decade unclear",
+  "mood": "Formal and subdued",
+  "num_people": 4,
+  "objects": [
+    "U.S. flag",
+    "Chairs",
+    "Wall lights"
+  ],
+  "setting": "A wood-paneled room with chairs and wall lights."
+}

@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0086f8d835ce2bf0006b108bf6e31487d28be4817043475fb4",
+  "answer": "Smelts were part of the Christmas Eve dinner. Grandpa Joe let Lily help fry them, and she burned the first batch; Grandma Rosa laughed and said everyone burns the first batch.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

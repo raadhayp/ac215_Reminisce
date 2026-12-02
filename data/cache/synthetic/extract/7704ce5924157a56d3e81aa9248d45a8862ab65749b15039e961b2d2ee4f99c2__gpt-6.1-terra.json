@@ -1,0 +1,39 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0bc3758ca85fe3e1006b108abac2e887d28882ecd3fdebf469",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "1986-08"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "She started working night shifts as a nurse in 1986."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "She came home at seven in the morning and made breakfast before school."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Her coworkers called her Mama Grace because she brought them pepper soup."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "She worked at Ben Taub Hospital for nineteen years."
+    }
+  ],
+  "emotional_weight": 3,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Grace"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Ben Taub Hospital, Houston, TX"
+  },
+  "summary": "In 1986, Grace began working night shifts as a nurse at Ben Taub Hospital. She came home at seven in the morning and made breakfast for her children before school.",
+  "title": "Night Shifts at Ben Taub"
+}

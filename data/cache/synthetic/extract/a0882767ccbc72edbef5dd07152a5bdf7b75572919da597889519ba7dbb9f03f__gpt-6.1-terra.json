@@ -1,0 +1,47 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0ada1ff876f64982006b108af3bdcc87d2b206d3fdbfbb367e",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "1956-07"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Nonno Vito bought her a paper cone of zeppole."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "He let her stay up for the fireworks."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "The street was strung with colored lights."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "A brass band was playing."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "She said it was the first time she felt grown up."
+    }
+  ],
+  "emotional_weight": 4,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Rosa"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Nonno Vito"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Federal Hill, Providence, RI"
+  },
+  "summary": "At age eight, Rosa went with her father, Nonno Vito, to the Feast of Our Lady of Mount Carmel on Federal Hill. She later said it was the first time she felt grown up.",
+  "title": "Rosa at the Federal Hill Feast"
+}

@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_08bdec360f707dcc006b108c603c9887d28db4b2ebee8d59fe",
+  "answer": "Helen\u2019s retirement party was in June 2018, after she had taught history for thirty-five years. The memory says she retired in June 2018, though that timing has not been confirmed by the family.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

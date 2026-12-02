@@ -1,8 +1,8 @@
 """Every model call in the processor goes through the three functions in this file.
 
     transcribe(audio_path, scope)          -> Transcript         (OpenAI whisper-1)
-    describe_photo(image_path, scope)      -> SceneDescription   (OpenAI gpt-5-mini, vision)
-    extract_event(notes, transcript, scene, scope) -> ExtractedEvent (OpenAI gpt-5-mini)
+    describe_photo(image_path, scope)      -> SceneDescription   (OpenAI gpt-6.1-terra, vision)
+    extract_event(notes, transcript, scene, scope) -> ExtractedEvent (OpenAI gpt-6.1-terra)
 
 Model IDs come from TRANSCRIBE_MODEL / VLM_MODEL / EXTRACTION_MODEL, so swapping a vendor
 or a snapshot is a configuration change plus edits to this one file.
@@ -219,7 +219,7 @@ def describe_photo(
         return SceneDescription.model_validate(raw)
     response = _client().responses.parse(
         model=model,
-        reasoning={"effort": "minimal"},
+        reasoning={"effort": "none"},  # gpt-6.1-terra has no "minimal"
         instructions=VLM_INSTRUCTIONS,
         input=[
             {

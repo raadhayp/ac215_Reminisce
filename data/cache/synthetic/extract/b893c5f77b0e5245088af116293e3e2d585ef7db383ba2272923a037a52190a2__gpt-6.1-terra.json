@@ -1,0 +1,55 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0538eff5c1a20430006b108a81a24887d29837abe953def400",
+  "approx_date": {
+    "claimed_source": "family_notes",
+    "value": "2004-08"
+  },
+  "details": [
+    {
+      "claimed_source": "family_notes",
+      "value": "They drove from Duluth in the family minivan."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom planned every stop with a highlighter and a paper atlas."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "They saw a mountain goat on the Going-to-the-Sun Road."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom nearly drove off the road pointing at the goat."
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Mom still keeps the atlas in the car."
+    }
+  ],
+  "emotional_weight": 4,
+  "people": [
+    {
+      "claimed_source": "family_notes",
+      "value": "Helen"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "David"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Kate"
+    },
+    {
+      "claimed_source": "family_notes",
+      "value": "Ben"
+    }
+  ],
+  "place": {
+    "claimed_source": "family_notes",
+    "value": "Glacier National Park, MT"
+  },
+  "summary": "In August 2004, the family drove from Duluth to Glacier National Park in their minivan. Mom planned the stops with a paper atlas and nearly drove off the road while pointing out a mountain goat.",
+  "title": "Road Trip to Glacier"
+}
