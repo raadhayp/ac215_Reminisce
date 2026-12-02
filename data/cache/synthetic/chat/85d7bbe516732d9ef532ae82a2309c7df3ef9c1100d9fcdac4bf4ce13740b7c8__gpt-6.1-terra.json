@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_076b8a6f2a79f5d0006b108bdec93087d29879ce2f719cea60",
+  "answer": "Grace\u2019s nursing graduation was in November 1974 at University College Hospital in Ibadan, Nigeria. She was top of her class and gave a short speech in her starched white cap. Chidi borrowed his cousin\u2019s camera to take her picture, and they got engaged two months later.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

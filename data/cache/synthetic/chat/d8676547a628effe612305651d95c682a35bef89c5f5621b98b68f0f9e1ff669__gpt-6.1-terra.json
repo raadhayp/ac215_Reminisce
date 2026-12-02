@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_04de6a60020eee9a006b108bf44dd487d2b437256a71d70f19",
+  "answer": "On the bakery\u2019s opening day in May 1985, Mom was up at three in the morning baking sfogliatelle. Maria and Daniel handed out free cookies on the sidewalk, and by seven, the line went out the door.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

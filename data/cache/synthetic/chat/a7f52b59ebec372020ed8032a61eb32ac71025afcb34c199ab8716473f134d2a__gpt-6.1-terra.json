@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0031c559255d4ead006b108bd4fb4c87d29e22d05685867bc7",
+  "answer": "You drove from Duluth to Glacier National Park in Montana in the family minivan. Along the Going-to-the-Sun Road, you saw a mountain goat.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

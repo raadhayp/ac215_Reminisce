@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0004d18b175698ad006b108be6a59c87d29d2956f95f3e6bba",
+  "answer": "Emeka Okafor graduated from Rice University. His mom cried through the ceremony and proudly told nearby strangers that Emeka was her son.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

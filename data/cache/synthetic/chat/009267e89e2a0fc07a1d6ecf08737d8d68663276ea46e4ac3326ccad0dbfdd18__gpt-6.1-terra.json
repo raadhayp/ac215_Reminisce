@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_05700b6e88959ef3006b108be3f3cc87d283ef682183b2894f",
+  "answer": "Family members remember the year differently: some say Mom became a citizen in 1992, while others say 1993. Her citizenship ceremony was at the federal courthouse in Houston, where she wore her green and gold wrapper and held a small American flag.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

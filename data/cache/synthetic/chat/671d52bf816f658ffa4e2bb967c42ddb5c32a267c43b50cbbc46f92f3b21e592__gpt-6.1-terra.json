@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_090c9fb01815dd00006b108bd988b087d28222860a97272dc4",
+  "answer": "The day after Nora was born, Mom drove through a snowstorm to Kate\u2019s apartment in Minneapolis to meet her. She brought Nora a hand-knit hat that was much too big, then sat with her on the couch for hours, telling her about ice fishing with Grandpa Walt. Nora now fits the hat.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

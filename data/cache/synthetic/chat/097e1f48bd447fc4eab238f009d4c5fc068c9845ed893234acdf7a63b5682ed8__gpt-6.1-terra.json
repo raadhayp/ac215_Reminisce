@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_04310f4de0bd4b13006b108be1b23887d2ab61fef0ddd3cd8a",
+  "answer": "Their first apartment in Houston was in Alief. It was a one-bedroom apartment.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

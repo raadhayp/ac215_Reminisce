@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0d99e126860398a3006b108bf95b9487d28ed163d44f167b35",
+  "answer": "Mom went to Naples, where her parents grew up. Dad bought her a lemon granita to cheer her up.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}

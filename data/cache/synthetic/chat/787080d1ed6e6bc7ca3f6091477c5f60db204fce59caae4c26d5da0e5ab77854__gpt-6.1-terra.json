@@ -1,0 +1,9 @@
+{
+  "_model": "gpt-6.1-terra",
+  "_response_id": "resp_0489cb7933e233bf006b108beefef887d2a09cf258ddf9a0eb",
+  "answer": "Mom and Dad met at Scarborough Beach in Narragansett, Rhode Island, in July 1967. Dad was a lifeguard, and they walked to a clam shack and shared an order of clam cakes.",
+  "cited_event_ids": [
+    "m1"
+  ],
+  "grounded": true
+}
