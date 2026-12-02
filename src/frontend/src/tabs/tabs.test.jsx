@@ -7,8 +7,6 @@ import SessionTab from './SessionTab.jsx'
 import UploadTab from './UploadTab.jsx'
 import ReviewTab from './ReviewTab.jsx'
 import AskTab from './AskTab.jsx'
-import ProgressTab from './ProgressTab.jsx'
-import ScheduleTab from './ScheduleTab.jsx'
 import { ToastProvider } from '../components/Toast.jsx'
 import { MEMORY, PEOPLE, mockFetch } from '../test/mockFetch.js'
 
@@ -319,8 +317,6 @@ describe('placeholder tabs', () => {
   it.each([
     [ReviewTab, 'Review'],
     [AskTab, 'Ask'],
-    [ProgressTab, 'Progress'],
-    [ScheduleTab, 'Schedule'],
   ])('%o says it is coming', (Tab, title) => {
     render(<Tab familyId="f" />)
     expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
