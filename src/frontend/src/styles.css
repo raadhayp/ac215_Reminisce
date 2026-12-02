@@ -2072,6 +2072,134 @@ textarea {
   color: var(--ink-2);
 }
 
+/* Ask: the question as a quiet bubble on the right, the answer as a card on the left */
+
+.ask {
+  max-width: 52rem;
+}
+
+.ask__thread {
+  display: grid;
+  gap: var(--s-6);
+  margin: 0 0 var(--s-5);
+  padding: 0;
+  list-style: none;
+}
+
+.ask__turn {
+  display: grid;
+  gap: var(--s-3);
+  animation: settle var(--dur-3) var(--ease) both;
+}
+
+.ask__question {
+  justify-self: end;
+  max-width: min(36rem, 88%);
+  padding: var(--s-3) var(--s-4);
+  background: var(--accent-soft);
+  color: var(--ink);
+  border-radius: var(--r-lg) var(--r-lg) var(--r-sm) var(--r-lg);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.ask__turn > .state,
+.ask__answer {
+  max-width: min(44rem, 100%);
+}
+
+.ask__answer {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-3);
+  border-radius: var(--r-sm) var(--r-lg) var(--r-lg) var(--r-lg);
+}
+
+.ask__text {
+  font-family: var(--serif);
+  font-size: var(--text-lg);
+  line-height: 1.55;
+  max-width: var(--measure);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.ask__list {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding-left: 1.2em;
+  font-family: var(--serif);
+  font-size: var(--text-lg);
+  line-height: 1.5;
+  max-width: var(--measure);
+}
+
+.ask__list li::marker {
+  color: var(--accent);
+}
+
+.ask__sources {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.ask__sources h3 {
+  font-family: var(--sans);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--ink-3);
+}
+
+.ask__cite {
+  gap: var(--s-2);
+  text-align: left;
+}
+
+.ask__cite svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.ask__answer .fineprint {
+  margin-top: 0;
+}
+
+.ask__suggestions {
+  margin: var(--s-5) 0 var(--s-4);
+}
+
+.ask__suggestions .chip--button {
+  text-align: left;
+}
+
+.ask__suggestions .chip--button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ask__form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-3);
+  align-items: start;
+}
+
+.ask__form textarea {
+  font-size: var(--text-lg);
+}
+
+@media (min-width: 600px) {
+  .ask__form {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  /* line the button up with the textarea, below the label */
+  .ask__form > .btn {
+    margin-top: calc(var(--text-md) * 1.6 + var(--s-1));
+  }
+}
+
 /* Session */
 
 .session__start {
