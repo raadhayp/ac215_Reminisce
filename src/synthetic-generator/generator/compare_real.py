@@ -1,6 +1,7 @@
 """Synthetic vs real descriptions: aggregate text statistics, nothing personal.
 
-    python -m generator.compare_real --real data/raw/real --dataset data/synthetic/generated/v3 \
+    python -m generator.compare_real --real data/raw/real \
+        --dataset data/synthetic/generated/v2 data/synthetic/generated/v3 \
         --out docs/examples/synthetic_vs_real.md
 
 Reads the pilot manifests (data/raw/real/pilot-*/manifest.yaml, DVC only, never in git) and a
@@ -58,11 +59,13 @@ def synthetic_rows(dataset: Path) -> list[tuple[dict, dict]]:
     labels = Labels.model_validate_json((dataset / "labels.json").read_text())
     sparse = {(s.family_id, s.memory_key, s.upload) for s in labels.sparse_items}
     specs = {f.family_id: f for f in plan.families}
+    log = json.loads((dataset / "write_log.json").read_text())
+    default_writer = log.get("model") or log["writer"]  # datasets before v3 have one writer
     out = []
     for path in sorted((dataset / "families").glob("*/family.json")):
         family = json.loads(path.read_text())
         fid = family["family_id"]
-        writer = (family.get("generator") or {}).get("writer", "unknown")
+        writer = (family.get("generator") or {}).get("writer", default_writer)
         for memory in family["memories"]:
             for i, up in enumerate(memory["uploads"]):
                 if (fid, memory["memory_key"], i) in sparse:
@@ -92,21 +95,21 @@ def summarize(rows: list[dict]) -> dict:
     }
 
 
-def compare(real_dir: Path, dataset: Path) -> list[tuple[str, str, dict]]:
-    """(group, value, aggregates) rows: real, synthetic overall, by writer, by persona."""
+def compare(real_dir: Path, datasets: list[Path]) -> list[tuple[str, str, dict]]:
+    """(group, value, aggregates) rows: real, then per dataset overall, by writer, by persona."""
     real = real_rows(real_dir)
-    synth = synthetic_rows(dataset)
     table = []
     if len(real) >= MIN_GROUP:
         table.append(("real", "pilot descriptions", summarize(real)))
-    table.append(("synthetic", dataset.name, summarize([r for r, _ in synth])))
-    axes = sorted({axis for _, g in synth for axis in g}, key=lambda a: (a != "writer", a))
-    for axis in axes:
-        values = sorted({g[axis] for _, g in synth if axis in g})
-        for value in values:
-            rows = [r for r, g in synth if g.get(axis) == value]
-            if len(rows) >= MIN_GROUP:
-                table.append((axis, value, summarize(rows)))
+    for dataset in datasets:
+        synth = synthetic_rows(dataset)
+        table.append(("synthetic", dataset.name, summarize([r for r, _ in synth])))
+        axes = sorted({axis for _, g in synth for axis in g}, key=lambda a: (a != "writer", a))
+        for axis in axes:
+            for value in sorted({g[axis] for _, g in synth if axis in g}):
+                rows = [r for r, g in synth if g.get(axis) == value]
+                if len(rows) >= MIN_GROUP:
+                    table.append((f"{dataset.name} {axis}", value, summarize(rows)))
     return table
 
 
@@ -125,7 +128,7 @@ COLUMNS = (
 
 def render(table: list[tuple[str, str, dict]]) -> str:
     """The markdown page: a short header and the table."""
-    writers = [v for g, v, _ in table if g == "writer"]
+    writers = sorted({v for g, v, _ in table if g.endswith(" writer")})
     lines = [
         "# Synthetic vs real descriptions",
         "",
@@ -133,7 +136,7 @@ def render(table: list[tuple[str, str, dict]]) -> str:
         f"only; groups under {MIN_GROUP} items are not shown. Sparse (labeled short, undated or "
         "nameless) synthetic notes are excluded. Synthetic writers in this table: "
         f"{', '.join(writers) or 'none'}"
-        + (" (mock templates, not LLM text)." if writers == ["template"] else ".")
+        + (" ('template' = mock templates, not LLM text)." if "template" in writers else ".")
         + " Facts = the structured fields given with a description (date, place, each person).",
         "",
     ]
@@ -149,7 +152,7 @@ def render(table: list[tuple[str, str, dict]]) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="generator.compare_real", description=__doc__)
     parser.add_argument("--real", type=Path, required=True)
-    parser.add_argument("--dataset", type=Path, required=True)
+    parser.add_argument("--dataset", type=Path, nargs="+", required=True)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     text = render(compare(args.real, args.dataset))

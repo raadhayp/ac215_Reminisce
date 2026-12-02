@@ -166,7 +166,17 @@ def cmd_experiments(args) -> int:
 
 
 def cmd_report(args) -> int:
-    """Regenerate docs/examples/experiments.md (or --out) from the saved results."""
+    """Regenerate docs/examples/experiments.md (or --out) from the saved results.
+
+    With --compare label=DIR,label=DIR, write a side-by-side page of those folders instead.
+    """
+    if args.compare:
+        versions = dict(item.split("=", 1) for item in _csv(args.compare))
+        out = report.compare(
+            {k: Path(v) for k, v in versions.items()}, Path(args.out), args.note or ""
+        )
+        print(f"wrote {out}")
+        return 0
     if args.results_dir:
         experiments.RESULTS = Path(args.results_dir)
     out = report.write(
@@ -242,6 +252,10 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     rp = sub.add_parser("report", help="write docs/examples/experiments.md")
     rp.add_argument("--results-dir", default=None)
     rp.add_argument("--out", default=None)
+    rp.add_argument(
+        "--compare", default=None, help="v2=DIR,v3=DIR: side-by-side page (needs --out)"
+    )
+    rp.add_argument("--note", default=None, help="a line shown under the --compare title")
     s = sub.add_parser("simulate", help="simulated sessions from synthetic/ + ground_truth/")
     s.add_argument("--inputs", required=True)
     s.add_argument("--out", required=True)

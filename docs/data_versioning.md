@@ -115,6 +115,13 @@ this rule the ID hashed every file in the folder, so the two tags gave `gen-0a58
 to `data/raw/real` (`real.dvc`: 133 files, `real-da94557b`); the batch's recorded model responses
 were added to `data/cache/real` in a later commit (`ba16bb6`).
 
+`data-v5` (Milestone 4; `data-v4` holds the follow-up session rows) adds generated dataset
+`v3`: 300 families written by three LLM providers with personas, text only (placeholder
+photos and silent voice notes with scripts), its ground truth and the recorded writer
+responses, all in the same `generated.dvc` folders as v2. The simulator and recall model read
+v3's `family.json` files and ground truth; the app can ingest them with stub models. The tag
+is set when the real-writer v3 is validated and pushed.
+
 ## Adding data
 
 ```bash
