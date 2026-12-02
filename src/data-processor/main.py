@@ -45,7 +45,7 @@ async def lifespan(app: FastAPI):
     pool = db.make_pool(settings)
     embed(["warm up"])  # load the ONNX model once, before the first real item
     state.update(pool=pool, logger=logger)
-    state["batch"] = run_batch(pool, logger)
+    state["batch"] = run_batch(pool, logger) if settings.startup_batch else {"skipped": True}
     log(
         logger,
         f"startup batch finished: {state['batch']}",

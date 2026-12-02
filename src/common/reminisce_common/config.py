@@ -68,6 +68,10 @@ class Settings(BaseSettings):
     # An item left `processing` for longer than this is assumed abandoned (crash, restart) and
     # is queued again; a younger one may still be in the hands of another processor instance.
     processing_lease_minutes: float = 15.0
+    # The processor service drains pending uploads before it listens. Off on Cloud Run, where
+    # the data-processor-batch job does that work and a large backlog would make the new
+    # revision miss its startup probe.
+    startup_batch: bool = True
 
     # Adaptive session (api-service -> recall-service).
     recall_service_url: str = ""  # empty: adaptive next-cue always falls back to the baseline

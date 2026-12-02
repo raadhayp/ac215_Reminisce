@@ -166,7 +166,8 @@ EOF
   local recall_url; recall_url="$(service_url recall-service)"
 
   say "data-processor (service; internal callers only)"
-  { settings_env; echo 'PROCESSOR_PORT: "8080"'; } >"$TMP/processor.yaml"
+  # No startup batch on the service: the data-processor-batch job drains the backlog.
+  { settings_env; echo 'PROCESSOR_PORT: "8080"'; echo 'STARTUP_BATCH: "false"'; } >"$TMP/processor.yaml"
   "${G[@]}" run deploy data-processor "${COMMON_RUN[@]}" --min-instances "$(min_instances data-processor)" --image "$(image data-processor)" \
     --port 8080 --memory 2Gi --cpu 1 --max-instances "$MAX_INSTANCES" \
     --env-vars-file "$TMP/processor.yaml" --set-secrets POSTGRES_PASSWORD=db-password:latest \

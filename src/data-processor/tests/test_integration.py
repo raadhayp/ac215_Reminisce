@@ -294,6 +294,34 @@ def test_service_runs_batch_then_processes_new_uploads(test_db):
     assert run["counts"]["processed"] == 1
 
 
+def test_service_can_skip_the_startup_batch(test_db, monkeypatch):
+    """STARTUP_BATCH=false (Cloud Run): the service listens at once and leaves pending
+    uploads to the batch job."""
+    from fastapi.testclient import TestClient
+
+    from reminisce_common.config import get_settings
+
+    family, base = load_family(test_db, "fam-marsh")
+    with db.connect(test_db) as conn:
+        seed_family(conn, family)
+        item = register(conn, family, base, memory(family, "h03")["uploads"][0])
+    monkeypatch.setenv("STARTUP_BATCH", "false")
+    get_settings.cache_clear()
+    import main
+
+    with TestClient(main.app) as client:
+        assert client.get("/health").json()["startup_batch"] == {"skipped": True}
+    get_settings.cache_clear()
+    with db.connect(test_db) as conn:
+        row = db.fetch_one(
+            conn,
+            "SELECT status FROM media_items WHERE family_id = %(family_id)s AND id = %(id)s",
+            family_id="fam-marsh",
+            id=item,
+        )
+    assert row["status"] == "pending"
+
+
 def test_real_mode_respects_family_consent(test_db, pool, logger, monkeypatch):
     """MOCK_MODELS=false, but the family has not consented: no API call, item still done."""
     import models
