@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, mediaUrl } from '../api.js'
 import { useApi } from '../useApi.js'
 import { Async, ErrorState } from '../components/States.jsx'
@@ -13,6 +13,10 @@ const OUTCOMES = [
   { value: 'hinted', label: 'Remembered with a hint' },
   { value: 'missed', label: 'Did not remember today' },
 ]
+
+// The recorded hint level must agree with the outcome: "on their own" only before any hint
+// was shown, "with a hint" only once one was.
+const outcomesAt = (level) => OUTCOMES.filter((o) => (level === 0 ? o.value !== 'hinted' : o.value !== 'unaided'))
 const RESONANCE = [
   { value: 'high', label: 'High' },
   { value: 'medium', label: 'Medium' },
@@ -40,7 +44,8 @@ function ModelNote({ cue }) {
 }
 
 function CueCard({ cue, familyId, session, onRecorded }) {
-  const [revealed, setRevealed] = useState(cue.start_hint_level ?? 0)
+  const startLevel = cue.start_hint_level ?? 0
+  const [revealed, setRevealed] = useState(startLevel)
   const [outcome, setOutcome] = useState(null)
   const [resonance, setResonance] = useState(null)
   const [saving, setSaving] = useState({ status: 'idle' })
@@ -52,6 +57,7 @@ function CueCard({ cue, familyId, session, onRecorded }) {
     try {
       await api.recordAttempt(familyId, session.id, {
         event_id: cue.event_id,
+        start_hint_level: startLevel,
         hint_level: revealed,
         outcome,
         resonance,
@@ -84,7 +90,13 @@ function CueCard({ cue, familyId, session, onRecorded }) {
           ))}
         </ol>
         {revealed < 3 && (
-          <Button variant="secondary" onClick={() => setRevealed(revealed + 1)}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setRevealed(revealed + 1)
+              if (outcome === 'unaided') setOutcome(null) // a hint was shown after all
+            }}
+          >
             Show the next hint
           </Button>
         )}
@@ -92,7 +104,7 @@ function CueCard({ cue, familyId, session, onRecorded }) {
           legend="What happened?"
           name="outcome"
           layout="stack"
-          options={OUTCOMES}
+          options={outcomesAt(revealed)}
           value={outcome}
           onChange={setOutcome}
         />
@@ -119,19 +131,58 @@ function CueCard({ cue, familyId, session, onRecorded }) {
   )
 }
 
-export default function SessionTab({ familyId }) {
-  const [session, setSession] = useState(null)
+/**
+ * End the running session when the view goes away (tab switch, family switch, page closed), so
+ * an abandoned session does not stay open. Best effort: errors are ignored. The end is
+ * deferred one tick, so React's development double-mount does not end a session it keeps.
+ */
+function useEndOnLeave(familyId, session) {
+  const current = useRef(session)
+  const alive = useRef(false)
+  useEffect(() => {
+    current.current = session
+  }, [session])
+  useEffect(() => {
+    alive.current = true
+    const endNow = (reason) => {
+      const s = current.current
+      if (!s) return
+      current.current = null
+      api.endSession(familyId, s.id, { reason, keepalive: true }).catch(() => {})
+    }
+    const onPageHide = () => endNow('page closed')
+    window.addEventListener('pagehide', onPageHide)
+    return () => {
+      alive.current = false
+      window.removeEventListener('pagehide', onPageHide)
+      setTimeout(() => !alive.current && endNow('left the session view'), 0)
+    }
+  }, [familyId])
+}
+
+/**
+ * `initialSession` is a session started elsewhere (Schedule's "Start now"); it is taken over
+ * once, and `onSessionTaken` tells the parent to forget it.
+ */
+export default function SessionTab({ familyId, initialSession = null, onSessionTaken }) {
+  const [session, setSession] = useState(initialSession)
   const [count, setCount] = useState(0)
   const [starting, setStarting] = useState({ status: 'idle' })
-  const [mode, setMode] = useState('baseline')
+  const [mode, setMode] = useState(initialSession?.kind || 'baseline')
   const sessionId = session ? session.id : null
-  // 404: no memories with verified facts yet. 409: every memory was cued this session.
-  // Both show the empty state.
+  useEndOnLeave(familyId, session)
+  useEffect(() => {
+    if (initialSession) onSessionTaken?.()
+  }, [initialSession, onSessionTaken])
+  // No cue is fetched until a session is running. 404: no memories with verified facts yet.
+  // 409: every memory was cued this session. Both show the empty state.
   const loadCue = useCallback(
     () =>
-      api
-        .nextCue(familyId, mode, sessionId)
-        .catch((e) => ([404, 409].includes(e.status) ? null : Promise.reject(e))),
+      sessionId
+        ? api
+            .nextCue(familyId, mode, sessionId)
+            .catch((e) => ([404, 409].includes(e.status) ? null : Promise.reject(e)))
+        : Promise.resolve(null),
     [familyId, mode, sessionId],
   )
   const cue = useApi(loadCue)

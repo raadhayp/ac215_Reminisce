@@ -8,12 +8,4 @@ test.fixme('Review: confirming an unverified fact shows it as verified', async (
   // -> openTab(/memories/i) -> that memory shows one more verified fact -> expectAccessible
 })
 
-test.fixme('Schedule: adding a session makes it appear in the list', async () => {
-  // switch to the session/clinician view -> openTab(/schedule/i) -> pick a date -> Add
-  // -> the new date is listed as scheduled -> expectAccessible
-})
-
-test.fixme('Progress: a recorded attempt shows up in the progress view', async () => {
-  // run one baseline attempt (see session.e2e.js) -> openTab(/progress/i)
-  // -> the latest session card shows 1 attempt -> expectAccessible
-})
+// Schedule and Progress are real flows now: see practice.e2e.js.
