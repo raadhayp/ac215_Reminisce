@@ -1,6 +1,6 @@
 """Baseline recall sessions: the fixed-hint static-RAG baseline and recall attempt logging.
 
-GET  /families/{id}/baseline/next-cue        next memory (seeded round-robin) + 4-level hints
+GET  /families/{id}/baseline/next-cue        next memory (seeded round-robin, per session) + hints
 POST /families/{id}/sessions                 start a session (kind = baseline | adaptive)
 POST /families/{id}/sessions/{sid}/attempts  record hint level, outcome, resonance
 POST /families/{id}/sessions/{sid}/end       end a session with a stop reason
@@ -14,7 +14,7 @@ high / medium / low engagement rating requested in TF feedback.
 from typing import Literal
 
 import psycopg
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, model_validator
 
 import hints
@@ -63,16 +63,23 @@ def cueable_events(conn, family_id: str) -> list[str]:
     return [str(r["id"]) for r in rows]
 
 
-def baseline_choice(conn, family_id: str) -> tuple[str, int, int]:
-    """(event id, position, total) of the next memory in the fixed seeded order."""
+def baseline_choice(conn, family_id: str, session_id: str | None = None) -> tuple[str, int, int]:
+    """(event id, position, total) of the next memory in the fixed seeded order.
+
+    With a session the position counts only that session's attempts, so every session starts
+    at memory 1. Without one (older clients) it counts all of the family's attempts.
+    """
     events = cueable_events(conn, family_id)
     if not events:
         raise HTTPException(status_code=404, detail="no memories with verified facts yet")
     order = policy.round_robin_order(events, get_settings().baseline_seed, family_id)
     shown = db.fetch_one(
         conn,
-        "SELECT count(*) AS n FROM recall_attempts WHERE family_id = %(family_id)s",
+        """SELECT count(*) AS n FROM recall_attempts
+           WHERE family_id = %(family_id)s
+             AND (%(session)s::uuid IS NULL OR session_id = %(session)s::uuid)""",
         family_id=family_id,
+        session=session_id,
     )["n"]
     return order[shown % len(order)], shown % len(order) + 1, len(order)
 
@@ -101,10 +108,14 @@ BASELINE_LABEL = "Fixed-hint static-RAG baseline (no adaptivity)"
 
 @router.get("/families/{family_id}/baseline/next-cue")
 def next_cue(
-    family_id: str = Depends(require_family), conn: psycopg.Connection = Depends(get_conn)
+    session_id: str | None = Query(None, description="The running baseline session, if any"),
+    family_id: str = Depends(require_family),
+    conn: psycopg.Connection = Depends(get_conn),
 ):
     """Pick the next memory in a fixed seeded order and return its fixed hint ladder."""
-    event_id, position, total = baseline_choice(conn, family_id)
+    if session_id is not None:
+        session_id = str(_require_session(conn, family_id, session_id)["id"])
+    event_id, position, total = baseline_choice(conn, family_id, session_id)
     return {
         "mode": "baseline",
         "label": BASELINE_LABEL,

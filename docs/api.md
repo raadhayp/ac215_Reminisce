@@ -534,7 +534,9 @@ curl -s localhost:8000/families/fam-a/schedule/suggested
 }
 ```
 
-- **Date:** today, but at least 2 days after the last practice session (spacing).
+- **Date:** today, but at least 2 days after the last practice session (spacing). "Today" is
+  the local date in the optional `?tz=` IANA time zone (for example `America/New_York`); the
+  frontend sends the browser's zone. Without `tz` it is the UTC date.
 - **Due memories:** the adaptive policy's coverage rule (never practised, or not practised in
   the last 4 sessions), plus, when recall-service answers, memories whose predicted p is below
   the policy's target of 0.6. Overdue memories come first (most overdue first), then the

@@ -12,6 +12,8 @@ import { VoiceRecorder } from '../components/VoiceRecorder.jsx'
 import { useObjectUrlRef } from '../components/useObjectUrl.js'
 
 const POLL_MS = 1500
+// Stop polling after this long; the family can then check again by hand.
+export const POLL_LIMIT_MS = 3 * 60 * 1000
 const EMPTY_FORM = {
   uploader_name: '',
   uploader_relationship: '',
@@ -27,10 +29,12 @@ const WEIGHTS = [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: String(n)
 
 function ProcessingStatus({ familyId, mediaId, onDone }) {
   const [status, setStatus] = useState({ status: 'processing' })
+  const [round, setRound] = useState(0) // "Check again" bumps this to restart polling
 
   useEffect(() => {
     let timer
     let stopped = false
+    const deadline = Date.now() + POLL_LIMIT_MS
     async function poll() {
       try {
         const s = await api.mediaStatus(familyId, mediaId)
@@ -41,14 +45,15 @@ function ProcessingStatus({ familyId, mediaId, onDone }) {
         if (!stopped) setStatus({ status: 'failed', error: error.message })
         return
       }
-      timer = setTimeout(poll, POLL_MS)
+      if (Date.now() >= deadline) setStatus({ status: 'slow' })
+      else timer = setTimeout(poll, POLL_MS)
     }
     poll()
     return () => {
       stopped = true
       clearTimeout(timer)
     }
-  }, [familyId, mediaId])
+  }, [familyId, mediaId, round])
 
   const steps = ['Saved', 'Transcribing and describing', 'Linking to the family memories', 'Done']
   const reached = status.status === 'done' ? 3 : status.status === 'failed' ? 0 : 1
@@ -74,6 +79,14 @@ function ProcessingStatus({ familyId, mediaId, onDone }) {
       )}
       {status.status === 'pending' && (
         <p className="status__note">Saved. Processing starts as soon as the processor is available, and nothing is lost.</p>
+      )}
+      {status.status === 'slow' && (
+        <p className="status__note">
+          Processing is taking longer than usual. Your memory is saved and nothing is lost.{' '}
+          <button type="button" className="link" onClick={() => setRound((n) => n + 1)}>
+            Check again
+          </button>
+        </p>
       )}
       {status.status === 'failed' && <p className="field__error">Processing failed: {status.error}</p>}
     </div>

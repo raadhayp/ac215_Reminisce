@@ -1,11 +1,13 @@
 """Progress report cards, memory history, scheduling and the suggested date (workstream D2)."""
 
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
 
 import adaptive
+import schedule
 from reminisce_common import db
 from reminisce_common.config import get_settings
 
@@ -240,6 +242,26 @@ def test_suggested_for_a_new_family_is_today_with_every_memory_due(client, seede
     assert body["last_session_at"] is None and body["model_available"] is False
     assert {m["reason"] for m in body["due"]} == {"not practised yet"}
     assert len(body["due"]) == 2
+
+
+def test_suggested_date_is_the_local_date_late_in_the_evening(
+    client, seeded, no_recall, monkeypatch
+):
+    # 23:30 on 2 Dec in New York is already 04:30 on 3 Dec in UTC.
+    late = datetime(2026, 12, 2, 23, 30, tzinfo=ZoneInfo("America/New_York"))
+
+    class FixedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return late.astimezone(tz)
+
+    monkeypatch.setattr(schedule, "datetime", FixedClock)
+    url = "/families/fam-b/schedule/suggested"
+    assert client.get(url, params={"tz": "America/New_York"}).json()["suggested_date"] == (
+        "2026-12-02"
+    )
+    assert client.get(url).json()["suggested_date"] == "2026-12-03"  # no tz: UTC, as before
+    assert client.get(url, params={"tz": "Not/AZone"}).status_code == 422
 
 
 def test_suggested_respects_the_spacing_rule(client, practised, settings, no_recall):

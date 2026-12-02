@@ -1,8 +1,9 @@
 # Vertex AI custom training job (CustomJobSpec), rendered by `make train-vertex` with envsubst.
 #
 # One CPU worker, no accelerators. Multi-GPU (or any GPU) is not applicable: the selected
-# model is logistic regression on ~40,000 cues x 16 features (+ log delta), which trains in
-# seconds on one CPU core, and none of our model families (numpy HLR, scikit-learn, LightGBM)
+# model is a small scikit-learn MLP (one hidden layer of 64) on the v3 simulated data
+# (sim-8567dcad-4da811): about 240,000 training cues x 16 inputs (15 features + log delta),
+# which trains on CPU, and none of our model families (numpy HLR, scikit-learn, LightGBM)
 # uses a GPU.
 #
 # The W&B key is never in this file or in the job's env: WANDB_API_KEY_SECRET names the Secret

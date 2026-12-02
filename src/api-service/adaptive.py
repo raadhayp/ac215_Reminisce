@@ -172,7 +172,7 @@ def adaptive_next_cue(
     try:
         state = predictions(conn, family_id, session_id)
     except RecallServiceError as exc:
-        event_id, position, total = sessions.baseline_choice(conn, family_id)
+        event_id, position, total = sessions.baseline_choice(conn, family_id, session_id)
         log(
             logger,
             "adaptive fallback to baseline",
