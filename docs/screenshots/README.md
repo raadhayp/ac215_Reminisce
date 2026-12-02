@@ -1,6 +1,34 @@
 # Screenshots
 
-Every command runs from the repo root. Only synthetic families are shown. Real team photos are kept out of git.
+Every command runs from the repo root. Only synthetic families are shown (`fam-marsh`,
+`fam-okafor`, `fam-russo`); real participants' photos and words are never in git.
+
+## Milestone 4
+
+Taken from a local `make run` in mock mode (no API key; data version
+`syn-00d53aea+gen-none+real-none`, shown in each footer), in Chromium with Playwright at
+1440×900 (desktop) and 375×812 (phone, one screen). Desktop shots are full-page; phone shots
+show the first screen with the bottom tab bar.
+
+| File | Shows | How to reproduce |
+|---|---|---|
+| [`m4_upload_desktop.png`](m4_upload_desktop.png), [`m4_upload_phone.png`](m4_upload_phone.png) | Upload (Family role): photo, voice note, the uploader's own words, and the two consent questions (store and use: required; outside AI services: optional) | Family → Upload |
+| [`m4_review_desktop.png`](m4_review_desktop.png), [`m4_review_phone.png`](m4_review_phone.png) | Review: the reviewer picker (the family's non-focal people), model suggestions marked *Unverified · AI guess* with Confirm / Not right / Not sure, and names to confirm | Family → Review on `fam-russo` |
+| [`m4_memories_desktop.png`](m4_memories_desktop.png), [`m4_memories_phone.png`](m4_memories_phone.png), [`m4_memories_sheet_phone.png`](m4_memories_sheet_phone.png) | Memories: the family's photos as prints with people and fact badges; one memory opened in the bottom sheet (verified facts with who said them) | Family → Memories; tap a memory |
+| [`m4_ask_desktop.png`](m4_ask_desktop.png), [`m4_ask_phone.png`](m4_ask_phone.png) | Ask: a grounded answer with "Memories used" citations, and a question with no matching memory ("no AI model was asked") | Family → Ask on `fam-russo`: "Where did Mom and Dad meet?", then "How do I fix a flat bicycle tire?" |
+| [`m4_ask_citation_desktop.png`](m4_ask_citation_desktop.png) | A citation opened: the cited memory in the side sheet with its photo and verified facts | Ask, then click a citation |
+| [`m4_search_desktop.png`](m4_search_desktop.png), [`m4_search_phone.png`](m4_search_phone.png) | Search: ranked results with cosine scores and the retrieved chunk text | Family → Search |
+| [`m4_session_desktop.png`](m4_session_desktop.png), [`m4_session_phone.png`](m4_session_phone.png) | Session (Sessions role): the photo as a print, the open prompt and the hint ladder (hints from verified facts only), the outcome choices | Sessions → Session → Start, on `fam-marsh` |
+| [`m4_progress_desktop.png`](m4_progress_desktop.png), [`m4_progress_phone.png`](m4_progress_phone.png) | Progress: summary figures, the recall-support chart over sessions (with a table equivalent), memory by memory, and a report card per practice session. Copy says "recall support", not a health measure | Sessions → Progress on `fam-okafor` after a few practice sessions (run sessions in the Session view; numbers differ from the shot) |
+| [`m4_progress_history_phone.png`](m4_progress_history_phone.png) | One memory's practice history in the sheet, with its predicted chance of unaided recall | Progress → tap a memory |
+| [`m4_schedule_desktop.png`](m4_schedule_desktop.png), [`m4_schedule_phone.png`](m4_schedule_phone.png) | Schedule: the suggested next date (at least 2 days after the last session) with the memories due and why, planned sessions (Start now / Mark done / Cancel), and the plan form | Sessions → Schedule on `fam-okafor` |
+| [`m4_progress_dark_desktop.png`](m4_progress_dark_desktop.png), [`m4_ask_dark_desktop.png`](m4_ask_dark_desktop.png), [`m4_schedule_dark_phone.png`](m4_schedule_dark_phone.png) | The same views in the dark theme (`prefers-color-scheme: dark`) | Set the system (or browser devtools) to dark mode |
+
+<!-- FILL: CI run page with the coverage summary (m4_ci_run.png) -->
+<!-- FILL: Playwright HTML report (m4_playwright_report.png) -->
+<!-- FILL: CD run page (m4_cd_run.png) -->
+<!-- FILL: the Cloud Run app after CD (m4_cloud_app.png) -->
+<!-- FILL: W&B v2-vs-v3 comparison (m4_wandb_v2_v3.png) -->
 
 ## Milestone 3
 
