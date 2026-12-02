@@ -52,8 +52,12 @@ export const api = {
       `/families/${familyId}/facts/${factId}/review`,
       json({ decision, reviewer_person_id: reviewerPersonId }),
     ),
+  undoReview: (familyId, factId, reviewerPersonId) =>
+    request(`/families/${familyId}/facts/${factId}/review/undo`, json({ reviewer_person_id: reviewerPersonId })),
   confirmPerson: (familyId, personId) =>
     request(`/families/${familyId}/people/${personId}/confirm`, { method: 'POST' }),
+  mergePerson: (familyId, personId, intoPersonId) =>
+    request(`/families/${familyId}/people/${personId}/merge`, json({ into_person_id: intoPersonId })),
   decideDuplicate: (familyId, candidateId, decision, decidedBy) =>
     request(
       `/families/${familyId}/duplicate-candidates/${candidateId}/decision`,

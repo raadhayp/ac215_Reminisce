@@ -18,6 +18,9 @@ const QUEUE = {
     { conflict_group: 'g1', event_id: 'e1', event_title: 'Picnic by the lake', field: 'date', facts: [{ id: 'f3', value: '1958', source_person_name: 'Cy Test' }, { id: 'f4', value: '1959', source_person_name: null }] },
   ],
   people_to_confirm: [{ id: 'p3', canonical_name: 'Aunt Dee', aliases: [] }],
+  recently_confirmed: [
+    { id: 'f5', event_id: 'e1', event_title: 'Picnic by the lake', field: 'place', value: 'Pine Lake', source: 'vlm', latest_review: { decision: 'confirm', reviewer_person_id: 'p2' } },
+  ],
 }
 const EMPTY = { unverified_facts: [], duplicate_candidates: [], conflicts: [], people_to_confirm: [] }
 const FLAGS = [{ id: 'mf1', media_item_id: 'm1', event_id: 'e1', event_title: 'Picnic by the lake', kind: 'media_mismatch', score: 0.2, status: 'pending' }]
@@ -107,7 +110,7 @@ describe('ReviewTab', () => {
     expect(localStorage.getItem('reminisce.reviewer.f')).toBe('p2')
 
     await userEvent.click(within(article(/a red blanket/)).getByRole('button', { name: 'Confirm' }))
-    expect(await screen.findByText('Confirmed. It is now a verified fact.')).toBeInTheDocument()
+    expect(await screen.findByText(/^Confirmed. It is now a verified fact. You can undo it/)).toBeInTheDocument()
     const [, options] = fetch.mock.calls.find(([u]) => u.endsWith('/facts/f1/review'))
     expect(JSON.parse(options.body)).toEqual({ decision: 'confirm', reviewer_person_id: 'p2' })
     const queueLoads = () => fetch.mock.calls.filter(([u, o]) => u.endsWith('/f/review') && !o?.method)
@@ -120,6 +123,43 @@ describe('ReviewTab', () => {
     await userEvent.click(within(article(/may not be about/)).getByRole('button', { name: 'Looks right' }))
     const flag = await waitFor(() => fetch.mock.calls.find(([u]) => u.endsWith('/mf1/decision')))
     expect(JSON.parse(flag[1].body)).toEqual({ decision: 'ok' })
+  })
+
+  it('lets the reviewer undo their own confirmation or rejection', async () => {
+    const fetch = mockFetch(
+      routes({
+        'POST /families/f/facts/f5/review/undo': { undone_decision: 'confirm' },
+        'POST /families/f/facts/f2/review/undo': { undone_decision: 'reject' },
+      }),
+    )
+    renderTab()
+    const recent = await screen.findByRole('heading', { name: 'Recently confirmed' })
+    expect(recent).toBeInTheDocument()
+    expect(article(/Pine Lake/)).toHaveTextContent('confirmed by Cy Test')
+    // Nobody chosen yet: no undo, since only the person who decided can undo.
+    expect(within(article(/Pine Lake/)).queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
+
+    await userEvent.selectOptions(screen.getByLabelText('Who is reviewing?'), 'p2')
+    await userEvent.click(within(article(/Pine Lake/)).getByRole('button', { name: 'Undo' }))
+    expect(await screen.findByText('Undone. The detail is back to review.')).toBeInTheDocument()
+    const [, options] = fetch.mock.calls.find(([u]) => u.endsWith('/facts/f5/review/undo'))
+    expect(JSON.parse(options.body)).toEqual({ reviewer_person_id: 'p2' })
+
+    expect(within(article(/a red blanket/)).queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
+    await userEvent.click(within(article(/Lake Town/)).getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(fetch.mock.calls.some(([u]) => u.endsWith('/facts/f2/review/undo'))).toBe(true))
+  })
+
+  it('merges an unknown name into someone already listed', async () => {
+    const fetch = mockFetch(routes({ 'POST /families/f/people/p3/merge': { id: 'p2', canonical_name: 'Cy Test' } }))
+    renderTab()
+    const card = await screen.findByRole('article', { name: 'Aunt Dee' })
+    expect(within(card).queryByRole('button', { name: /Same person/ })).not.toBeInTheDocument()
+    await userEvent.selectOptions(within(card).getByLabelText('Or is this someone already listed?'), 'p2')
+    await userEvent.click(within(card).getByRole('button', { name: 'Same person as Cy Test' }))
+    expect(await screen.findByText('Aunt Dee is now another name for Cy Test.')).toBeInTheDocument()
+    const [, options] = fetch.mock.calls.find(([u]) => u.endsWith('/people/p3/merge'))
+    expect(JSON.parse(options.body)).toEqual({ into_person_id: 'p2' })
   })
 
   it('restores the last reviewer for the family', async () => {

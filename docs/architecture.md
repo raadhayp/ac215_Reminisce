@@ -221,7 +221,8 @@ family's words about the photo (transcript plus notes) and compares them with th
 other photos (`steps/media_check.py`). The test is relative: two photos of one family are a
 suspected swap when exchanging their voice notes raises the summed cosine by more than
 `MEDIA_MISMATCH_MARGIN` (0.02). Both photos get a `media_flags` row; the family marks each ok
-or wrong in the Review view. Nothing in the graph changes. The check runs under the family
+or wrong in the Review view. The flag itself changes nothing in the graph; "wrong" detaches
+the voice note from that memory ([`api.md`](api.md#photovoice-check-media-flags)). The check runs under the family
 lock, so each pair is tested when the later of its two photos is processed, and the query
 only reads photos of the same family.
 

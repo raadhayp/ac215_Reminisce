@@ -8,7 +8,7 @@ ALTER TABLE recall_attempts
     ADD COLUMN IF NOT EXISTS start_hint_level int CHECK (start_hint_level BETWEEN 0 AND 3);
 
 -- A photo whose voice note and notes do not seem to describe it (a possible swap), found by
--- the processor's media check (embedding similarity below MEDIA_MISMATCH_THRESHOLD). Like a
+-- the processor's media check (at first an absolute cosine threshold; now the relative MEDIA_MISMATCH_MARGIN swap test). Like a
 -- duplicate candidate it changes nothing by itself: a family member marks it ok or wrong.
 CREATE TABLE IF NOT EXISTS media_flags (
     id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),

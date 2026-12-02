@@ -332,7 +332,8 @@ def _merge_into_event(
         for r in db.fetch_all(
             conn,
             """SELECT id, field, value, conflict_group FROM facts
-               WHERE family_id = %(family_id)s AND event_id = %(id)s AND verified""",
+               WHERE family_id = %(family_id)s AND event_id = %(id)s AND verified
+                 AND retired_at IS NULL""",
             family_id=family_id,
             id=event_id,
         )
@@ -736,7 +737,8 @@ def add_voice_note(conn: psycopg.Connection, photo: dict, voice: dict, logger) -
     # Unverified (model) facts the event already has, e.g. from the same scene, are not repeated.
     existing = db.fetch_all(
         conn,
-        "SELECT field, value FROM facts WHERE family_id = %(family_id)s AND event_id = %(id)s",
+        """SELECT field, value FROM facts
+           WHERE family_id = %(family_id)s AND event_id = %(id)s AND retired_at IS NULL""",
         family_id=family_id,
         id=event_id,
     )

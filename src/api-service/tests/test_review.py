@@ -3,9 +3,11 @@
 import pytest
 from conftest import photo_bytes
 
+import sessions
 import uploads
 from reminisce_common import db
 from reminisce_common.config import get_settings
+from reminisce_common.features import memory_infos_from_graph
 
 pytestmark = pytest.mark.integration
 
@@ -291,3 +293,216 @@ def test_upload_requires_consent_and_stores_it(client, monkeypatch, settings):
         id=ok.json()["media_item_id"],
     )["family_notes"]
     assert notes["consent_store"] is True and notes["consent_external_models"] is False
+
+
+def _undo(client, fam, fact_id, reviewer):
+    return client.post(
+        f"/families/{fam}/facts/{fact_id}/review/undo", json={"reviewer_person_id": reviewer}
+    )
+
+
+def _hints(settings, fam, event_id):
+    with db.connect(settings) as conn:
+        return " ".join(h["text"] for h in sessions.cue_payload(conn, fam, event_id)["hints"])
+
+
+def test_undo_confirm_retires_the_copy_and_requeues_the_fact(client, ids, settings):
+    a = ids["fam-a"]
+    copy = _review(client, "fam-a", a["guess"], "confirm", a["relative"]).json()
+    [recent] = client.get("/families/fam-a/review").json()["recently_confirmed"]
+    assert recent["id"] == a["guess"]
+    assert recent["latest_review"]["reviewer_person_id"] == a["relative"]
+
+    undone = _undo(client, "fam-a", a["guess"], a["relative"])
+    assert undone.status_code == 200, undone.text
+    assert undone.json()["undone_decision"] == "confirm"
+    assert undone.json()["retired_fact_id"] == copy["confirmed_fact_id"]
+
+    queue = client.get("/families/fam-a/review").json()
+    assert [f["id"] for f in queue["unverified_facts"]] == [a["guess"]]
+    assert queue["unverified_facts"][0]["latest_review"]["decision"] == "undo"
+    assert queue["recently_confirmed"] == []
+    rows = _all(
+        settings,
+        """SELECT verified, retired_at, retired_reason FROM facts
+           WHERE family_id = %(family_id)s AND value = 'SECRET GUESS'""",
+        "fam-a",
+    )
+    assert len(rows) == 2  # the copy is retired, not deleted
+    assert [r for r in rows if r["verified"] and r["retired_at"] is None] == []
+    assert {r["retired_reason"] for r in rows if r["verified"]} == {"undone"}
+    assert "SECRET GUESS" not in _chunk(settings, "fam-a", a["beach"])
+    assert "SECRET GUESS" not in _hints(settings, "fam-a", a["beach"])
+    beach = client.get(f"/families/fam-a/memories/{a['beach']}").json()
+    assert "SECRET GUESS" not in {f["value"] for f in beach["facts"]["verified"]}
+    decisions = _all(
+        settings,
+        "SELECT decision FROM fact_reviews WHERE family_id = %(family_id)s ORDER BY created_at",
+        "fam-a",
+    )
+    assert [d["decision"] for d in decisions] == ["confirm", "undo"]
+
+    # Undoing twice is refused (409); confirming again makes a new copy.
+    assert _undo(client, "fam-a", a["guess"], a["relative"]).status_code == 409
+    again = _review(client, "fam-a", a["guess"], "confirm", a["relative"]).json()
+    assert again["confirmed_fact_id"] != copy["confirmed_fact_id"]
+    assert "- detail: SECRET GUESS" in _chunk(settings, "fam-a", a["beach"])
+
+
+def test_undo_reject_puts_the_value_back_in_the_queue(client, ids):
+    a = ids["fam-a"]
+    _review(client, "fam-a", a["guess"], "reject", a["relative"])
+    assert _undo(client, "fam-a", a["guess"], a["relative"]).json()["retired_fact_id"] is None
+    [queued] = client.get("/families/fam-a/review").json()["unverified_facts"]
+    assert queued["latest_review"]["decision"] == "undo"
+
+
+def test_undo_never_retires_a_fact_the_family_gave(client, ids, settings):
+    """Confirming a value the family already gave points at their fact; undo leaves it."""
+    a = ids["fam-a"]
+    with db.connect(settings) as conn:
+        model = db.execute(
+            conn,
+            """INSERT INTO facts (family_id, event_id, field, value, source)
+               VALUES (%(family_id)s, %(e)s, 'place', 'Sandy Beach', 'vlm') RETURNING id::text""",
+            family_id="fam-a",
+            e=a["beach"],
+        )["id"]
+    _review(client, "fam-a", model, "confirm", a["relative"])
+    assert _undo(client, "fam-a", model, a["relative"]).json()["retired_fact_id"] is None
+    retired = _all(
+        settings,
+        "SELECT id FROM facts WHERE family_id = %(family_id)s AND retired_at IS NOT NULL",
+        "fam-a",
+    )
+    assert retired == []
+
+
+def test_undo_clears_the_conflict_the_confirmation_made(client, ids, settings):
+    a = ids["fam-a"]
+    with db.connect(settings) as conn:
+        model = db.execute(
+            conn,
+            """INSERT INTO facts (family_id, event_id, field, value, source)
+               VALUES (%(family_id)s, %(e)s, 'date', '1982', 'vlm') RETURNING id::text""",
+            family_id="fam-a",
+            e=a["beach"],
+        )["id"]
+    _review(client, "fam-a", model, "confirm", a["relative"])
+    _undo(client, "fam-a", model, a["relative"])
+    conflicts = client.get("/families/fam-a/review").json()["conflicts"]
+    assert [c for c in conflicts if c["event_id"] == a["beach"]] == []
+    assert "family members disagree" not in _chunk(settings, "fam-a", a["beach"])
+    with db.connect(settings) as conn:
+        infos = {m.memory_id: m for m in memory_infos_from_graph(conn, "fam-a")}
+    assert infos[a["beach"]].has_conflict is False
+    assert infos[a["beach"]].verified_fact_count == 4  # date, place, two people; no copy
+
+
+def test_undo_is_family_scoped_and_only_by_the_reviewer(client, ids, settings):
+    a, b = ids["fam-a"], ids["fam-b"]
+    assert _undo(client, "fam-a", a["guess"], a["relative"]).status_code == 409  # nothing yet
+    _review(client, "fam-a", a["guess"], "confirm", a["relative"])
+    # Another family cannot undo it, through its own URL or with one of its people.
+    assert _undo(client, "fam-b", a["guess"], b["relative"]).status_code == 404
+    assert _undo(client, "fam-a", a["guess"], b["relative"]).status_code == 400
+    other = _person(settings, "fam-a", "Cousin Eve", needs_confirmation=False)
+    assert _undo(client, "fam-a", a["guess"], other).status_code == 409  # not their decision
+    assert client.get("/families/fam-a/review").json()["recently_confirmed"] != []
+
+
+def _person(settings, fam, name, needs_confirmation=True):
+    with db.connect(settings) as conn:
+        return db.execute(
+            conn,
+            """INSERT INTO people (family_id, canonical_name, aliases, needs_confirmation)
+               VALUES (%(family_id)s, %(n)s, '{Auntie}', %(c)s) RETURNING id::text""",
+            family_id=fam,
+            n=name,
+            c=needs_confirmation,
+        )["id"]
+
+
+def _facts(settings, fam):
+    return _all(
+        settings,
+        "SELECT id, verified, source FROM facts WHERE family_id = %(family_id)s ORDER BY id",
+        fam,
+    )
+
+
+def test_merge_person_moves_everything_to_the_kept_person(client, ids, seeded, settings):
+    a = ids["fam-a"]
+    mystery = _person(settings, "fam-a", "Aunt Dee")
+    with db.connect(settings) as conn:
+        for event in (a["beach"], seeded["fam-a"]["party"][0]):
+            db.execute(
+                conn,
+                """INSERT INTO event_people (event_id, person_id)
+                   SELECT id, %(p)s FROM memory_events
+                   WHERE family_id = %(family_id)s AND id = %(e)s""",
+                family_id="fam-a",
+                p=mystery,
+                e=event,
+            )
+        db.execute(
+            conn,
+            """INSERT INTO facts (family_id, event_id, field, value, source, source_person_id)
+               VALUES (%(family_id)s, %(e)s, 'detail', 'brought cake', 'transcript', %(p)s)""",
+            family_id="fam-a",
+            e=a["beach"],
+            p=mystery,
+        )
+    before = _facts(settings, "fam-a")
+    merged = client.post(
+        f"/families/fam-a/people/{mystery}/merge", json={"into_person_id": a["relative"]}
+    )
+    assert merged.status_code == 200, merged.text
+    assert merged.json()["canonical_name"] == "Bob A"
+    assert merged.json()["aliases"] == ["Bobby", "Aunt Dee", "Auntie"]
+    people = _all(
+        settings, "SELECT canonical_name FROM people WHERE family_id = %(family_id)s", "fam-a"
+    )
+    assert "Aunt Dee" not in {p["canonical_name"] for p in people}
+    fact = _one(
+        settings,
+        """SELECT source_person_id::text, verified FROM facts
+           WHERE family_id = %(family_id)s AND value = 'brought cake'""",
+        "fam-a",
+    )
+    assert fact == {"source_person_id": a["relative"], "verified": False}
+    assert _facts(settings, "fam-a") == before  # nothing became verified
+    party = _all(
+        settings,
+        """SELECT p.canonical_name FROM event_people ep JOIN people p ON p.id = ep.person_id
+           WHERE p.family_id = %(family_id)s AND ep.event_id = %(e)s""",
+        "fam-a",
+        e=seeded["fam-a"]["party"][0],
+    )
+    assert {p["canonical_name"] for p in party} == {"Ann Focal", "Bob A"}
+    people_line = _chunk(settings, "fam-a", a["beach"]).split("People: ")[1].split("\n")[0]
+    assert people_line == "Ann Focal, Bob A"
+    assert client.get("/families/fam-a/review").json()["people_to_confirm"] == []
+
+
+def test_merge_person_is_family_scoped_and_guarded(client, ids, settings):
+    a, b = ids["fam-a"], ids["fam-b"]
+    mystery = _person(settings, "fam-a", "Aunt Dee")
+    url = f"/people/{mystery}/merge"
+
+    def merge(fam, into):
+        return client.post(f"/families/{fam}{url}", json={"into_person_id": into}).status_code
+
+    assert merge("fam-b", b["relative"]) == 404  # not fam-b's person
+    assert merge("fam-a", b["relative"]) == 400  # never into another family's person
+    assert merge("fam-a", mystery) == 400
+    assert merge("fam-a", "not-a-uuid") == 400
+    known = f"/families/fam-a/people/{a['relative']}/merge"
+    assert client.post(known, json={"into_person_id": a["focal"]}).status_code == 409
+    aliases = _one(
+        settings,
+        "SELECT aliases FROM people WHERE family_id = %(family_id)s AND id = %(id)s",
+        "fam-b",
+        id=b["relative"],
+    )["aliases"]
+    assert aliases == ["Bobby"]
