@@ -1,54 +1,66 @@
-import { useCallback, useEffect, useState } from 'react'
-import { api } from './api.js'
-import { useApi } from './useApi.js'
-import Footer from './components/Footer.jsx'
-import { Async } from './components/States.jsx'
-import { Icon } from './components/Icon.jsx'
-import { SegmentedControl } from './components/SegmentedControl.jsx'
-import { ToastProvider } from './components/Toast.jsx'
-import UploadTab from './tabs/UploadTab.jsx'
-import ReviewTab from './tabs/ReviewTab.jsx'
-import GraphTab from './tabs/GraphTab.jsx'
-import AskTab from './tabs/AskTab.jsx'
-import SearchTab from './tabs/SearchTab.jsx'
-import SessionTab from './tabs/SessionTab.jsx'
-import ProgressTab from './tabs/ProgressTab.jsx'
-import ScheduleTab from './tabs/ScheduleTab.jsx'
+import { useCallback, useEffect, useState } from "react";
+import { api } from "./api.js";
+import { useApi } from "./useApi.js";
+import Footer from "./components/Footer.jsx";
+import { Async } from "./components/States.jsx";
+import { Icon } from "./components/Icon.jsx";
+import { SegmentedControl } from "./components/SegmentedControl.jsx";
+import { ToastProvider } from "./components/Toast.jsx";
+import UploadTab from "./tabs/UploadTab.jsx";
+import ReviewTab from "./tabs/ReviewTab.jsx";
+import GraphTab from "./tabs/GraphTab.jsx";
+import AskTab from "./tabs/AskTab.jsx";
+import SearchTab from "./tabs/SearchTab.jsx";
+import SessionTab from "./tabs/SessionTab.jsx";
+import ProgressTab from "./tabs/ProgressTab.jsx";
+import ScheduleTab from "./tabs/ScheduleTab.jsx";
+import { familyLabels } from "./familyLabels";
 
 // The role switch is a view choice, not a login: both views read the same family's data.
 // Each role lists its tabs in order; the first one listed in `home` opens when you switch role.
 // A phone shows these as a bottom bar, so keep at most five per role.
 const ROLES = [
-  { id: 'family', label: 'Family', home: 'graph', tabs: ['upload', 'review', 'graph', 'ask', 'search'] },
-  { id: 'sessions', label: 'Sessions', home: 'session', tabs: ['session', 'progress', 'schedule'] },
-]
+  {
+    id: "family",
+    label: "Family",
+    home: "graph",
+    tabs: ["upload", "review", "graph", "ask", "search"],
+  },
+  {
+    id: "sessions",
+    label: "Sessions",
+    home: "session",
+    tabs: ["session", "progress", "schedule"],
+  },
+];
 
 const TABS = {
-  upload: { label: 'Upload', icon: 'upload' },
-  review: { label: 'Review', icon: 'review' },
-  graph: { label: 'Memories', icon: 'memories' },
-  ask: { label: 'Ask', icon: 'ask' },
-  search: { label: 'Search', icon: 'search' },
-  session: { label: 'Session', icon: 'session' },
-  progress: { label: 'Progress', icon: 'progress' },
-  schedule: { label: 'Schedule', icon: 'schedule' },
-}
+  upload: { label: "Upload", icon: "upload" },
+  review: { label: "Review", icon: "review" },
+  graph: { label: "Memories", icon: "memories" },
+  ask: { label: "Ask", icon: "ask" },
+  search: { label: "Search", icon: "search" },
+  session: { label: "Session", icon: "session" },
+  progress: { label: "Progress", icon: "progress" },
+  schedule: { label: "Schedule", icon: "schedule" },
+};
 
 function readStored(key, fallback) {
   try {
-    return localStorage.getItem(key) ?? fallback
+    return localStorage.getItem(key) ?? fallback;
   } catch {
-    return fallback
+    return fallback;
   }
 }
 
 /** The role a tab belongs to, or null for an unknown tab id. */
-const roleOf = (tabId) => ROLES.find((r) => r.tabs.includes(tabId)) || null
+const roleOf = (tabId) => ROLES.find((r) => r.tabs.includes(tabId)) || null;
 
 function FamilySwitcher({ families, activeFamily, onChange }) {
   // Loading, error and empty are shown in the main area (see App); the header stays quiet.
-  if (!families.data?.length) return null
-  const current = families.data.find((f) => f.id === activeFamily)
+  if (!families.data?.length) return null;
+  const current = families.data.find((f) => f.id === activeFamily);
+  const labels = familyLabels(families.data);
   return (
     <div className="family-switch">
       <div className="family-switch__control">
@@ -56,50 +68,56 @@ function FamilySwitcher({ families, activeFamily, onChange }) {
           <Icon name="family" size={20} />
           <span className="sr-only">Family</span>
         </label>
-        <select id="family-select" value={activeFamily} onChange={(e) => onChange(e.target.value)}>
+        <select
+          id="family-select"
+          value={activeFamily}
+          onChange={(e) => onChange(e.target.value)}
+        >
           {families.data.map((f) => (
             <option key={f.id} value={f.id}>
-              {f.name}
+              {labels[f.id]}
             </option>
           ))}
         </select>
       </div>
       {current && (
         <p className="family-switch__meta">
-          Remembering with <strong>{current.focal_person}</strong>, {current.memories}{' '}
-          {current.memories === 1 ? 'memory' : 'memories'}
+          Remembering with <strong>{current.focal_person}</strong>,{" "}
+          {current.memories} {current.memories === 1 ? "memory" : "memories"}
         </p>
       )}
     </div>
-  )
+  );
 }
 
 export default function App() {
-  const loadFamilies = useCallback(() => api.families(), [])
-  const families = useApi(loadFamilies)
-  const [familyId, setFamilyId] = useState(() => readStored('reminisce.family', ''))
+  const loadFamilies = useCallback(() => api.families(), []);
+  const families = useApi(loadFamilies);
+  const [familyId, setFamilyId] = useState(() =>
+    readStored("reminisce.family", ""),
+  );
   const [tab, setTab] = useState(() => {
-    const stored = readStored('reminisce.tab', 'graph')
-    return roleOf(stored) ? stored : 'graph'
-  })
-  const role = roleOf(tab)
+    const stored = readStored("reminisce.tab", "graph");
+    return roleOf(stored) ? stored : "graph";
+  });
+  const role = roleOf(tab);
   // A session started from Schedule ("Start now"), handed to the Session view once.
-  const [handoff, setHandoff] = useState(null)
-  const takeHandoff = useCallback(() => setHandoff(null), [])
+  const [handoff, setHandoff] = useState(null);
+  const takeHandoff = useCallback(() => setHandoff(null), []);
 
   // Default to the first family once the list arrives (or if the stored one is gone).
-  const ids = families.data?.map((f) => f.id) || []
-  const activeFamily = ids.includes(familyId) ? familyId : ids[0] || ''
+  const ids = families.data?.map((f) => f.id) || [];
+  const activeFamily = ids.includes(familyId) ? familyId : ids[0] || "";
 
   useEffect(() => {
     try {
-      if (activeFamily) localStorage.setItem('reminisce.family', activeFamily)
-      localStorage.setItem('reminisce.tab', tab)
-      localStorage.setItem('reminisce.role', role.id)
+      if (activeFamily) localStorage.setItem("reminisce.family", activeFamily);
+      localStorage.setItem("reminisce.tab", tab);
+      localStorage.setItem("reminisce.role", role.id);
     } catch {
       /* storage unavailable: preferences just are not remembered */
     }
-  }, [activeFamily, tab, role])
+  }, [activeFamily, tab, role]);
 
   return (
     <ToastProvider>
@@ -112,7 +130,11 @@ export default function App() {
             <Icon name="sprig" size={32} className="brand__mark" />
             <h1 className="brand__name">Reminisce</h1>
           </div>
-          <FamilySwitcher families={families} activeFamily={activeFamily} onChange={setFamilyId} />
+          <FamilySwitcher
+            families={families}
+            activeFamily={activeFamily}
+            onChange={setFamilyId}
+          />
           <SegmentedControl
             className="role-switch"
             legend="View"
@@ -129,7 +151,7 @@ export default function App() {
                   <button
                     type="button"
                     className="nav__item"
-                    aria-current={tab === id ? 'page' : undefined}
+                    aria-current={tab === id ? "page" : undefined}
                     onClick={() => setTab(id)}
                   >
                     <Icon name={TABS[id].icon} />
@@ -155,29 +177,33 @@ export default function App() {
           )}
           {activeFamily && (
             <div key={`${activeFamily}-${tab}`} className="view">
-              {tab === 'upload' && (
+              {tab === "upload" && (
                 <UploadTab
                   familyId={activeFamily}
                   onViewGraph={() => {
-                    families.reload() // refresh the memory count in the header
-                    setTab('graph')
+                    families.reload(); // refresh the memory count in the header
+                    setTab("graph");
                   }}
                 />
               )}
-              {tab === 'review' && <ReviewTab familyId={activeFamily} />}
-              {tab === 'graph' && <GraphTab familyId={activeFamily} />}
-              {tab === 'ask' && <AskTab familyId={activeFamily} />}
-              {tab === 'search' && <SearchTab familyId={activeFamily} />}
-              {tab === 'session' && (
-                <SessionTab familyId={activeFamily} initialSession={handoff} onSessionTaken={takeHandoff} />
+              {tab === "review" && <ReviewTab familyId={activeFamily} />}
+              {tab === "graph" && <GraphTab familyId={activeFamily} />}
+              {tab === "ask" && <AskTab familyId={activeFamily} />}
+              {tab === "search" && <SearchTab familyId={activeFamily} />}
+              {tab === "session" && (
+                <SessionTab
+                  familyId={activeFamily}
+                  initialSession={handoff}
+                  onSessionTaken={takeHandoff}
+                />
               )}
-              {tab === 'progress' && <ProgressTab familyId={activeFamily} />}
-              {tab === 'schedule' && (
+              {tab === "progress" && <ProgressTab familyId={activeFamily} />}
+              {tab === "schedule" && (
                 <ScheduleTab
                   familyId={activeFamily}
                   onStartSession={(session) => {
-                    setHandoff(session)
-                    setTab('session')
+                    setHandoff(session);
+                    setTab("session");
                   }}
                 />
               )}
@@ -187,5 +213,5 @@ export default function App() {
         </main>
       </div>
     </ToastProvider>
-  )
+  );
 }
