@@ -11,7 +11,7 @@ at the broken line; fewer, slower tests at the top check that the pieces work to
 
 | Layer | What it checks | Runs against | Count (now) |
 |---|---|---|---|
-| **Unit** | One function or component: parsers, the hint ladder, the recall features, the policy, the API client's error mapping, React components | Nothing external: pure Python / jsdom, models mocked | most of the 380 Python tests, all 119 frontend tests |
+| **Unit** | One function or component: parsers, the hint ladder, the recall features, the policy, the API client's error mapping, React components | Nothing external: pure Python / jsdom, models mocked | most of the 404 Python tests, all 125 frontend tests |
 | **Integration** | One service with its real dependencies: SQL against a real Postgres + pgvector, FastAPI routes through `TestClient`, the processor's full ingest of a seed family, a model trained and served | A throwaway Postgres (`REQUIRE_DB=1` makes these fail instead of skip) | the `integration`-marked Python tests |
 | **System / end to end** | The whole product as a user meets it: the compose stack (Postgres, collector, processor, recall-service, API, nginx + React) driven over HTTP and through a real browser | `docker compose up` in mock mode | 6 HTTP system tests, 11 browser flows x 2 devices, plus the generated-dataset ingest |
 
@@ -151,22 +151,23 @@ this repository's id. `cicd.sh` prints the exact condition before applying it.
 
 ## Coverage
 
-Measured locally on commit `465e4f3` (2026-12-01, all of Milestone 4 merged) with the
+Measured in CI on commit `5808911` (2026-12-02, all of Milestone 4 merged,
+[run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46975365727)) with the
 commands above, models mocked, against Postgres 17 + pgvector. CI recomputes these on every
 push and shows them on the run page.
 
 | Suite | Tests | Line coverage | M4 gate (50%) | M5 target (70%) |
 |---|---:|---:|---|---|
-| api-service | 85 | 98% | pass | meets |
-| common | 80 | 90% | pass | meets |
-| data-collector | 54 | 91% | pass | meets |
-| data-processor | 40 | 93% | pass | meets |
-| synthetic-generator | 56 | 95% | pass | meets |
+| api-service | 99 | 98% | pass | meets |
+| common | 80 | 89% | pass | meets |
+| data-collector | 54 | 92% | pass | meets |
+| data-processor | 48 | 93% | pass | meets |
+| synthetic-generator | 57 | 95% | pass | meets |
 | session-simulator | 13 | 78% | pass | meets |
-| model-training | 35 | 69% | pass | 1 pt short |
+| model-training | 36 | 69% | pass | 1 pt short |
 | model-deploy | 15 | 98% | pass | meets |
 | ml-workflow | 2 | 58% | pass | 12 pts short |
-| frontend (Vitest) | 119 | 96.7% (statements 95.9%, branches 90.3%) | not gated | meets |
+| frontend (Vitest) | 125 | 96.9% (branches 90.3%) | not gated | meets |
 | browser end to end | 11 flows x 2 devices | n/a | passed locally against `make run` and in CI ([run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46817388625)) | |
 | HTTP system | 6 | n/a | all pass | |
 

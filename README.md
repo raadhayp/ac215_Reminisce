@@ -2,7 +2,7 @@
 
 Reminisce is a memory companion for brain health. Family members upload photos and voice notes about shared memories, and Reminisce turns them into a family-verified memory graph: who was there, where, when, and what happened. What relatives said is kept strictly apart from what models guess. A companion runs recall sessions with the person, where a learned recall model picks which memory to cue next; the family and a caregiver see how practice is going, plan the next session, and ask questions that are answered only from the family's memories, with citations. Healthy people are our baseline and first real data. Early cognitive decline, including young-onset Alzheimer's, is the motivation. Reminisce is not a medical device and makes no diagnosis.
 
-**Current state (end of Milestone 4):** a mobile-first web app with eight views for family contributors, session companions and caregivers (upload with consent, review of model suggestions, memories, Ask with citations, search, sessions, progress, scheduling), on the memory graph and recall model from Milestones 2–3; 380 Python and 119 frontend unit/integration tests, browser and HTTP system tests, CI with a coverage gate, and CD to Cloud Run. Everything runs locally with one command and no credentials.
+**Current state (end of Milestone 4):** a mobile-first web app with eight views for family contributors, session companions and caregivers (upload with consent, review of model suggestions, memories, Ask with citations, search, sessions, progress, scheduling), on the memory graph and recall model from Milestones 2–3; 404 Python and 125 frontend unit/integration tests, browser and HTTP system tests, CI with a coverage gate, and CD to Cloud Run. Everything runs locally with one command and no credentials.
 
 Harvard AC215 (Productionizing AI) · Milestone 4 · LLM track (RAG pipeline + grounded chat) · Raadhay Patel & Zani Xu
 
@@ -48,7 +48,7 @@ Every item in the Milestone 4 spec and every request from our TF, and where it i
 | Deployment-ready: one command, frontend↔backend locally, no manual configuration | spec, overview | `make setup && make run` (mock mode, no key) | [Quick start](#quick-start-no-api-key-needed) |
 | CI: build and lint on every push or PR (GitHub Actions) | spec, deliverable 3 | jobs `lint` (ruff), `frontend` (ESLint + build), `docker` (every image) | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 | CI: unit, integration and system tests with results reported | spec | `test` (9 Python services vs Postgres), `frontend` (Vitest), `e2e` (Playwright + HTTP system tests on the compose stack), `generated-e2e`; JUnit for every suite; a summary table on the run page | [`docs/testing.md`](docs/testing.md#ci) |
-| Unit tests | spec, deliverable 4 | 380 Python tests across 9 services, 119 Vitest tests | [Testing](#testing) |
+| Unit tests | spec, deliverable 4 | 404 Python tests across 9 services, 125 Vitest tests | [Testing](#testing) |
 | Integration tests | spec | API routes through `TestClient` against a real Postgres + pgvector; full processor ingest; model trained and served | [`docs/testing.md`](docs/testing.md#suites) |
 | System tests covering user flows | spec | 11 browser flows × desktop and phone (upload, review, memories, search, Ask, sessions, schedule, progress) and 6 HTTP flows | [`src/frontend/e2e/`](src/frontend/e2e/), [`tests/system/`](tests/system/) |
 | Unit and end-to-end tests for both the API and the frontend | spec, objective 4 | API: pytest + HTTP system tests; frontend: Vitest + Playwright | [Testing](#testing) |
@@ -570,20 +570,20 @@ Every route in one table: [`docs/design.md` §7](docs/design.md#7-api-contract-s
 
 | Suite | Tests | Line coverage | Gate |
 |---|---:|---:|---|
-| api-service | 85 | 98% | ≥ 50% in CI |
-| common | 80 | 90% | ≥ 50% |
-| data-collector | 54 | 91% | ≥ 50% |
-| data-processor | 40 | 93% | ≥ 50% |
-| synthetic-generator | 56 | 95% | ≥ 50% |
+| api-service | 99 | 98% | ≥ 50% in CI |
+| common | 80 | 89% | ≥ 50% |
+| data-collector | 54 | 92% | ≥ 50% |
+| data-processor | 48 | 93% | ≥ 50% |
+| synthetic-generator | 57 | 95% | ≥ 50% |
 | session-simulator | 13 | 78% | ≥ 50% |
-| model-training | 35 | 69% | ≥ 50% |
+| model-training | 36 | 69% | ≥ 50% |
 | model-deploy (recall-service) | 15 | 98% | ≥ 50% |
 | ml-workflow | 2 | 58% | ≥ 50% |
-| frontend (Vitest) | 119 | 96.7% | reported |
+| frontend (Vitest) | 125 | 96.9% | reported |
 | browser end to end (Playwright, desktop + phone, axe) | 11 flows × 2 | | must pass |
 | HTTP system (`tests/system/`) | 6 | | must pass |
 
-Measured locally on `465e4f3` in mock mode against Postgres 17 + pgvector; CI recomputes them
+Measured in CI on `5808911` in mock mode against Postgres 17 + pgvector; CI recomputes them
 on every push. The 70% Milestone 5 target is reported next to the gate (model-training and
 ml-workflow are below it). Strategy, tools, every suite and how to run each one:
 [`docs/testing.md`](docs/testing.md).
