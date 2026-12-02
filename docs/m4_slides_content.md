@@ -119,7 +119,7 @@ Figure: `m4_memories_desktop.png` beside `m4_memories_phone.png`; `m4_progress_d
 - Family scoping and provenance tested on every route; synthetic data only.
 
 Figure: the coverage table from `docs/testing.md` or the CI run-page summary.
-<!-- FILL: screenshot of the CI run page summary (tests and coverage per suite) -->
+Run page: https://github.com/raadhayp/ac215_Reminisce/actions/runs/46817388625 (screenshot it live in the browser for the slide).
 
 ## Slide 10: CI/CD
 
@@ -158,7 +158,7 @@ Figure: the real, v2, v3 and per-writer rows of `docs/examples/synthetic_vs_real
   trajectory not met (0.17 vs 0.5). The MLP is now served: the pipeline reproduced it on v3 and the gate promoted it.
 
 Figure: the E1/selection table in W&B and `docs/examples/figures/v3/calibration_test.png`.
-<!-- FILL: W&B public report link + screenshot -->
+The W&B project is private; show the committed tables in `docs/examples/experiments_v2_v3.md` (or W&B live, signed in).
 
 ## Slide 13: Real follow-up sessions
 
@@ -185,7 +185,7 @@ Figure: the method table from `docs/collection/followup_results.md`.
 - Dashboard with 7 charts and a 5xx alert.
 
 Figure: the "Reminisce (M3)" dashboard; Metrics Explorer on `chat_requests` by source.
-<!-- FILL: monitoring screenshot after CD (cloud running) -->
+Figure: `docs/screenshots/m4_cloud_monitoring.png` (drawn from Cloud Monitoring data with the API; the live dashboard is in the console).
 
 ## Slide 15: Limits and Milestone 5
 

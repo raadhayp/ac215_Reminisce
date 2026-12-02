@@ -608,11 +608,11 @@ one: [`docs/screenshots/README.md`](docs/screenshots/README.md)):
 
 | Evidence | Link |
 |---|---|
-| CI run page with the test and coverage summary | <!-- FILL: link or screenshot of the green CI run on milestone4 --> pending the first push |
-| Playwright HTML report (artifact `playwright-report`) | <!-- FILL: screenshot of the Playwright report --> pending |
-| CD run (deploy + smoke test) | <!-- FILL: link to the cd.yml run --> pending: CD has not run yet |
-| The app on Cloud Run after CD | <!-- FILL: screenshot of the Cloud Run app --> pending |
-| W&B v2-vs-v3 comparison | [`docs/examples/experiments_v2_v3.md`](docs/examples/experiments_v2_v3.md) (every v3 run links to W&B); <!-- FILL: public W&B report link and screenshot --> |
+| CI run page with the test and coverage summary | [green CI run on `milestone4`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46817388625) (all 15 jobs; the summary job writes the tests and coverage table to the run page). The first CI run on GitHub failed and caught a Linux-only upload-folder permission bug, fixed in `847fcd0` |
+| Playwright HTML report (artifact `playwright-report`) | [`m4_ci_playwright_report.png`](docs/screenshots/m4_ci_playwright_report.png): 22 of 22 passed (11 flows x desktop + phone) in CI |
+| CD run (deploy + smoke test) | [first CD run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46816708140) (build, migrate, deploy, smoke test, all green; keyless via Workload Identity Federation); <!-- CDAUTO --> |
+| The app on Cloud Run after CD | [`m4_cloud_session_desktop.png`](docs/screenshots/m4_cloud_session_desktop.png) (an adaptive session; the served MLP gives the predicted chance), [`m4_cloud_ask_phone.png`](docs/screenshots/m4_cloud_ask_phone.png), [`m4_cloud_memories_desktop.png`](docs/screenshots/m4_cloud_memories_desktop.png); monitoring: [`m4_cloud_monitoring.png`](docs/screenshots/m4_cloud_monitoring.png) |
+| W&B v2-vs-v3 comparison | [`docs/examples/experiments_v2_v3.md`](docs/examples/experiments_v2_v3.md) (every v3 run links to W&B). The W&B project is private, so there is no public report; the comparison tables and figures are committed in that page |
 
 **Milestone 3 and 2:**
 

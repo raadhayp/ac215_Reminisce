@@ -167,7 +167,7 @@ push and shows them on the run page.
 | model-deploy | 15 | 98% | pass | meets |
 | ml-workflow | 2 | 58% | pass | 12 pts short |
 | frontend (Vitest) | 119 | 96.7% (statements 95.9%, branches 90.3%) | not gated | meets |
-| browser end to end | 11 flows x 2 devices | n/a | passed locally against `make run`; <!-- FILL: CI e2e job result --> | |
+| browser end to end | 11 flows x 2 devices | n/a | passed locally against `make run` and in CI ([run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46817388625)) | |
 | HTTP system | 6 | n/a | all pass | |
 
 `ml-workflow` reported no coverage before Milestone 4 because it had no `pytest-cov` and no
