@@ -259,8 +259,8 @@ flowchart LR
     end
     subgraph models["Models (behind models.py)"]
         W["OpenAI whisper-1<br/>transcript + word timestamps"]
-        V["OpenAI gpt-5-mini-2025-08-07<br/>scene description"]
-        X["OpenAI gpt-5-mini-2025-08-07<br/>event extraction"]
+        V["OpenAI gpt-6.1-terra<br/>scene description"]
+        X["OpenAI gpt-6.1-terra<br/>event extraction"]
         E["BAAI/bge-small-en-v1.5<br/>fastembed, local, 384-d"]
     end
     PG[("PostgreSQL 17 + pgvector<br/>local container · Cloud SQL in the cloud")]
@@ -334,8 +334,8 @@ All model IDs come from environment variables and are recorded on every pipeline
 | Step | Model (pinned) | Settings | Why |
 |---|---|---|---|
 | Transcription | OpenAI `whisper-1` | `verbose_json`, word + segment timestamps, filler-word prompt | Word timestamps give us pauses and speech rate; the prompt keeps "um" and "uh" |
-| Photo description | OpenAI `gpt-5-mini-2025-08-07` | minimal reasoning, `detail="high"`, Structured Outputs | Cheap vision model; the strict schema allows scene fields only |
-| Event extraction | OpenAI `gpt-5-mini-2025-08-07` | low reasoning, Structured Outputs | Reliable JSON with a claimed source per field |
+| Photo description | OpenAI `gpt-6.1-terra` | no reasoning (`effort="none"`), `detail="high"`, Structured Outputs | Cheap vision model; the strict schema allows scene fields only |
+| Event extraction | OpenAI `gpt-6.1-terra` | low reasoning, Structured Outputs | Reliable JSON with a claimed source per field |
 | Embeddings | `BAAI/bge-small-en-v1.5` via fastembed | 384-d, cosine, local ONNX | Strong small retrieval model; runs on CPU with no torch, network or cost |
 | Synthetic family text, v2 | OpenAI `gpt-5-mini-2025-08-07` (`GENERATOR_MODEL`) | low reasoning, Structured Outputs, prose only | Code fixes every fact; runs once per dataset, cached by content hash and versioned in DVC |
 | Synthetic photos | OpenAI `gpt-image-2-2026-04-21` (seed set: `gpt-image-1`, now retired) | 1024², medium quality | Seed photos were generated once and committed; generated datasets go to DVC |
@@ -637,7 +637,6 @@ of Milestone 3 is fixed ([`docs/decisions_m4.md`](docs/decisions_m4.md#backend-f
 
 | Area | Issue | Plan |
 |---|---|---|
-| Models | The processor's `gpt-5-mini-2025-08-07` (photo description and extraction) shuts down on **December 11, 2026**. The cloud and CI run in mock mode, so the demo is unaffected, but real ingestion needs a new model | M5, first item: move `VLM_MODEL` / `EXTRACTION_MODEL`, then re-record the replay cache (`make warm-cache`) |
 | Data | The follow-up rows (`data-v4`) were scored by two models with a rubric cross-check; no person reviewed them (no team time before the deadline) | a human pass over the 50 rows if time allows; wave 3 reviewed by a person |
 | Model | The M3 logistic model (mean p 0.512) and the simulator (0.44) both under-predict the pilot's real unaided recall (1.0) | M5: calibrate on real data |
 | Review | A confirmation cannot be undone in the app: the verified copy stays, and the fact leaves the review queue | M5: an undo that retires the verified copy |
@@ -698,7 +697,6 @@ docs/                        architecture, data versioning, synthetic data, coll
 
 ## Next steps (Milestone 5)
 
-- Migrate the processor off `gpt-5-mini` before December 11, then re-record the replay cache.
 - Kubernetes (GKE) with manual scaling; CD from `main` to Kubernetes; the coverage gate at 70%.
 - Login and per-family accounts, so participants can upload through the cloud app.
 - Linking in three bands (auto-link, ask the family, keep separate), recalibrated from Review decisions.

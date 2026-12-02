@@ -8,7 +8,7 @@ flowchart TB
     API -->|"POST /process/{id}"| PROC["data-processor (:8100)"]
     COL["data-collector (one-shot)"] -->|"pending media_items<br/>pipeline_runs"| PG
     PROC -->|"read pending items, write graph"| PG
-    PROC --> M["models.py: whisper-1 · gpt-5-mini · bge-small-en-v1.5"]
+    PROC --> M["models.py: whisper-1 · gpt-6.1-terra · bge-small-en-v1.5"]
     M <-->|"replay / record"| C[("data/cache")]
 ```
 
@@ -36,8 +36,8 @@ A relative adds a photo of the citizenship ceremony with notes and a voice note.
    Postgres advisory lock.
 4. **Steps** (each a pure function in `steps/`):
    - `transcribe` → whisper-1 verbose JSON → speech rate, pause count, mean/max pause, low-confidence flag → `transcripts`
-   - `describe` → gpt-5-mini scene description (setting, activities, objects, people count, era, mood only) → `scene_descriptions`
-   - `extract` → gpt-5-mini merges notes + transcript + scene into an `ExtractedEvent` with a
+   - `describe` → gpt-6.1-terra scene description (setting, activities, objects, people count, era, mood only) → `scene_descriptions`
+   - `extract` → gpt-6.1-terra merges notes + transcript + scene into an `ExtractedEvent` with a
      claimed source per value; **code** then assigns provenance → `facts`
    - `resolve` → names to family members ("Grandpa Joe" → Joseph Russo); unknown names become
      people with `needs_confirmation`
@@ -274,8 +274,8 @@ What happens to one upload, from photo to searchable memory, in short. The detai
 **Processing (data-processor)**
 
 4. Voice note: Whisper transcribes it with word timestamps; we compute speech rate and pauses.
-5. Photo: gpt-5-mini describes the scene only. The schema has no fields for names, relationships or dates.
-6. Extraction: gpt-5-mini merges notes, transcript and scene into one memory event, claiming a source for each field.
+5. Photo: gpt-6.1-terra describes the scene only. The schema has no fields for names, relationships or dates.
+6. Extraction: gpt-6.1-terra merges notes, transcript and scene into one memory event, claiming a source for each field.
 
 **Post-processing (data-processor)**
 

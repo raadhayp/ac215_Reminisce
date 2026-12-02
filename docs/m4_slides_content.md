@@ -47,7 +47,7 @@ desktop width for Sessions. For each screen, say what it calls and which model a
 | Step | Do | Say (API and model) |
 |---|---|---|
 | 1 | Upload on `fam-russo`: choose a photo, record a short voice note, type two sentences, tick "Keep and use", leave "outside AI services" off, submit | `POST /families/{id}/uploads`: consent is required (400 without it); the photo is re-encoded from pixels, so GPS is gone; the processor is called and the status is polled |
-| 2 | Watch "Processing…" turn into "Memory added" | the processor transcribes (whisper-1), describes the scene and extracts the event (gpt-5-mini), all **replayed** in mock mode; with consent off it would use stub outputs. Code, not the model, decides what is verified |
+| 2 | Watch "Processing…" turn into "Memory added" | the processor transcribes (whisper-1), describes the scene and extracts the event (gpt-6.1-terra), all **replayed** in mock mode; with consent off it would use stub outputs. Code, not the model, decides what is verified |
 | 3 | Review: pick the son as reviewer, Confirm one *AI guess* | `POST …/facts/{id}/review`: a **new verified copy** credited to the reviewer; the model fact stays unverified; the memory's search chunk is rebuilt in the same transaction |
 | 4 | Memories: open that memory | the confirmed detail now shows ✓ with who said it |
 
@@ -187,7 +187,7 @@ Figure: `docs/screenshots/m4_cloud_monitoring.png` (drawn from Cloud Monitoring 
 
 ## Slide 15: Limits and Milestone 5
 
-- gpt-5-mini (processor) shuts down Dec 11: first M5 item, then re-record the replay cache.
+- The processor moved off gpt-5-mini (shuts down Dec 11) to gpt-6.1-terra; replay cache re-recorded.
 - Kubernetes with manual scaling; CD `main` → K8s; coverage gate to 70%.
 - Login, so real families can upload in the cloud; linking in three bands from Review
   decisions.
@@ -288,8 +288,8 @@ needed; captions in brackets.
     from a laptop with `make deploy`.
 21. **What do you monitor?** Errors, prediction latency, the predicted-p distribution, adaptive
     fallbacks, and Ask answers by source and ungrounded questions. A 5xx alert e-mails us.
-22. **What breaks on December 11?** The processor's gpt-5-mini models shut down; the demo runs
-    in mock mode so it is unaffected. Migrating them is the first M5 item.
+22. **What breaks on December 11?** Nothing: the processor's gpt-5-mini calls already moved to
+    gpt-6.1-terra, and the replay cache was re-recorded with it.
 23. **How does the photo/voice check work?** We compare the photo's scene description with
     what the family said about it by embedding similarity and flag pairs below 0.56. On the
     pilot it catches about 3 in 4 swaps and flags about 1 in 5 genuine photos for a quick check.
