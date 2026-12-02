@@ -638,7 +638,6 @@ of Milestone 3 is fixed ([`docs/decisions_m4.md`](docs/decisions_m4.md#backend-f
 | Area | Issue | Plan |
 |---|---|---|
 | Models | The processor's `gpt-5-mini-2025-08-07` (photo description and extraction) shuts down on **December 11, 2026**. The cloud and CI run in mock mode, so the demo is unaffected, but real ingestion needs a new model | M5, first item: move `VLM_MODEL` / `EXTRACTION_MODEL`, then re-record the replay cache (`make warm-cache`) |
-| CD | `cd.yml` has not run yet: it needs the first push of `milestone4`, `make cicd-setup`, and `milestone4` as the default branch | run once by hand after the push (see [CI and CD](#ci-and-cd)) |
 | Data | The follow-up rows (`data-v4`) were scored by two models with a rubric cross-check; no person reviewed them (no team time before the deadline) | a human pass over the 50 rows if time allows; wave 3 reviewed by a person |
 | Model | The M3 logistic model (mean p 0.512) and the simulator (0.44) both under-predict the pilot's real unaided recall (1.0) | M5: calibrate on real data |
 | Review | A confirmation cannot be undone in the app: the verified copy stays, and the fact leaves the review queue | M5: an undo that retires the verified copy |
