@@ -100,8 +100,9 @@ def evaluate(
     features: dsl.Input[dsl.Dataset],
     model: dsl.Input[dsl.Model],
     evaluation: dsl.Output[dsl.Artifact],
+    models_root: str,
 ):
-    """Validation metrics, the per-memory baseline, and the promotion gate."""
+    """Validation metrics, the per-memory baseline, production re-scored, and the gate."""
     return dsl.ContainerSpec(
         image=IMAGE,
         command=TRAINER,
@@ -113,6 +114,8 @@ def evaluate(
             model.path,
             "--out",
             evaluation.path,
+            "--models-root",
+            models_root,
         ],
     )
 
@@ -153,7 +156,9 @@ def recall_pipeline(
     sim = simulate(inputs_uri=inputs_uri, generated=generated, seeds=seeds, sessions=sessions)
     feats = featurize(dataset=sim.outputs["dataset"])
     model = train(features=feats.outputs["features"], config=config)
-    evaluation = evaluate(features=feats.outputs["features"], model=model.outputs["model"])
+    evaluation = evaluate(
+        features=feats.outputs["features"], model=model.outputs["model"], models_root=models_root
+    )
     reg = register(
         model=model.outputs["model"],
         evaluation=evaluation.outputs["evaluation"],

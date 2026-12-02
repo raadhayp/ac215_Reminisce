@@ -3,6 +3,7 @@
 import json
 import os
 
+import pandas as pd
 import pytest
 
 from trainer import pipeline_steps, train
@@ -87,3 +88,29 @@ def test_secret_is_not_fetched_when_key_or_name_missing(monkeypatch):
     monkeypatch.delenv("WANDB_API_KEY", raising=False)
     pipeline_steps.load_wandb_key_from_secret()  # no secret name: does nothing, no network
     assert "WANDB_API_KEY" not in os.environ
+
+
+def test_production_is_rescored_on_the_new_validation_rows(tmp_path, trained, monkeypatch):
+    """A production model's recorded log-loss (from older data) is ignored: both models are
+    scored on this run's validation rows, so the comparison is on one dataset."""
+    features, model = trained
+    monkeypatch.setattr(pipeline_steps, "ECE_TOLERANCE", 1.0)
+    root = tmp_path / "reg"
+    # register a weak "production" model (constant rate) with a flattering recorded log-loss
+    rows = pd.read_parquet(features / "features.parquet")
+    train.run(rows, "toy-1", "constant", out=str(tmp_path / "old"))
+    root.mkdir()
+    prod = {
+        "model_version": "old",
+        "model_uri": str(tmp_path / "old"),
+        "evaluation": {"val": {"log_loss": 0.0001}},
+    }
+    (root / "production.json").write_text(json.dumps(prod))
+
+    report = pipeline_steps.evaluate(str(features), str(model), str(tmp_path / "eval"), str(root))
+    rescored = report["production_val"]
+    assert rescored["model_version"] == "old" and rescored["log_loss"] > 0.01
+    blocked = bool(pipeline_steps._worse_than_production(str(root), report))
+    assert blocked == (report["val"]["log_loss"] >= rescored["log_loss"])
+    # without the re-score, the flattering recorded number would have blocked promotion
+    assert pipeline_steps._worse_than_production(str(root), {**report, "production_val": None})

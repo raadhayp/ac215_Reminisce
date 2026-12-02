@@ -12,7 +12,7 @@
 Pipeline steps (src/ml-workflow and `make pipeline-local`; see trainer/pipeline_steps.py):
 
     python -m trainer simulate  --inputs DIR|gs:// --out DIR|gs:// [--seeds 1,2,3] [--sessions 30]
-    python -m trainer evaluate  --data DIR|gs:// --model DIR|gs:// --out DIR|gs://
+    python -m trainer evaluate  --data DIR|gs:// --model DIR|gs:// --out DIR|gs:// [--models-root R]
     python -m trainer register  --model DIR|gs:// --evaluation DIR|gs:// --models-root DIR|gs://
 
 --data is a session-simulator output directory (or a featurize output). W&B settings come
@@ -214,7 +214,7 @@ def cmd_simulate(args) -> int:
 
 def cmd_evaluate(args) -> int:
     """Validation metrics and the promotion gate for one trained model."""
-    report_ = pipeline_steps.evaluate(args.data, args.model, args.out)
+    report_ = pipeline_steps.evaluate(args.data, args.model, args.out, args.models_root)
     print(json.dumps({"val": report_["val"], "gate": report_["gate"]}, indent=2))
     return 0
 
@@ -276,6 +276,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     v.add_argument("--data", required=True)
     v.add_argument("--model", required=True)
     v.add_argument("--out", required=True)
+    v.add_argument("--models-root", help="re-score the production model on the same rows")
     r = sub.add_parser("register", help="register a model as production or candidate")
     r.add_argument("--model", required=True)
     r.add_argument("--evaluation", required=True)

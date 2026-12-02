@@ -22,6 +22,9 @@ components:
           artifactType:
             schemaTitle: system.Model
             schemaVersion: 0.0.1
+      parameters:
+        models_root:
+          parameterType: STRING
     outputDefinitions:
       artifacts:
         evaluation:
@@ -104,6 +107,8 @@ deploymentSpec:
         - '{{$.inputs.artifacts[''model''].path}}'
         - --out
         - '{{$.outputs.artifacts[''evaluation''].path}}'
+        - --models-root
+        - '{{$.inputs.parameters[''models_root'']}}'
         command:
         - python
         - -m
@@ -229,6 +234,9 @@ root:
               taskOutputArtifact:
                 outputArtifactKey: model
                 producerTask: train
+          parameters:
+            models_root:
+              componentInputParameter: models_root
         taskInfo:
           name: evaluate
       featurize:

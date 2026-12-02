@@ -82,11 +82,13 @@ def simulate(
     return manifest
 
 
-def evaluate(features: str, model_dir: str, out: str) -> dict:
+def evaluate(features: str, model_dir: str, out: str, models_root: str | None = None) -> dict:
     """Score a trained model on validation and check the promotion gate.
 
     The per-memory baseline is fitted on the same training families and scored on the same
-    validation families, so the comparison is like for like.
+    validation families, so the comparison is like for like. With `models_root`, the current
+    production model (if any) is re-scored on these same validation rows too, so register
+    compares the two models on one dataset even when the data version has changed.
     """
     from trainer.__main__ import load_features
 
@@ -109,6 +111,7 @@ def evaluate(features: str, model_dir: str, out: str) -> dict:
         "data_version": manifest["data_version"],
         "val": scores,
         "per_memory_val": baseline,
+        "production_val": _score_production(models_root, df[val]) if models_root else None,
         "gate": {
             "passed": beats and calibrated,
             "beats_per_memory_auc": beats,
@@ -134,7 +137,7 @@ def register(model_dir: str, evaluation: str, models_root: str) -> dict:
     meta = read_meta(local)
     reasons = list(report["gate"]["reasons"])
     if report["gate"]["passed"]:
-        reasons += _worse_than_production(models_root, report["val"]["log_loss"])
+        reasons += _worse_than_production(models_root, report)
     alias = "production" if report["gate"]["passed"] and not reasons else "candidate"
     version = meta["model_version"]
     dest = io.join(models_root, version)
@@ -169,22 +172,38 @@ def register(model_dir: str, evaluation: str, models_root: str) -> dict:
     return registration
 
 
-def _worse_than_production(models_root: str, log_loss: float) -> list[str]:
-    """A reason not to promote if the current production model has a lower val log-loss.
-
-    No production.json yet means nothing to beat (empty list).
-    shortcut: compares with the log-loss recorded when production was registered, which is on
-    the same validation set only while the data version is unchanged; re-score both models on
-    the new validation split if data versions start changing between pipeline runs.
-    """
+def _score_production(models_root: str, val_rows) -> dict | None:
+    """The current production model's validation metrics on `val_rows` (None if no production)."""
     path = io.join(models_root, "production.json")
     if not fsspec.core.url_to_fs(path)[0].exists(path):
-        return []
+        return None
     prod = json.loads(io.read_text(models_root, "production.json"))
-    prod_loss = prod["evaluation"]["val"]["log_loss"]
+    p = load_model(io.download_dir(prod["model_uri"])).predict_proba(val_rows)
+    scores = metrics.evaluate(val_rows["y"].to_numpy(), p)
+    return {"model_version": prod["model_version"], **scores}
+
+
+def _worse_than_production(models_root: str, report: dict) -> list[str]:
+    """A reason not to promote if the current production model has a lower val log-loss.
+
+    No production.json yet means nothing to beat (empty list). Uses production re-scored on
+    this run's validation rows (evaluate with models_root); an evaluation without it falls back
+    to the log-loss recorded when production was registered, which is only comparable while
+    the data version is unchanged.
+    """
+    log_loss = report["val"]["log_loss"]
+    same_data = report.get("production_val")
+    if same_data:
+        prod_version, prod_loss = same_data["model_version"], same_data["log_loss"]
+    else:
+        path = io.join(models_root, "production.json")
+        if not fsspec.core.url_to_fs(path)[0].exists(path):
+            return []
+        prod = json.loads(io.read_text(models_root, "production.json"))
+        prod_version, prod_loss = prod["model_version"], prod["evaluation"]["val"]["log_loss"]
     if log_loss < prod_loss:
         return []
-    return [f"val log-loss {log_loss:.4f} >= production {prod['model_version']} {prod_loss:.4f}"]
+    return [f"val log-loss {log_loss:.4f} >= production {prod_version} {prod_loss:.4f}"]
 
 
 def _wandb_alias(meta: dict, alias: str) -> dict:
