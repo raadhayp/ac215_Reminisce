@@ -5,7 +5,6 @@ import GraphTab from './GraphTab.jsx'
 import SearchTab from './SearchTab.jsx'
 import SessionTab from './SessionTab.jsx'
 import UploadTab from './UploadTab.jsx'
-import ReviewTab from './ReviewTab.jsx'
 import AskTab from './AskTab.jsx'
 import ProgressTab from './ProgressTab.jsx'
 import ScheduleTab from './ScheduleTab.jsx'
@@ -256,6 +255,8 @@ describe('UploadTab', () => {
       await user.type(screen.getByLabelText('Your name'), 'Cy Test')
       await user.type(screen.getByLabelText('What is this memory?'), 'A picnic.')
       await user.click(screen.getByRole('radio', { name: '4' }))
+      expect(screen.getByRole('button', { name: 'Add to the family memories' })).toBeDisabled()
+      await user.click(screen.getByRole('checkbox', { name: /Keep and use this memory/ }))
       expect(screen.getByRole('button', { name: 'Add to the family memories' })).toBeEnabled()
       submit()
 
@@ -265,6 +266,8 @@ describe('UploadTab', () => {
       expect(body.get('emotional_weight')).toBe('4')
       expect(body.get('photo')).toBe(photo)
       expect(body.has('caption')).toBe(false)
+      expect(body.get('consent_store')).toBe('true')
+      expect(body.get('consent_external_models')).toBe('false')
 
       await vi.advanceTimersByTimeAsync(1600)
       await user.click(await screen.findByRole('button', { name: 'See it in Memories' }))
@@ -317,7 +320,6 @@ describe('UploadTab', () => {
 
 describe('placeholder tabs', () => {
   it.each([
-    [ReviewTab, 'Review'],
     [AskTab, 'Ask'],
     [ProgressTab, 'Progress'],
     [ScheduleTab, 'Schedule'],
