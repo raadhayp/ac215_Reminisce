@@ -58,6 +58,16 @@ for secret in db-password openai-api-key wandb-api-key; do
       --member "serviceAccount:$RUN_SA_EMAIL" --role roles/secretmanager.secretAccessor >/dev/null
   fi
 done
+# data-processor is private: the API calls it with a Google ID token for reminisce-run, which
+# needs run.invoker on that one service. The service exists only after the first deploy, so
+# re-run this script (make gcp-bootstrap) once after `make deploy` creates it.
+say "run.invoker on data-processor for $RUN_SA"
+if "${G[@]}" run services describe data-processor --region "$GCP_REGION" >/dev/null 2>&1; then
+  "${G[@]}" run services add-iam-policy-binding data-processor --region "$GCP_REGION" \
+    --member "serviceAccount:$RUN_SA_EMAIL" --role roles/run.invoker >/dev/null
+else
+  echo "data-processor is not deployed yet: re-run make gcp-bootstrap after make deploy."
+fi
 # The deploying user must be allowed to attach the runtime service account.
 CALLER="$(gcloud config get-value account 2>/dev/null)"
 "${G[@]}" iam service-accounts add-iam-policy-binding "$RUN_SA_EMAIL" \

@@ -101,6 +101,12 @@ def cmd_experiments(args) -> int:
         if "select" in steps or any(s in steps for s in ("E4", "E5", "final", "policy"))
         else None
     )
+    if (
+        selection
+        and selection["winner"] is None
+        and any(s in steps for s in ("E4", "E5", "final", "policy"))
+    ):
+        raise SystemExit(f"no model selected: {selection['reason']}")
     if "E4" in steps:
         fams = tuple(
             dict.fromkeys(("hlr", "per_memory", "logistic", "lightgbm", selection["winner"]))

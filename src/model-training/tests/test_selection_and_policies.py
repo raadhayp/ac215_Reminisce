@@ -41,6 +41,15 @@ def test_calibration_gate_and_best_run_per_family():
     assert sel["winner"] == "logistic" and sel["params"] == {"C": 0.1}
 
 
+def test_no_winner_when_every_candidate_fails_calibration():
+    e1 = [_r("constant", 0.70, 0.5, ece=0.3), _r("per_memory", 0.66, 0.60, ece=0.3)]
+    e3 = [_r(f, 0.62, ece=0.2) for f in ("hlr", "logistic", "lightgbm", "mlp")]
+    sel = select(e1, e3)
+    assert sel["winner"] is None and "calibration" in sel["reason"]
+    assert set(sel["rejected_for_calibration"]) == {f for f in sel["best_per_family"]}
+    assert not sel["beats_per_memory_auc"]
+
+
 def test_policy_comparison_runs_on_the_same_people():
     patients = load_patients(REPO / "data" / "synthetic", REPO / "data" / "ground_truth", [])
     profiles = {p.family_id: (p.forgetting_rule, p.profile) for p in patients}

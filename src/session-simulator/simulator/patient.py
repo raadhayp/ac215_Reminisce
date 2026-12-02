@@ -76,7 +76,7 @@ def load_patients(synthetic_dir: Path, truth_dir: Path, generated: list[str]) ->
 def inputs_hash(synthetic_dir: Path, truth_dir: Path, generated: list[str]) -> str:
     """Short sha256 over every family.json and ground-truth file the simulator reads."""
     files = sorted((synthetic_dir / "families").glob("*/family.json"))
-    files += sorted(truth_dir.glob("fam-*.json"))
+    files += sorted(truth_dir.glob("*.json"))  # every truth file, whatever the family is called
     for name in generated:
         files += sorted((synthetic_dir / "generated" / name / "families").glob("*/family.json"))
         files += sorted((truth_dir / "generated" / name).glob("*.json"))

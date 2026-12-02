@@ -2,7 +2,8 @@
 
 import random
 
-from steps.chunk import ChunkFact, ChunkInput, build_chunk_text
+from reminisce_common.chunks import ChunkFact, ChunkInput, build_chunk_text, scene_text
+from reminisce_common.schemas import SceneDescription
 
 
 def sample(facts):
@@ -33,3 +34,24 @@ def test_chunk_text_is_deterministic_regardless_of_order():
     assert "(family members disagree)" in first
     assert first.splitlines()[0] == "Title: Wedding"
     assert "Scene (unverified): setting: church steps" in first
+
+
+def test_chunk_without_verified_facts_or_place():
+    text = build_chunk_text(
+        ChunkInput("Picnic", "A picnic.", None, "unknown", [], [ChunkFact("detail", "x", False)])
+    )
+    assert "- none yet" in text and "Place: unknown" in text and "People: unknown" in text
+
+
+def test_scene_text_has_a_fixed_field_order_and_skips_empty_lists():
+    scene = SceneDescription(
+        setting="beach",
+        activities=[],
+        objects=["kite", "umbrella"],
+        num_people=3,
+        approx_era="1980s",
+        mood="relaxed",
+    )
+    assert scene_text(scene) == (
+        "setting: beach; objects: kite, umbrella; people visible: 3; era: 1980s; mood: relaxed"
+    )

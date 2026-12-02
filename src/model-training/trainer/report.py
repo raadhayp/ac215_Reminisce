@@ -121,9 +121,11 @@ def write(path: Path) -> Path:
             "",
             f"- Rejected by the calibration gate: {sel['rejected_for_calibration'] or 'none'}",
             f"- Within the tie margin: {', '.join(sel['within_tie'])}",
-            f"- **Selected: {sel['winner']}** with {json.dumps(sel['params'])}",
+            f"- **Selected: {sel['winner']}** with {json.dumps(sel['params'])}"
+            if sel["winner"]
+            else f"- **No model selected:** {sel['reason']}",
             f"- Beats the per-memory rate on validation AUC "
-            f"({_f(sel['winner_val']['auc'])} vs {_f(sel['per_memory_val_auc'])}): "
+            f"({_f(sel['winner_val'].get('auc'))} vs {_f(sel['per_memory_val_auc'])}): "
             f"**{'yes' if sel['beats_per_memory_auc'] else 'no'}**",
             "",
         ]

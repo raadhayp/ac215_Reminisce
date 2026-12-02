@@ -9,6 +9,7 @@ in its next startup batch, so no upload is lost.
 import json
 from pathlib import Path
 
+import google.auth.exceptions
 import httpx
 import psycopg
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
@@ -100,12 +101,34 @@ def _register(conn, family_id, kind, uri, sha, notes_json, parent_id=None) -> tu
     return str(row["id"]), row["status"]
 
 
+def _auth_headers(audience: str) -> dict:
+    """A Google ID token for the private processor on Cloud Run; nothing when running locally.
+
+    On Cloud Run, fetch_id_token gets a token for the service's own account from the metadata
+    server; that account needs roles/run.invoker on data-processor (bootstrap.sh).
+    """
+    if not audience:
+        return {}
+    import google.auth.transport.requests
+    import google.oauth2.id_token
+
+    request = google.auth.transport.requests.Request()
+    return {"Authorization": f"Bearer {google.oauth2.id_token.fetch_id_token(request, audience)}"}
+
+
 def notify_processor(media_id: str) -> bool:
-    """Ask the processor to process an item now. False if it could not be reached."""
+    """Ask the processor to process an item now. False if it could not be reached.
+
+    Also False if no ID token could be fetched: the item stays pending for the next batch.
+    """
+    settings = get_settings()
     try:
-        response = httpx.post(f"{get_settings().processor_url}/process/{media_id}", timeout=5)
+        headers = _auth_headers(settings.processor_audience)
+        response = httpx.post(
+            f"{settings.processor_url}/process/{media_id}", headers=headers, timeout=5
+        )
         return response.status_code == 202
-    except httpx.HTTPError:
+    except (httpx.HTTPError, google.auth.exceptions.GoogleAuthError):
         return False
 
 
@@ -159,11 +182,11 @@ async def upload(
     photo_id, status = _register(
         conn, family_id, "photo", uri, storage.sha256_bytes(photo_bytes), notes_json
     )
-    audio_id = None
+    audio_id = audio_status = None
     if voice is not None:
         audio_bytes, audio_ext = voice
         audio_uri = storage.save(audio_bytes, family_id=family_id, filename=f"voice{audio_ext}")
-        audio_id, _ = _register(
+        audio_id, audio_status = _register(
             conn,
             family_id,
             "audio",
@@ -174,7 +197,10 @@ async def upload(
         )
     conn.commit()  # the processor must see the rows before we notify it
 
-    queued = status == "pending" and notify_processor(photo_id)
+    if status == "pending":
+        queued = notify_processor(photo_id)
+    else:  # a new voice note for a photo already processed is processed on its own
+        queued = audio_status == "pending" and notify_processor(audio_id)
     return {
         "media_item_id": photo_id,
         "audio_item_id": audio_id,
