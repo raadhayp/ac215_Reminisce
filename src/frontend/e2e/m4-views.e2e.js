@@ -8,12 +8,6 @@ test.fixme('Ask: a question gets a grounded answer and a citation opens the memo
   // -> expectAccessible
 })
 
-test.fixme('Review: confirming an unverified fact shows it as verified', async () => {
-  // openFamily -> openTab(/review/i) -> choose a reviewer from the family's people
-  // -> Confirm the first unverified fact -> it leaves the list
-  // -> openTab(/memories/i) -> that memory shows one more verified fact -> expectAccessible
-})
-
 test.fixme('Schedule: adding a session makes it appear in the list', async () => {
   // switch to the session/clinician view -> openTab(/schedule/i) -> pick a date -> Add
   // -> the new date is listed as scheduled -> expectAccessible
