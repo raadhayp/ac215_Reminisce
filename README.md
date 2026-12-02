@@ -18,7 +18,7 @@ Harvard AC215 (Productionizing AI) · Milestone 4 · LLM track (RAG pipeline + g
 - **Progress and Schedule** for caregivers and clinicians: a report card per practice session, memory by memory, and a suggested next session from spacing, coverage and the recall model: [`docs/api.md`](docs/api.md#practice-progress-and-scheduling).
 - **Tests, CI and CD**: unit, integration and system tests for the API and the frontend (Playwright on desktop and phone with an accessibility check), a 50% coverage gate per service, and deploy to Cloud Run after CI passes: [Testing](#testing), [`docs/testing.md`](docs/testing.md).
 - **10× synthetic data** (v3: 299 families) written by three LLM providers with a persona engine, and the experiments rerun on 332 simulated people: the selected recall model changed from logistic regression to an MLP: [`docs/synthetic_data.md`](docs/synthetic_data.md), [`docs/examples/experiments_v2_v3.md`](docs/examples/experiments_v2_v3.md).
-- **Real follow-up sessions**: the 10-person pilot saw their photos again after 18–21 days; a justified protocol, a local scoring pipeline and human-confirmed rows: [`docs/collection/followup_protocol_variants.md`](docs/collection/followup_protocol_variants.md), [`docs/collection/followup_results.md`](docs/collection/followup_results.md).
+- **Real follow-up sessions**: the 10-person pilot saw their photos again after 18–21 days; a justified protocol, a local scoring pipeline, and rows scored by two models with a rubric cross-check (not human-reviewed): [`docs/collection/followup_protocol_variants.md`](docs/collection/followup_protocol_variants.md), [`docs/collection/followup_results.md`](docs/collection/followup_results.md).
 - **Bug fixes** for every confirmed bug from the end of Milestone 3, plus consent on app uploads and a photo/voice mismatch check: [`docs/decisions_m4.md`](docs/decisions_m4.md).
 
 ## Milestone 4 requirements checklist
@@ -66,7 +66,7 @@ Every item in the Milestone 4 spec and every request from our TF, and where it i
 | Feedback | What changed | Where |
 |---|---|---|
 | Scale the synthetic data about 10×, with writers other than GPT | v3: 299 families (10× v2; 1 of 300 dropped by the checks), text written by OpenAI, Anthropic and Google models ($1.37), a persona per uploader; 332 simulated people, 403,264 simulated cues; E1–E5 rerun, E3 as four parallel Vertex AI jobs; the selected model changed to an MLP | [`docs/synthetic_data.md`](docs/synthetic_data.md), [`docs/examples/experiments_v2_v3.md`](docs/examples/experiments_v2_v3.md) |
-| Run the follow-up sessions | 10 pilot participants re-cued after 18–21 days; protocol justified against five variants with a wave-3 A/B plan; local transcription, draft scoring and human confirmation of every row | [`docs/collection/`](docs/collection/followup_results.md) |
+| Run the follow-up sessions | 10 pilot participants re-cued after 18–21 days; protocol justified against five variants with a wave-3 A/B plan; local transcription, a first scoring pass, a blind second-model pass and rubric adjudication (no human review) | [`docs/collection/`](docs/collection/followup_results.md) |
 | Show the W&B results | v2-vs-v3 comparison page and the W&B project; a W&B slide | [`docs/examples/experiments_v2_v3.md`](docs/examples/experiments_v2_v3.md), [W&B](#the-recall-model) |
 | Show how the frontend connects to the models | each view's API call and model path, in the design doc and the demo | [`docs/design.md` §2 and §6](docs/design.md#6-sequence-diagrams) |
 | Logging and monitoring | two new log-based metrics for Ask; the monitoring slide | [`docs/monitoring.md`](docs/monitoring.md) |
@@ -191,8 +191,9 @@ cd src/data-collector
 uv run --frozen --group transcribe python followup.py transcribe \
     --calls-dir "<folder of call recordings>" --parsed <pilot review parsed.json>   # local faster-whisper
 uv run --frozen python followup.py draft --real-dir ../../data/raw/real [--llm]     # draft scores + review sheet
-# a person checks every row of $FOLLOWUP_WORK_DIR/review.csv and sets confirmed=yes
-uv run --frozen python followup.py load [--to-db]       # confirmed rows -> data/raw/real/followup (DVC)
+# planned: a person checks every row of $FOLLOWUP_WORK_DIR/review.csv and sets confirmed=yes
+# wave 2 instead: a blind second-model pass + rubric adjudication (scored_by: llm-crosschecked)
+uv run --frozen python followup.py load --allow-unconfirmed [--to-db]   # rows -> data/raw/real/followup (DVC)
 cd ../.. && uv run --project src/model-training --frozen python scripts/followup_eval.py \
     --attempts ~/reminisce-followup-review/out/attempts.parquet \
     --real-dir data/raw/real --out docs/examples/followup_eval.json                  # aggregates only
@@ -356,7 +357,7 @@ How a photo becomes a searchable memory (the RAG pipeline in eleven steps), the 
 | Synthetic generated, `v2` | 30 | 251 | 260 | 84 | DVC → private GCS bucket | `data-v2` |
 | Real (team pilot) | 2 | 11 | 11 | 0 | DVC → private GCS bucket | `data-v2.1` |
 | Real (pilot batch, `data-v3`) | 10 | 50 | 50 | 50 | DVC → private GCS bucket | `data-v3` |
-| Real follow-up rows (wave 2) | 10 | 50 cues | — | — (calls stay on the team laptop) | DVC → private GCS bucket | `data-v4` (pending human confirmation) |
+| Real follow-up rows (wave 2) | 10 | 50 cues | — | — (calls stay on the team laptop) | DVC → private GCS bucket | `data-v4` (model-scored, cross-checked; not human-reviewed) |
 | Synthetic generated, `v3` (M4) | 299 | 2,399 | placeholders | placeholders | DVC → private GCS bucket | `data-v5` |
 
 - **Seed set** (`data/synthetic/families/`). Each seed family has a focal person (healthy baseline, mild decline, moderate decline) and 3–4 relatives. The seed data includes two hard cases on purpose: two relatives in `fam-okafor` upload the same citizenship ceremony as 1992 and 1993 (conflict detection), and in `fam-russo` the same person appears as "Grandpa Joe" and "Joseph Russo" (entity resolution).
@@ -364,7 +365,7 @@ How a photo becomes a searchable memory (the RAG pipeline in eleven steps), the 
 - **Real, team pilot** (`data/raw/real/`). It follows [`docs/real_data_protocol.md`](docs/real_data_protocol.md): each of us told the story behind our own photos, and the other uploaded them as the "family member." Both of us consented. Photos were converted to JPEG with all metadata stripped.
 - **Real, 10-person pilot batch** (`data/raw/real/`, `data-v3`). Each participant gave 5 photos, a written description of each and one recording talking through all five, cut into per-memory clips (67 min of speech in total). All 50 went through the intake CLI and were ingested with real models (100 of 100 media items, 0 failures); the responses are recorded in `data/cache/real` so the pilot replays in mock mode. Aggregates only (no content) in [`docs/examples/pilot_summary.md`](docs/examples/pilot_summary.md); how this batch differs from the standard protocol in [`docs/real_data_protocol.md`](docs/real_data_protocol.md#the-november-2026-pilot-batch-data-v3).
 - **Generated v3** (Milestone 4, `data-v5`): 299 families (300 planned, 1 dropped), text only, written by OpenAI `gpt-6-luna` (104 families, including 5 handed over by Anthropic), Anthropic `claude-haiku-5-5` (95) and Google `gemini-3.8-flash` on Vertex AI (100), with a persona per uploader; all 12 checks pass; $1.37 in total. Placeholder photos and silent voice notes keep it ingestible for free. [`docs/synthetic_data.md`](docs/synthetic_data.md), [report](docs/examples/synthetic_report_v3.md).
-- **Follow-up rows** (Milestone 4, `data-v4`): the pilot's second session, one human-confirmed `recall_attempts` row per photo shown, in `data/raw/real/followup/`. Recordings and transcripts are never versioned. [`docs/collection/followup_results.md`](docs/collection/followup_results.md).
+- **Follow-up rows** (Milestone 4, `data-v4`): the pilot's second session, one `recall_attempts` row per photo shown, scored by two models with rubric adjudication and not reviewed by a person (`scored_by: llm-crosschecked`), in `data/raw/real/followup/`. Recordings and transcripts are never versioned. [`docs/collection/followup_results.md`](docs/collection/followup_results.md).
 - **Hidden ground truth** (`data/ground_truth/`, and `data/ground_truth/generated/` for generated data) holds each simulated person's memory strength and forgetting rule, for evaluating the recall model. The simulator supports three rules (exponential, power law, retrograde gradient); two seed families and most generated ones forget by rules the recall model does not assume.
 - **Simulated sessions** (`data/simulated/current/`, from `make simulate`): data version `sim-61252b2a-da44f9`, 33 families (3 seed + 30 generated), 5,940 sessions, 40,626 cues.
 
@@ -437,8 +438,14 @@ side by side: [`docs/examples/experiments_v2_v3.md`](docs/examples/experiments_v
   per-memory calibration target is met (median gap 0.063); the group target is just missed for
   recent memories (−0.050), and the trajectory target is not met (correlation 0.172 vs 0.5).
 - **Real data**: the pilot follow-up, as a sanity check on the simulator and the model
-  (aggregates only, pending human confirmation of every row).
-  <!-- FILL: follow-up headline numbers (unaided rate, model check) after human review -->
+  (aggregates only; rows scored by two models with a rubric cross-check, not human-reviewed).
+  All 50 cues were recalled unaided (1.0; 47 / 47 where the notes were not seen), median
+  latency 4.6 s after 18.4–20.5 days. The production model predicted a mean p of 0.512
+  (Brier 0.238, log-loss 0.670; no AUC with one outcome class) and the simulator's healthy
+  baseline 0.44: both under-predict this group of healthy young adults, who are at the
+  ceiling. About two thirds of each memory's verified facts came back (mean share 0.67), and
+  every memory gained new details. n = 50 is a sanity check, not an evaluation
+  ([results](docs/collection/followup_results.md#results)).
 
 Details: [`docs/design.md` §11](docs/design.md#11-evaluation),
 [`docs/evaluation_plan.md`](docs/evaluation_plan.md), and the Milestone 3 results in
@@ -628,7 +635,8 @@ of Milestone 3 is fixed ([`docs/decisions_m4.md`](docs/decisions_m4.md#backend-f
 | Models | The processor's `gpt-5-mini-2025-08-07` (photo description and extraction) shuts down on **December 11, 2026**. The cloud and CI run in mock mode, so the demo is unaffected, but real ingestion needs a new model | M5, first item: move `VLM_MODEL` / `EXTRACTION_MODEL`, then re-record the replay cache (`make warm-cache`) |
 | CD | `cd.yml` has not run yet: it needs the first push of `milestone4`, `make cicd-setup`, and `milestone4` as the default branch | run once by hand after the push (see [CI and CD](#ci-and-cd)) |
 | Model | The MLP selected on v3 is not served yet: recall-service still serves the M3 logistic model | M5: retrain through the pipeline on v3 and promote through the register gate |
-| Data | The follow-up results are pending: every row must be confirmed by a person before it is loaded (`data-v4`) | after review: `followup.py load`, `scripts/followup_eval.py` |
+| Data | The follow-up rows (`data-v4`) were scored by two models with a rubric cross-check; no person reviewed them (no team time before the deadline) | a human pass over the 50 rows if time allows; wave 3 reviewed by a person |
+| Model | The recall model (mean p 0.512) and the simulator (0.44) both under-predict the pilot's real unaided recall (1.0) | M5: calibrate on real data |
 | Review | A confirmation cannot be undone in the app: the verified copy stays, and the fact leaves the review queue | M5: an undo that retires the verified copy |
 | Review | The photo/voice check flags about 1 in 5 genuine pilot photos (11 of 50) to catch about 3 in 4 swaps | M5: a relative test within the family (98 of 100 pilot pairs rank correctly) |
 | Review | Duplicate-candidate and photo-flag decisions are recorded but not acted on (no merge yet) | M5: linking in three bands, recalibrated from decisions |
@@ -693,6 +701,7 @@ docs/                        architecture, data versioning, synthetic data, coll
 - Login and per-family accounts, so participants can upload through the cloud app.
 - Linking in three bands (auto-link, ask the family, keep separate), recalibrated from Review decisions.
 - Drift monitoring on predicted p; retraining triggered by new data, gated by the same rule.
+- Calibrate the recall model and the simulator on real data: both under-predict the pilot's unaided recall (0.51 and 0.44 vs 1.0).
 - Wave 3 of the follow-up as an A/B test of protocol variants; the LLM-from-history baseline and the Duolingo method check.
 
 ---

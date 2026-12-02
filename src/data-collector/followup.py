@@ -210,7 +210,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     ld.add_argument("--out-dir", type=Path, default=WORK_DIR / "out")
     ld.add_argument("--to-db", action="store_true", help="also write sessions + recall_attempts")
     ld.add_argument(
-        "--allow-unconfirmed", action="store_true", help="keep machine scores (for dry runs)"
+        "--allow-unconfirmed", action="store_true", help="keep machine scores: dry runs, or rows cross-checked by a second model"
     )
     return parser.parse_args(argv)
 

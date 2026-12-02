@@ -116,16 +116,18 @@ this rule the ID hashed every file in the folder, so the two tags gave `gen-0a58
 to `data/raw/real` (`real.dvc`: 133 files, `real-da94557b`); the batch's recorded model responses
 were added to `data/cache/real` in a later commit (`ba16bb6`).
 
-### Milestone 4: `data-v4` (pending) and `data-v5`
+### Milestone 4: `data-v4` and `data-v5`
 
 | Tag | Adds | Where | Status |
 |---|---|---|---|
-| `data-v4` | the pilot's follow-up (wave 2) rows: one human-confirmed `recall_attempts` row per memory shown, with outcome, hint level, latency, `saw_notes` and the per-memory detail counts | `data/raw/real/followup/attempts.parquet` + `manifest.json`, inside `data/raw/real.dvc` (so the `real-…` part of the ID changes) | pending: set after a team member has confirmed all 50 rows and `followup.py load` + `make intake ARGS="publish"` have run |
+| `data-v4` | the pilot's follow-up (wave 2) rows: one `recall_attempts` row per memory shown, scored by two models with rubric adjudication and not reviewed by a person (`scored_by: llm-crosschecked`, loaded with `--allow-unconfirmed`), with outcome, hint level, latency, `saw_notes` and the per-memory detail counts | `data/raw/real/followup/attempts.parquet` + `manifest.json`, inside `data/raw/real.dvc` (so the `real-…` part of the ID changes) | set after `followup.py load --allow-unconfirmed` + `make intake ARGS="publish"`: `real-20294761` (136 files; the 3 new ones are `followup/attempts.parquet`, `manifest.json` and `new_details.json`), tag `data-v4` |
 | `data-v5` | generated dataset `v3`: 299 families (300 planned), text only, written by three providers | `data/{synthetic,ground_truth,cache}/generated/v3/` (the `generated.dvc` folders) | done: tag `data-v5` on commit `e5abfaf`; 4,089 files pushed to the DVC remote |
 
 Recordings, transcripts and draft scores of the follow-up calls are never versioned: they stay
-on the team laptop, outside the repository. Only the confirmed rows go to DVC.
-<!-- FILL: data-v4 real-… ID and commit once the follow-up rows are confirmed and pushed -->
+on the team laptop, outside the repository. Only the scored rows go to DVC. No person reviewed them: they were scored by an OpenAI model, scored again blind by a Claude
+model, and the disagreements were adjudicated against the rubric
+([`collection/followup_results.md`](collection/followup_results.md#scoring-and-cross-check)).
+The `data-v4` ID and commit: `real-20294761` (136 files; the 3 new ones are `followup/attempts.parquet`, `manifest.json` and `new_details.json`), tag `data-v4`
 
 `data-v5` (Milestone 4; `data-v4` holds the follow-up session rows) adds generated dataset
 `v3`: 299 families written by three LLM providers with personas, text only (placeholder

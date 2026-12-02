@@ -248,7 +248,7 @@ flowchart LR
     end
     UI["5. Frontend<br/>8 views"]
     UP & SEED & REAL --> VAL --> REG --> DB
-    FU -->|"confirmed rows"| DB
+    FU -->|"scored rows"| DB
     DB --> TX & DS
     TX & DS --> EX --> POST --> EMB --> DB
     DB --> R1 --> UI
@@ -556,8 +556,10 @@ pairs (about 1 in 5) and catches 148 of 200 simulated swaps, including the known
 recording (`data-v3`; aggregates in [`examples/pilot_summary.md`](examples/pilot_summary.md)).
 18–21 days later each saw their 5 photos again on a recorded call (wave 2). The calls were
 transcribed **locally** (faster-whisper; no audio left the laptop), cut into memories,
-draft-scored by rules and an LLM that sees only verified facts, and **every row is confirmed
-by a person** before loading (`followup.py`). Protocol choice and deviations:
+scored by rules and an OpenAI model that sees only verified facts, then scored again blind by
+a Claude model, with disagreements adjudicated against the written rubric (`followup.py`).
+**No person reviewed the rows** (there was no team time before the deadline); they are recorded
+as `scored_by: llm-crosschecked` and loaded with `--allow-unconfirmed`. Protocol choice and deviations:
 [`collection/followup_protocol_variants.md`](collection/followup_protocol_variants.md);
 results: [`collection/followup_results.md`](collection/followup_results.md).
 
@@ -608,7 +610,11 @@ gate is a Milestone 5 step.
 
 **What the follow-up shows.** The production model's predictions for the 50 real cues are a
 sanity check, not an evaluation (n = 50, healthy adults, near the ceiling).
-<!-- FILL: follow-up model check (mean predicted p vs observed unaided rate, Brier, log-loss) once all 50 rows are human-confirmed; draft numbers are not shown -->
+Every real cue was recalled unaided (observed rate 1.0); the model's mean predicted p was
+0.512, Brier 0.238, log-loss 0.670, and AUC cannot be computed with one outcome class. The
+model under-predicts this population by a wide margin: a calibration gap for healthy young
+adults on recent memories, which supports calibrating on real data in M5. The rows are
+model-scored with a cross-check, not human-reviewed.
 
 ---
 
@@ -661,7 +667,26 @@ M5, together with the under-prediction for recent memories.
 Per memory: outcome, hint level, latency, resonance, and "evolve and connect" counts
 (verified details recalled and dropped, new details, links to other memories), compared with
 the simulated healthy-baseline profile at the same 18–21 day gap.
-<!-- FILL: follow-up recall summary and evolve-and-connect table from scripts/followup_eval.py after human confirmation (pending; aggregates only) -->
+Results from `scripts/followup_eval.py` (aggregates only; rows scored by two models with
+rubric adjudication, not human-reviewed; details in
+[`collection/followup_results.md`](collection/followup_results.md#results)):
+
+| | Value |
+|---|---|
+| Unaided rate | 1.0 (50 / 50; 47 / 47 where the notes were not seen); every hint level 0, as observed |
+| Median latency; gap | 4.6 s; 18.4–20.5 days |
+| Production model, mean predicted p | 0.512 (Brier 0.238, log-loss 0.670; no AUC: one class) |
+| Simulated healthy baseline, unaided rate | 0.44 (0.483 for memories from the last 10 years) |
+| Verified facts per memory; recalled | mean 4.72; mean 3.08 |
+| Share of verified facts recalled | mean 0.67, median 0.71 (by order shown: 0.687, 0.629, 0.693, 0.677, 0.648) |
+| Memories with a dropped fact | 82 % |
+| New details per memory | mean 6.9; every memory had at least one |
+| Links to other memories | 0 |
+
+These healthy young adults are at the ceiling, and both the model (0.51) and the simulator
+(0.44) under-predict them. With n = 50 and one outcome class this is a sanity check, not an
+evaluation; fact-level recall (0.67) is the more informative signal. No clinical or
+diagnostic claim follows from it.
 
 ---
 
@@ -723,7 +748,10 @@ are pinned per service; tests live in each service's `tests/` folder.
 **Limits now**
 
 - The recall model is trained and evaluated on simulated people; the real follow-up (50 cues,
-  healthy adults) is a sanity check only.
+  healthy adults) is a sanity check only, and both the model and the simulator under-predict
+  it (0.51 and 0.44 vs 1.0).
+- The follow-up rows are model-scored with a blind second-model cross-check; no person
+  reviewed them.
 - The MLP selected on v3 is not served yet (promotion through the gate is an M5 step); the
   adaptive gain on v3 is tiny (+0.002); the per-memory trajectory target and the recent-memory
   group target are not met.
@@ -745,6 +773,8 @@ are pinned per service; tests live in each service's `tests/` folder.
   decisions.
 - Drift monitoring on predicted p; retraining triggered by new data, gated by the same rule;
   coverage gate raised to 70%.
+- Calibrate the recall model and the simulator on real data (the follow-up shows both
+  under-predicting healthy adults' unaided recall).
 - Wave 3 of the follow-up as an A/B test of protocol variants
   ([`collection/followup_protocol_variants.md`](collection/followup_protocol_variants.md)).
 - The LLM-from-history baseline and the Duolingo method check

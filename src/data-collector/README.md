@@ -9,7 +9,7 @@ registers every photo and voice note in Postgres as a `pending` media item.
 | `loaders.py` | Reads seed and generated `family.json` files (per `SYNTHETIC_SETS`) and real `manifest.yaml` files; drops real items without `consent: true`. |
 | `register.py` | Idempotent upserts (`families`, `people`, `media_items` unique on family + file sha256 + uploader, so the same photo from two relatives is two uploads). |
 | `intake.py` | Laptop-only CLI for adding consented real memories (`make intake ARGS=...`); strips photo metadata. Not copied into the image. |
-| `followup.py` | Laptop-only CLI for the pilot follow-up calls: `transcribe` (local faster-whisper, word timestamps), `draft` (segment each call into its memories, rule-based scores, optional OpenAI pass with `--llm`), `load` (read the human-confirmed `review.csv`, write `attempts.parquet` + `manifest.json`, `--to-db` writes the rows). Personal files stay in `FOLLOWUP_WORK_DIR`, outside the repo. Not copied into the image. |
+| `followup.py` | Laptop-only CLI for the pilot follow-up calls: `transcribe` (local faster-whisper, word timestamps), `draft` (segment each call into its memories, rule-based scores, optional OpenAI pass with `--llm`), `load` (read `review.csv`: rows confirmed by a person, or with `--allow-unconfirmed` machine-scored rows, as in wave 2 where a blind second model and rubric adjudication replaced human review (`scored_by: llm-crosschecked`); write `attempts.parquet` + `manifest.json`, `--to-db` writes the rows). Personal files stay in `FOLLOWUP_WORK_DIR`, outside the repo. Not copied into the image. |
 | `followup_score.py`, `followup_llm.py` | The rule-based draft scorer and the optional LLM pass used by `followup.py draft`. |
 | `followup_loader.py` | Turns confirmed review rows into real `sessions` + `recall_attempts` (real call times as `started_at`/`created_at`) and new details into unverified `transcript` facts. Idempotent. |
 | `versioning.py` | Data version ID: `syn-<hash>+gen-<hash|none>+real-<dvc md5|none>`. |
@@ -48,7 +48,8 @@ cd src/data-collector
 uv run --frozen --group transcribe python followup.py transcribe \
     --calls-dir "<folder of call recordings>" --parsed <pilot review parsed.json>
 uv run --frozen python followup.py draft --real-dir ../../data/raw/real [--llm]
-# a person checks every row of $FOLLOWUP_WORK_DIR/review.csv and sets confirmed=yes
+# planned: a person checks every row of $FOLLOWUP_WORK_DIR/review.csv and sets confirmed=yes
+# (wave 2 had no human review: load --allow-unconfirmed after the second-model cross-check)
 uv run --frozen python followup.py load [--out-dir ../../data/raw/real/followup] [--to-db]
 ```
 

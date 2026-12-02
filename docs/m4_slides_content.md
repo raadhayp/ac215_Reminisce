@@ -5,9 +5,9 @@ demo of the whole user experience and how each screen talks to the API and the m
 CI/CD and testing, then the W&B results, the follow-up sessions and monitoring, then what is
 next. A recorded backup demo script and a two-sentence Q&A crib are at the end.
 
-Timing: about 6 minutes of demo, 7 minutes of slides, 2 minutes spare. Numbers marked
-`<!-- FILL -->` are waiting for the human-confirmed follow-up rows or the first CI/CD run;
-until then say "pending review" or "pending the first push", never a draft number.
+Timing: about 6 minutes of demo, 7 minutes of slides, 2 minutes spare. Items marked
+`<!-- FILL -->` are waiting for the first CI/CD run or a screenshot; until then say "pending
+the first push".
 
 Before the talk: `make run` (mock mode), check http://localhost:3000, open the API docs at
 http://localhost:8000/docs in a second tab, record at least 3 practice sessions for
@@ -165,9 +165,15 @@ Figure: the E1/selection table in W&B and `docs/examples/figures/v3/calibration_
 - 10 pilot participants saw their 5 photos again 18–21 days later (50 cues).
 - Why this protocol: of the TF's variants, only re-cueing the same photos gives labels on the
   model's scale; the others are planned as a wave-3 A/B.
-- Local transcription (no audio leaves the laptop), rule + LLM drafts, a person confirms every
-  row; deviations documented (no hints were read, so every hint level is 0 as observed).
-- Results: <!-- FILL: unaided rate, evolve-and-connect counts, model check after human review -->
+- Local transcription (no audio leaves the laptop); scored by an OpenAI model, then blind by a
+  Claude model, disagreements adjudicated against the rubric. **No person reviewed the rows**
+  (`llm-crosschecked`); say so. Deviations documented (no hints were read, so every hint level
+  is 0 as observed).
+- Results: every cue recalled unaided (50 / 50; median latency 4.6 s). The model predicted
+  0.51 (Brier 0.238) and the simulator 0.44: both under-predict healthy young adults at the
+  ceiling, a calibration gap for M5. About two thirds of verified facts came back per memory
+  (0.67); 82 % dropped at least one; every memory gained new details (mean 6.9); no links.
+- n = 50 with one outcome class: a sanity check, not an evaluation. No clinical claims.
 
 Figure: the method table from `docs/collection/followup_results.md`.
 
@@ -188,6 +194,8 @@ Figure: the "Reminisce (M3)" dashboard; Metrics Explorer on `chat_requests` by s
 - Login, so real families can upload in the cloud; linking in three bands from Review
   decisions.
 - Drift monitoring on predicted p; wave-3 A/B follow-up.
+- Calibrate the model and the simulator on real data (both under-predict the pilot: 0.51 and
+  0.44 vs 1.0); the follow-up rows are model-scored, not human-reviewed.
 
 Speaker note: name two limits ourselves (the trajectory target, 1 in 5 photo-check false
 alarms) before the TF asks.
@@ -253,8 +261,11 @@ needed; captions in brackets.
     gate, which compares validation log-loss with production's, and production was trained on
     v2, so the numbers are not like for like. Retraining on v3 and promoting is an M5 step.
 12. **What does the follow-up add if healthy adults recall almost everything?** It checks that
-    our logging, scoring and simulator match real people at a known gap. The per-memory detail
-    counts are where change shows in this group.
+    our logging, scoring and simulator match real people at a known gap. They did not: every
+    cue was unaided, while the model predicted 0.51 and the simulator 0.44, a calibration gap
+    for this group. The per-memory detail counts (0.67 of verified facts recalled) are where
+    change shows. The scores come from two models cross-checked against the rubric, not from a
+    person; we say that as a limitation.
 13. **Why that follow-up protocol?** Only re-cueing the same photos gives an outcome on the
     model's scale. The other variants are planned as a wave-3 A/B within each person.
 14. **Were hints really all zero?** No hint was audible in any recording, so we coded what
@@ -287,5 +298,5 @@ needed; captions in brackets.
     and nothing is a health measure.
 25. **Why no login?** Accounts and permissions are Milestone 5; that is why the cloud holds only
     synthetic families and the demo is read-only. The role switch only changes which views show.
-26. **What would you do with more time?** Serve the v3 MLP through the gate, publish the
-    follow-up results, and build the three-band linking from Review decisions. Then Kubernetes and drift monitoring in M5.
+26. **What would you do with more time?** Serve the v3 MLP through the gate, have a person
+    review the 50 follow-up rows, and build the three-band linking from Review decisions. Then Kubernetes and drift monitoring in M5.
