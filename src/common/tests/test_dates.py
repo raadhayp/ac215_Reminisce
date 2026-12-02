@@ -4,7 +4,8 @@ from datetime import date
 
 import pytest
 
-from reminisce_common.dates import date_precision, life_period, parse_year, year_of
+from reminisce_common import dates
+from reminisce_common.dates import REF_DATE, date_precision, life_period, parse_year, year_of
 
 
 def test_year_of_is_lenient():
@@ -29,6 +30,19 @@ def test_life_period():
     # young focal person: age decides, even for events in the last 10 years
     assert life_period("2016-07-26", 2004, today) == "childhood"
     assert life_period("2025-11", 2004, today) == "young_adult"
+
+
+def test_life_period_ignores_the_calendar_date(monkeypatch):
+    """Serving must label like training: the default is REF_DATE, never date.today()."""
+
+    class Later(date):
+        @classmethod
+        def today(cls):
+            return cls(2040, 1, 1)
+
+    monkeypatch.setattr(dates, "date", Later)
+    # 2017 is within 10 years of REF_DATE (2026) but not of 2040.
+    assert life_period("2017", 1950) == life_period("2017", 1950, REF_DATE) == "recent"
 
 
 def test_date_precision():

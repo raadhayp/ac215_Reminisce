@@ -27,6 +27,10 @@ gcp-key.json
 /logs/*
 !/logs/.gitkeep
 coverage.xml
+junit.xml
+system-junit.xml
+src/frontend/coverage/
+src/frontend/e2e-results/
 wandb/
 .coverage
 htmlcov/

@@ -26,21 +26,17 @@ Every feature, in one sentence each:
 - bias: always 1 (lets linear models learn a base rate).
 """
 
-import datetime as dt
 import math
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 
 from reminisce_common import names
-from reminisce_common.dates import life_period, year_of
+from reminisce_common.dates import REF_DATE, life_period, year_of
 
 LIFE_PERIODS = ("childhood", "young_adult", "midlife", "recent")
 # Days assumed since the last review for a memory that has never been cued. The true value
 # (when the person last thought about it) is unknown to the system, so it is a fixed constant.
 FIRST_CUE_DELTA_DAYS = 30.0
-# Life period depends on "today" (recent = last 10 years). A fixed reference date keeps the
-# simulated dataset reproducible.
-REF_DATE = dt.date(2026, 1, 1)
 
 FEATURE_GROUPS: dict[str, tuple[str, ...]] = {
     "counts": ("bias", "sqrt_unaided", "sqrt_hinted", "sqrt_missed"),

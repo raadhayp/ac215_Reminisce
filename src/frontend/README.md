@@ -4,19 +4,27 @@ React 19 + Vite app, built into static files and served by nginx. nginx proxies 
 the api-service (`API_UPSTREAM`), so the browser only ever calls its own origin and no backend
 host is baked into the JavaScript.
 
+A role switch picks the view: **Family** (Upload, Review, Memories, Ask, Search) or
+**Sessions** (Session, Progress, Schedule). It is a view choice, not a login. Review, Ask,
+Progress and Schedule are placeholders in this version; Search folds into Ask once Ask is built.
+
 | Tab | What it shows | API calls |
 |---|---|---|
 | Upload | Photo + notes + optional voice note (record or choose a file); live processing status | `POST /families/{id}/uploads`, `GET .../media/{id}/status` |
-| Memory Graph | Event cards (photo, people, ✓ verified / ○ unverified / ! conflict badges), facts by provenance, voice features, people panel with aliases and "needs confirmation" | `GET /families/{id}/memories`, `GET /families/{id}/people` |
+| Memories | Memory cards (photo, people, verified / unverified / conflict badges); a card opens a sheet with facts by provenance and voice features; people panel with aliases and "needs confirmation" | `GET /families/{id}/memories`, `GET /families/{id}/people` |
 | Search | Query → top-k memories with cosine scores and the exact chunk text | `POST /retrieve` |
 | Session | Two modes. Baseline: fixed memory order. Adaptive: the recall model picks the next memory (selection only by default, so every cue still starts at the open prompt). Hints come from the fixed ladder of verified facts; the observer records outcome + resonance | `GET .../baseline/next-cue` or `GET .../adaptive/next-cue`, `POST .../sessions`, `POST .../attempts`, `POST .../end` |
 
 Every data view has loading, error and empty states (`src/components/States.jsx`). The footer
 shows the data version, code version and model versions from `GET /runs/latest`.
 
-Design: a family album — cream paper, photos as bordered prints, Newsreader for headings and
-Atkinson Hyperlegible Next (designed for low-vision readers) for body text at an 18px base.
-Fonts are bundled (Fontsource), so no third-party requests are made.
+Design: see [docs/design_frontend.md](../../docs/design_frontend.md). In short, a family album:
+quiet linen surfaces, one pine accent, and photos as bordered prints. It uses Newsreader for
+headings and Atkinson Hyperlegible Next (designed for low-vision readers) at an 18px base,
+with light and dark themes. Phones get a bottom tab bar; desktops get a side navigation.
+Shared components live in `src/components/`. Fonts are bundled (Fontsource), so no
+third-party requests are made. The app has a web manifest and icons, so it can be added to
+a home screen.
 
 ## Run alone
 
@@ -31,6 +39,8 @@ npm ci
 npm run dev     # http://localhost:5173, proxies /api to localhost:8000 (API_PROXY_TARGET)
 npm run lint
 npm run build
+npm test                # Vitest unit tests (jsdom, fetch mocked)
+npm run test:coverage   # the same, with v8 coverage
 ```
 
 ## Environment variables

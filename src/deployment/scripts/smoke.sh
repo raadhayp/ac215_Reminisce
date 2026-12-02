@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # make smoke-cloud: call the deployed services and print the responses (screenshot evidence).
 #   recall-service: /health, /model, /predict      api-service: /health, /adaptive/next-cue
+#   frontend: / (HTTP 200). Exits non-zero on any failed call, so CD fails on a broken deploy.
 source "$(dirname "$0")/common.sh"
 FAMILY="${SMOKE_FAMILY:-fam-russo}"
 RECALL="$(service_url recall-service)"
@@ -18,4 +19,6 @@ FEATURES='{"features": {"bias": 1, "sqrt_unaided": 1, "sqrt_hinted": 1, "sqrt_mi
 show POST "$RECALL/predict" "$FEATURES"
 show GET "$API/health"
 show GET "$API/families/$FAMILY/adaptive/next-cue"
-echo; echo "frontend: $(service_url frontend)"
+FRONTEND="$(service_url frontend)"
+echo; echo "\$ curl -s $FRONTEND/  (the app shell)"
+curl -sS --fail --max-time 60 -o /dev/null -w 'HTTP %{http_code}\n' "$FRONTEND/"

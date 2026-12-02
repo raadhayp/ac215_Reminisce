@@ -1,18 +1,18 @@
-// Provenance badges: what the family said vs. what a model guessed vs. disagreements.
+import { Badge } from './Badge.jsx'
 
+// Provenance badges: what the family said vs. what a model guessed vs. disagreements.
+// The icon shape differs as well as the colour (tick, dashed ring, warning), so it reads without colour.
 const KINDS = {
-  verified: { icon: '✓', label: 'Verified' },
-  unverified: { icon: '○', label: 'Unverified' },
-  conflict: { icon: '!', label: 'Family members disagree' },
+  verified: { icon: 'check', label: 'Verified' },
+  unverified: { icon: 'unverified', label: 'Unverified' },
+  conflict: { icon: 'alert', label: 'Family members disagree' },
 }
 
+/** Badge for one kind of fact. With `count`, shows the number and keeps the label for screen readers. */
 export function FactBadge({ kind, count }) {
   const { icon, label } = KINDS[kind]
   return (
-    <span className={`badge badge--${kind}`} title={label}>
-      <span className="badge__icon" aria-hidden="true">
-        {icon}
-      </span>
+    <Badge tone={kind} icon={icon} title={label}>
       {count !== undefined ? (
         <>
           {count} <span className="sr-only">{label.toLowerCase()}</span>
@@ -20,6 +20,6 @@ export function FactBadge({ kind, count }) {
       ) : (
         label
       )}
-    </span>
+    </Badge>
   )
 }

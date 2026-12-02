@@ -2,7 +2,11 @@ import { useCallback, useState } from 'react'
 import { api, mediaUrl } from '../api.js'
 import { useApi } from '../useApi.js'
 import { Async } from '../components/States.jsx'
+import { Badge } from '../components/Badge.jsx'
+import { Card } from '../components/Card.jsx'
 import { FactBadge } from '../components/FactBadge.jsx'
+import { PageHeader } from '../components/PageHeader.jsx'
+import { Sheet } from '../components/Sheet.jsx'
 
 const PERIOD_LABELS = {
   childhood: 'Childhood',
@@ -56,7 +60,7 @@ function FactList({ facts, kind }) {
           <span className="facts__value">{f.value}</span>
           <span className="facts__source">
             {SOURCE_LABELS[f.source]}
-            {f.source_person ? ` · ${f.source_person}` : ''}
+            {f.source_person ? `, ${f.source_person}` : ''}
           </span>
         </li>
       ))}
@@ -104,6 +108,16 @@ function MemoryDetail({ memory }) {
   const voices = memory.media.filter((m) => m.kind === 'audio')
   return (
     <div className="detail">
+      <p className="memory__period">
+        {PERIOD_LABELS[memory.life_period]}, {formatDate(memory.approx_date)}
+        {memory.place ? `, ${memory.place}` : ''}
+      </p>
+      {photos[0] && (
+        <figure className="print print--detail">
+          <img src={mediaUrl(photos[0].url)} alt={photos[0].caption || memory.title} />
+        </figure>
+      )}
+      <PeopleChips people={memory.people} />
       <p className="detail__summary">{memory.summary}</p>
       {photos.length > 1 && (
         <div className="detail__prints">
@@ -174,20 +188,22 @@ function MemoryDetail({ memory }) {
   )
 }
 
-function MemoryCard({ memory, open, onToggle, index }) {
+function MemoryCard({ memory, onOpen, index }) {
   const photo = memory.media.find((m) => m.kind === 'photo')
   const { verified, unverified, conflicts } = memory.facts
   return (
-    <article className={`memory ${open ? 'memory--open' : ''}`} style={{ '--i': index }}>
-      <button type="button" className="memory__head" onClick={onToggle} aria-expanded={open}>
-        {photo && (
-          <figure className="print" style={{ '--tilt': `${((index * 37) % 7) - 3}deg` }}>
+    <article className="memory" style={{ '--i': index }}>
+      <button type="button" className="memory__head" onClick={onOpen} aria-haspopup="dialog">
+        <figure className="print" style={{ '--tilt': `${((index * 37) % 7) - 3}deg` }}>
+          {photo ? (
             <img src={mediaUrl(photo.url)} alt={photo.caption || memory.title} loading="lazy" />
-          </figure>
-        )}
+          ) : (
+            <div className="print__blank" />
+          )}
+        </figure>
         <div className="memory__text">
           <span className="memory__period">
-            {PERIOD_LABELS[memory.life_period]} · {formatDate(memory.approx_date)}
+            {PERIOD_LABELS[memory.life_period]}, {formatDate(memory.approx_date)}
           </span>
           <h3>{memory.title}</h3>
           {memory.place && <p className="memory__place">{memory.place}</p>}
@@ -199,7 +215,6 @@ function MemoryCard({ memory, open, onToggle, index }) {
           </div>
         </div>
       </button>
-      {open && <MemoryDetail memory={memory} />}
     </article>
   )
 }
@@ -208,9 +223,9 @@ function PeoplePanel({ familyId }) {
   const load = useCallback(() => api.people(familyId), [familyId])
   const people = useApi(load)
   return (
-    <aside className="panel people" aria-label="People in this family">
+    <Card as="aside" tone="sunken" className="people" aria-label="People in this family">
       <h3>Family</h3>
-      <Async result={people} emptyTitle="No people yet">
+      <Async result={people} emptyTitle="No people yet" emptyIcon="family">
         {(list) => {
           const confirmed = list.filter((p) => !p.needs_confirmation)
           const unsure = list.filter((p) => p.needs_confirmation)
@@ -221,11 +236,11 @@ function PeoplePanel({ familyId }) {
                   <li key={p.id}>
                     <span className="people__name">
                       {p.canonical_name}
-                      {p.is_focal && <span className="tag">focus</span>}
+                      {p.is_focal && <Badge tone="accent">focus</Badge>}
                     </span>
                     <span className="people__meta">
                       {p.is_focal ? 'the person we are remembering with' : p.relationship_to_focal}
-                      {p.birth_year ? ` · b. ${p.birth_year}` : ''}
+                      {p.birth_year ? `, born ${p.birth_year}` : ''}
                     </span>
                     {p.aliases.length > 0 && (
                       <span className="people__aliases">also called {p.aliases.join(', ')}</span>
@@ -243,7 +258,9 @@ function PeoplePanel({ familyId }) {
                     {unsure.map((p) => (
                       <li key={p.id}>
                         <span className="people__name">{p.canonical_name} ?</span>
-                        <span className="people__meta">in {p.memories} memory</span>
+                        <span className="people__meta">
+                          in {p.memories} {p.memories === 1 ? 'memory' : 'memories'}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -253,7 +270,7 @@ function PeoplePanel({ familyId }) {
           )
         }}
       </Async>
-    </aside>
+    </Card>
   )
 }
 
@@ -261,12 +278,12 @@ export default function GraphTab({ familyId }) {
   const load = useCallback(() => api.memories(familyId), [familyId])
   const memories = useApi(load)
   const [openId, setOpenId] = useState(null)
+  const open = memories.data?.find((m) => m.id === openId)
 
   return (
     <div className="graph">
       <section className="graph__main" aria-label="Memories">
-        <div className="section-head">
-          <h2>Memory graph</h2>
+        <PageHeader title="Memories">
           <p>
             Every memory, the people in it, and where each detail came from. Only details a family member supplied are
             marked verified.
@@ -274,29 +291,29 @@ export default function GraphTab({ familyId }) {
           <div className="legend">
             <FactBadge kind="verified" /> <FactBadge kind="unverified" /> <FactBadge kind="conflict" />
           </div>
-        </div>
+        </PageHeader>
         <Async
           result={memories}
           loadingLabel="Gathering memories…"
+          skeleton={{ variant: 'card', count: 3, lines: 3 }}
           emptyTitle="No memories yet"
-          empty="Upload a photo with a few notes to start this family's memory graph."
+          empty="Upload a photo with a few notes to start this family's memories."
         >
           {(list) => (
             <div className="memories">
               {list.map((m, i) => (
-                <MemoryCard
-                  key={m.id}
-                  memory={m}
-                  index={i}
-                  open={openId === m.id}
-                  onToggle={() => setOpenId(openId === m.id ? null : m.id)}
-                />
+                <MemoryCard key={m.id} memory={m} index={i} onOpen={() => setOpenId(m.id)} />
               ))}
             </div>
           )}
         </Async>
       </section>
       <PeoplePanel familyId={familyId} />
+      {open && (
+        <Sheet title={open.title} onClose={() => setOpenId(null)}>
+          <MemoryDetail memory={open} />
+        </Sheet>
+      )}
     </div>
   )
 }
