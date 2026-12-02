@@ -462,15 +462,19 @@ def realized_hard_cases(
 
 
 def hard_case_targets(config: GeneratorConfig, n_families: int, n_uploads: int) -> dict[str, int]:
-    """How many of each hard case the config asks for, given the final dataset size."""
+    """How many of each hard case the config asks for, given the final dataset size.
+
+    Rounded down: a dropped family takes its planned hard cases with it, so 300 planned
+    families with 90 same-event pairs can leave 89 in 299, and 89 meets "30% of 299".
+    """
     rates = config.hard_cases
-    same = round(rates.same_event_rate * n_families)
+    same = int(rates.same_event_rate * n_families)
     return {
         "same_event_pairs": same,
-        "conflicts": round(rates.conflict_rate * same),
-        "aliases": round(rates.alias_rate * n_families),
-        "near_miss_pairs": round(rates.near_miss_rate * n_families),
-        "sparse_items": round(rates.sparse_rate * n_uploads),
+        "conflicts": int(rates.conflict_rate * same),
+        "aliases": int(rates.alias_rate * n_families),
+        "near_miss_pairs": int(rates.near_miss_rate * n_families),
+        "sparse_items": int(rates.sparse_rate * n_uploads),
     }
 
 

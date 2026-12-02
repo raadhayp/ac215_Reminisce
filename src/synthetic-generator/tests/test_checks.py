@@ -1,6 +1,7 @@
 """Every check catches one deliberately broken family (or corpus)."""
 
 import json
+from pathlib import Path
 
 import pytest
 from conftest import fake_embed
@@ -189,3 +190,12 @@ def test_isolation_files(dataset_copy, tmp_path):
     (out / "leak.json").write_text(json.dumps({"m01": {"baseline_strength": 0.5}}))
     assert any("leak.json" in p for p in checks.isolation_file_problems(out, truth))
     assert any("inside the dataset" in p for p in checks.isolation_file_problems(out, out / "t"))
+
+
+def test_hard_case_targets_round_down_so_a_dropped_family_does_not_fail_the_check():
+    from generator import checks
+    from generator.config import load_config
+
+    config = load_config(Path(__file__).resolve().parents[3] / "configs/synthetic/v3.yaml")
+    assert checks.hard_case_targets(config, 300, 2500)["same_event_pairs"] == 90
+    assert checks.hard_case_targets(config, 299, 2490)["same_event_pairs"] == 89
