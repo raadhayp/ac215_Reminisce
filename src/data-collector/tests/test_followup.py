@@ -142,6 +142,10 @@ def test_review_markdown_shows_each_memory(tmp_path):
 def test_work_dir_inside_repo_is_refused():
     with pytest.raises(followup.FollowupError):
         followup.check_outside_repo(followup.REPO / "data")
+    real = followup.REPO / "data" / "raw" / "real" / "followup"
+    assert followup.check_outside_repo(real, allow_real_data=True) == real.resolve()
+    with pytest.raises(followup.FollowupError):
+        followup.check_outside_repo(real)
 
 
 def test_pilot_map_and_first_session_dates(tmp_path):

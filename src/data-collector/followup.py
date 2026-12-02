@@ -35,9 +35,14 @@ class FollowupError(Exception):
     """A problem the operator must fix; printed without a traceback."""
 
 
-def check_outside_repo(path: Path) -> Path:
-    """Refuse a work directory inside the repository: personal files must never be committed."""
+def check_outside_repo(path: Path, allow_real_data: bool = False) -> Path:
+    """Refuse a folder inside the repository: personal files must never be committed.
+
+    With allow_real_data, data/raw/real/ (gitignored, versioned with DVC) is also accepted.
+    """
     path = path.expanduser().resolve()
+    if allow_real_data and path.is_relative_to(REPO / "data" / "raw" / "real"):
+        return path
     if path.is_relative_to(REPO):
         raise FollowupError(f"work dir {path} is inside the repository; use a folder outside it")
     return path
@@ -167,7 +172,7 @@ def cmd_load(args) -> int:
         for c in (json.loads(t.read_text()) for t in (work / "transcripts").glob("pilot-*.json"))
     }
     attempts = loader.attempts_from_review(rows, calls, allow_unconfirmed=args.allow_unconfirmed)
-    out = check_outside_repo(args.out_dir)
+    out = check_outside_repo(args.out_dir, allow_real_data=True)
     manifest = loader.write_outputs(attempts, out)
     print(f"wrote {manifest['n_attempts']} attempts to {out} ({manifest['scored_by']})")
     if args.to_db:
