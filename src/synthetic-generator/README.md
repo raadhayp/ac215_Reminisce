@@ -7,6 +7,7 @@ the Q&A notes: [`docs/synthetic_data.md`](../../docs/synthetic_data.md).
 ```bash
 make synth CONFIG=configs/synthetic/ci.yaml     # 2 families, no API key needed
 make synth CONFIG=configs/synthetic/v2.yaml     # 30 families
+make synth CONFIG=configs/synthetic/v3.yaml     # 300 families, text only, 3 writers + personas
 make synth-validate CONFIG=configs/synthetic/v2.yaml
 make synth-push                                  # dvc add + dvc push the generated folders
 ```
@@ -33,6 +34,8 @@ generator media    --config C --out OUT                    # families/<id>/media
 generator truth    --config C --out OUT --truth-out TRUTH  # TRUTH/<id>.json
 generator validate --config C --out OUT --truth-out TRUTH  # report.json, report.md; exit 1 on fail
 generator run      ...                                     # all of the above in order
+generator estimate --config C --out OUT                    # real-mode writing cost per provider, no calls
+python -m generator.compare_real --real data/raw/real --dataset OUT... --out FILE  # vs pilot, aggregates
 ```
 
 | Module | Role |
@@ -44,7 +47,10 @@ generator run      ...                                     # all of the above in
 | `phrases.py` | Theme sentence banks (template writer) and venue names (planner) |
 | `sampling.py` | Seeded random streams and stratified allocation |
 | `plan.py` | Step 1: config + seed → family specs, hard-case labels, hidden truth specs |
-| `template_writer.py` / `llm_writer.py` | Step 2 writers: mock (templates) or `GENERATOR_MODEL` (Structured Outputs) |
+| `template_writer.py` / `llm_writer.py` | Step 2 writers: mock (templates), or the LLM prompt and response cache |
+| `writers/` | One module per provider (OpenAI, Anthropic, Gemini), each with its SDK's structured output |
+| `personas.py` | Five narrator traits per uploader, sent to the writer as style only |
+| `compare_real.py` | Synthetic vs pilot descriptions: aggregate text statistics |
 | `write.py` | Step 2: assemble `family.json`, run the family checks, retry or drop |
 | `checks.py` | Every quality check |
 | `media.py` | Step 3: photos and voice notes (real or placeholder), with the cost guard |
@@ -62,8 +68,11 @@ generator prints a cost estimate first and stops if it is above `max_cost_usd` u
 | Variable | Use |
 |---|---|
 | `MOCK_MODELS` | `true` (default): templates and placeholder media, no API calls |
-| `OPENAI_API_KEY` | real mode only |
-| `GENERATOR_MODEL` | the LLM writer (falls back to `EXTRACTION_MODEL`) |
+| `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` | real mode; a provider without a key hands its families to the fallback |
+| `GENERATOR_MODEL_OPENAI` / `_ANTHROPIC` / `_GEMINI` | each provider's writer model (the OpenAI one falls back to `GENERATOR_MODEL`, then `EXTRACTION_MODEL`) |
+| `GCP_PROJECT`, `GEMINI_LOCATION` | Gemini on Vertex AI with Application Default Credentials (`global`; default) |
+| `GEMINI_API_KEY` | optional: use the Gemini API instead of Vertex AI |
+| `GENERATOR_CONCURRENCY` | families written at the same time in real mode (default 8) |
 | `IMAGE_GEN_MODEL`, `TTS_MODEL` | photos and voice notes in real mode |
 | `EMBEDDING_MODEL` | near-duplicate checks between memories |
 

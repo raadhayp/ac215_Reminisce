@@ -1,0 +1,106 @@
+# Synthetic dataset v3: 300 generated families (10x v2) for Milestone 4. Text only.
+# Same diversity targets as v2; new: three writer providers (writer_mix) and a persona per
+# uploader (personas). Photos and voice notes are the free placeholders (media: placeholder),
+# so v3 can still be ingested by the app with stub models, at no cost.
+# Weights are relative; the planner hands out exact counts in proportion (stratified).
+dataset: v3
+seed: 20261201
+reference_year: 2026          # ages and the "recent" life period are computed as of this year
+families: 300
+memories_per_family: [6, 10]
+voice_note_rate: 0.35         # share of uploads with a (placeholder) voice note + script
+
+cultures:                     # name, place and food banks live in generator/banks.py
+  anglo_american: 1
+  african_american: 1
+  mexican: 1
+  chinese: 1
+  indian: 1
+  filipino: 1
+  vietnamese: 1
+  nigerian: 1
+  italian: 1
+  irish: 1
+  korean: 1
+  lebanese: 1
+non_us_home_rate: 0.3         # share of families living outside the US
+
+birth_decades:                # focal person's birth decade (2000s = young healthy adults)
+  1930s: 1
+  1940s: 3
+  1950s: 3
+  1960s: 2
+  1970s: 1
+  1980s: 1
+  1990s: 1
+  2000s: 2
+
+structures:
+  multigenerational: 3        # spouse, children, grandchildren (or parents and a grandparent)
+  nuclear: 3
+  small: 2                    # two relatives
+  single_uploader: 2          # one relative uploads everything
+  friends_only: 2             # no family: friends upload
+
+life_periods: {childhood: 0.3, young_adult: 0.3, midlife: 0.25, recent: 0.15}
+themes: [holidays, work, migration, school, sport, music, food, loss, wedding, new_baby, travel, home]
+
+# Hidden: these go only to the ground truth, never into family.json.
+profiles: {healthy_baseline: 0.45, mild_decline: 0.3, moderate_decline: 0.25}
+forgetting_rules: {exponential: 0.4, power_law: 0.3, retrograde_gradient: 0.3}
+min_age_for_decline: 55
+
+hard_cases:
+  same_event_rate: 0.3        # share of families where two relatives upload the same memory
+  conflict_rate: 0.5          # share of those pairs that disagree on the year or the place
+  alias_rate: 0.3             # share of families where one person appears under two names
+  near_miss_rate: 0.3         # share of families with two different memories, same people + place
+  sparse_rate: 0.08           # share of uploads that are short, undated or name nobody
+
+# Writer provider per family (seeded, stratified). Model IDs come from the environment:
+# GENERATOR_MODEL_OPENAI / _ANTHROPIC / _GEMINI. A provider without credentials, or one that
+# fails a family twice, hands that family to the OpenAI writer (logged in write_log.json).
+writer_mix: {openai: 1, anthropic: 1, gemini: 1}
+
+# Persona traits per uploader: style only, never facts (generator/personas.py).
+personas:
+  # Weighted toward short notes: the 50 pilot descriptions have a median of ~22 words and
+  # vary a lot in length, while v2's one-writer text was ~72 words every time.
+  verbosity: {terse: 2, moderate: 2, expansive: 1}
+  warmth: {reserved: 1, warm: 2, effusive: 1}
+  detail_focus: {sensory: 1, people: 1, places: 1, objects: 1}
+  date_style: {precise: 1, approximate: 1, relative: 1}
+  register: {plain: 2, formal: 1, colloquial: 1, heritage_words: 1}
+
+media: placeholder            # text only: placeholder photos, silent WAV + .script.txt
+
+max_retries: 3                # 2 tries with the planned writer, then the fallback writer
+max_cost_usd: 15
+
+validation:
+  notes_words: [8, 160]       # terse personas write 10-30 words
+  sparse_notes_words: [2, 24]
+  near_duplicate_threshold: 0.93
+  max_repeated_5gram_share: 0.05          # same limit as v2's real-model text
+  max_repeated_5gram_share_template: 0.25 # mock template text on this plan: 0.158 (measured)
+  # Note lengths must vary. v2's real text (one writer, no personas) has cv 0.078; the
+  # template writer with personas on this plan 0.30. 0.2 fails a writer that ignores personas.
+  min_length_cv: 0.2
+  coverage_tolerance: 0.12
+  min_families_for_rates: 15
+
+# USD per 1M tokens, checked 2026-12-01 on the providers' pricing pages:
+#   OpenAI gpt-6-luna $0.10 in / $0.50 out (developers.openai.com/api/docs/models/gpt-6-luna)
+#   Anthropic claude-haiku-5-5 $0.10 in / $0.50 out for prompts <= 100K tokens
+#   Gemini gemini-3.8-flash $0.75 in / $3.75 out (incl. thinking) through 2026-12-31,
+#     Gemini API price list; the Vertex AI page could not be read in full, so assumed equal.
+# Image and speech prices are unused (media: placeholder); kept from v2 for completeness.
+prices:
+  text_input_per_mtok: 0.10
+  text_output_per_mtok: 0.50
+  image_each: 0.053
+  tts_per_mchar: 20.0
+  writers:
+    openai: {input_per_mtok: 0.10, output_per_mtok: 0.50}
+    anthropic: {input_per_mtok: 0.10, output_per_mtok: 0.50}
+    gemini: {input_per_mtok: 0.75, output_per_mtok: 3.75}

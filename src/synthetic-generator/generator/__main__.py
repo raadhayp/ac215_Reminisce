@@ -6,6 +6,7 @@
     media    photos + voice notes
     truth    hidden ground truth -> --truth-out
     validate checks + report; exit 1 if the dataset fails
+    estimate real-mode writing cost per provider for specs.json (no API calls)
 
 Every step reads its inputs from paths and writes its outputs to paths, so each one can run
 on its own. MOCK_MODELS (default true) decides whether any paid call is made; nothing is
@@ -15,18 +16,19 @@ paid without a cost estimate first.
 import argparse
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 
-from generator import llm_writer
+from generator import llm_writer, writers
 from generator.config import config_hash, load_config
 from generator.cost import CostGuardError
 from generator.media import make_media
 from generator.plan import build_plan
-from generator.settings import GeneratorSettings, openai_client
+from generator.settings import GeneratorSettings
 from generator.specs import Labels, Plan, TruthPlan
 from generator.truth import write_truth
 from generator.validate import validate_dataset
-from generator.write import write_dataset
+from generator.write import write_dataset, write_estimate
 
 
 def _embedder(settings: GeneratorSettings):
@@ -52,13 +54,16 @@ def cmd_write(args, config, settings) -> int:
     """family.json for every planned family, with validation and retries."""
     plan = Plan.model_validate_json((args.out / "specs.json").read_text())
     labels = Labels.model_validate_json((args.out / "labels.json").read_text())
-    llm = model = None
+    llm = providers = None
     if not settings.mock_models:
-        model = settings.writer_model()
-        client = openai_client(settings)
+        providers = available_providers(settings)
+        print(f"writer providers with credentials: {', '.join(sorted(providers))}")
+        clients = {p: writers.module(p).client(settings) for p in providers}
 
-        def llm(spec, feedback):
-            return llm_writer.write_family(spec, feedback, settings, args.cache_dir, client)
+        def llm(spec, feedback, provider):
+            return llm_writer.write_family(
+                spec, feedback, settings, args.cache_dir, clients[provider], provider
+            )
 
     log = write_dataset(
         plan,
@@ -68,12 +73,40 @@ def cmd_write(args, config, settings) -> int:
         _embedder(settings),
         mock=settings.mock_models,
         llm=llm,
-        model=model,
         yes=args.yes,
-        workers=args.workers,
+        workers=args.workers or settings.generator_concurrency,
+        providers=providers,
     )
     ok = sum(f.status == "ok" for f in log.families)
     print(f"wrote {ok}/{len(log.families)} families ({log.writer} writer)")
+    return 0
+
+
+def available_providers(settings) -> set[str]:
+    """Writer providers that have a model ID and credentials; at least one is required."""
+    found = {p for p in writers.PROVIDERS if settings.has_credentials(p)}
+    if not found:
+        raise RuntimeError(
+            "MOCK_MODELS=false needs at least one writer provider: an API key (or GCP_PROJECT "
+            "for Gemini on Vertex AI) and GENERATOR_MODEL_<PROVIDER>"
+        )
+    return found
+
+
+def cmd_estimate(args, config, settings) -> int:
+    """Print the real-mode writing cost per provider for the planned families; no API calls."""
+    plan = Plan.model_validate_json((args.out / "specs.json").read_text())
+    providers = {p for p in writers.PROVIDERS if settings.has_credentials(p)} or None
+    estimate = write_estimate(plan, config, providers)
+    n_uploads = sum(len(m.uploads) for f in plan.families for m in f.memories)
+    planned = Counter(f.writer or writers.FALLBACK for f in plan.families)
+    print(f"{len(plan.families)} families, {n_uploads} uploads, media: {config.media}")
+    print(f"planned writers: {dict(sorted(planned.items()))}")
+    print(f"with credentials: {sorted(providers or [])}")
+    for provider, usd in estimate.items():
+        print(f"  {provider} ({settings.writer_model(provider)}): estimate ${usd:.2f}")
+    total = sum(estimate.values())
+    print(f"writing total ${total:.2f} before retries (limit ${config.max_cost_usd:.2f})")
     return 0
 
 
@@ -81,7 +114,16 @@ def cmd_media(args, config, settings) -> int:
     """Photos and voice notes for every family under --out."""
     prices = config.prices if config else None
     limit = config.max_cost_usd if config else args.max_cost_usd
-    counts = make_media(args.out, settings, prices, limit, yes=args.yes, workers=args.workers)
+    placeholder = bool(config and config.media == "placeholder")
+    counts = make_media(
+        args.out,
+        settings,
+        prices,
+        limit,
+        yes=args.yes,
+        workers=args.workers or settings.generator_concurrency,
+        placeholder=placeholder,
+    )
     if (args.out / "specs.json").exists():  # a generated dataset: keep the log for the report
         # Add to an earlier run's log, so filling a few missing files later keeps the
         # dataset's full media cost. `failed` is this run's only: earlier failures were redone.
@@ -147,6 +189,7 @@ COMMANDS = {
     "media": cmd_media,
     "truth": cmd_truth,
     "validate": cmd_validate,
+    "estimate": cmd_estimate,
 }
 
 
@@ -177,8 +220,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument(
         "--workers",
         type=int,
-        default=8,
-        help="API calls running at the same time (write and media)",
+        default=None,
+        help="API calls running at the same time (default GENERATOR_CONCURRENCY or 8)",
     )
     args = parser.parse_args(argv)
     if args.step != "media" and not args.config:

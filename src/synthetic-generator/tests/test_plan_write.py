@@ -152,7 +152,7 @@ def test_wrong_structure_from_the_writer_is_retried(v2_plan, tmp_path):
         tmp_path,
         fake_embed,
         mock=False,
-        llm=lambda spec, feedback: next(replies),
+        llm=lambda spec, feedback, provider: next(replies),
         model="fake-model",
         yes=True,
     )
@@ -172,7 +172,7 @@ def test_real_writing_over_the_limit_stops_before_any_call(v2_plan, tmp_path):
     config, plan, _, labels = v2_plan
     cheap = config.model_copy(update={"max_cost_usd": 0.0})
 
-    def llm(spec, feedback):
+    def llm(spec, feedback, provider):
         raise AssertionError("no call may happen before the guard")
 
     with pytest.raises(CostGuardError):

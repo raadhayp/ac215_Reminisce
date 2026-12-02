@@ -5,17 +5,23 @@ the spec plus that prose, and the family-level checks run straight away (media d
 yet, so file checks wait for `validate`). A failing family is rewritten with the problems
 fed back, up to `max_retries` times, then dropped and logged. Nothing is paid for media of a
 family that will be dropped.
+
+In real mode each family goes to its planned writer provider. A provider that fails twice
+(an API error after the SDK's own retries, or text that fails the checks) hands the family to
+the fallback writer (OpenAI); a provider without credentials does so from the start. Both
+are recorded in write_log.json. One family's failure never stops the run.
 """
 
 import json
 import shutil
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from generator import llm_writer, template_writer
+from generator import llm_writer, template_writer, writers
 from generator.checks import Embedder, check_family
 from generator.config import GeneratorConfig
-from generator.cost import estimate_write, guard
+from generator.cost import estimate_write, guard, text_cost
 from generator.specs import (
     FamilyLog,
     FamilySpec,
@@ -24,6 +30,8 @@ from generator.specs import (
     WriteLog,
     WrittenFamily,
 )
+
+FAILURES_BEFORE_FALLBACK = 2
 
 
 def media_name(memory_key: str, index: int, n_uploads: int, kind: str, audio_ext: str) -> str:
@@ -90,6 +98,13 @@ def assemble(spec: FamilySpec, written: WrittenFamily, audio_ext: str) -> dict:
     }
 
 
+def fallback_for(providers: set[str] | None) -> str:
+    """The fallback writer: OpenAI, or the first provider that has credentials."""
+    if providers is None or writers.FALLBACK in providers:
+        return writers.FALLBACK
+    return sorted(providers)[0]
+
+
 def write_family(
     spec: FamilySpec,
     labels: Labels,
@@ -99,28 +114,55 @@ def write_family(
     *,
     mock: bool,
     llm,
+    providers: set[str] | None = None,
+    audio_ext: str | None = None,
 ) -> FamilyLog:
-    """Write one family with up to `max_retries` repairs; saves family.json if it passes."""
+    """Write one family with up to `max_retries` repairs; saves family.json if it passes.
+
+    `llm(spec, feedback, provider) -> (WrittenFamily, usage)` is the real writer; `providers`
+    are the ones with credentials (None = all).
+    """
     family_dir = families_dir / spec.family_id
     family_labels = labels.for_family(spec.family_id)
-    audio_ext = "wav" if mock else "mp3"
+    audio_ext = audio_ext or ("wav" if mock else "mp3")
     log = FamilyLog(family_id=spec.family_id, attempts=0, status="dropped")
+    fallback = fallback_for(providers)
+    provider = "template"
+    if not mock:
+        log.planned_writer = provider = spec.writer or writers.FALLBACK
+        if providers is not None and provider not in providers:
+            log.fallback = f"no credentials for {provider}"
+            provider = fallback
+    failures = 0
     feedback: list[str] = []
     for attempt in range(config.max_retries + 1):
         log.attempts = attempt + 1
         if mock:
             written = template_writer.write_family(spec, config.seed, attempt)
         else:
-            written, usage = llm(spec, feedback)
+            if provider != fallback and failures >= FAILURES_BEFORE_FALLBACK:
+                log.fallback = f"{provider} failed {failures} times"
+                provider, failures = fallback, 0
+            try:
+                written, usage = llm(spec, feedback, provider)
+            except Exception as exc:  # noqa: BLE001 — one family's API error must not stop the run
+                failures += 1
+                log.problems.append([f"[api] {provider}: {type(exc).__name__}: {str(exc)[:200]}"])
+                continue
+            log.model = usage.get("model")
             if usage.get("cached"):
                 log.cached_input_tokens += usage["input"]
                 log.cached_output_tokens += usage["output"]
             else:
                 log.input_tokens += usage["input"]
                 log.output_tokens += usage["output"]
+                log.cost_usd += text_cost(
+                    config.prices.writer(provider), usage["input"], usage["output"]
+                )
         try:
             data = assemble(spec, written, audio_ext)
         except ValueError as exc:
+            failures += 1
             feedback = [str(exc)]
             log.problems.append(feedback)
             continue
@@ -129,15 +171,46 @@ def write_family(
         )
         feedback = [f"[{check}] {p}" for check, problems in results.items() for p in problems]
         if not feedback:
+            log.writer = provider
+            # Which writer produced the text; style metadata, ignored by the collector.
+            data["generator"] = {"writer": provider, "model": log.model}
             family_dir.mkdir(parents=True, exist_ok=True)
             (family_dir / "family.json").write_text(json.dumps(data, indent=2) + "\n")
             log.status = "ok"
             break
+        failures += 1
         log.problems.append(feedback)
+    log.cost_usd = round(log.cost_usd, 6)
     if log.status == "dropped":
         shutil.rmtree(family_dir, ignore_errors=True)
         print(f"dropped {spec.family_id} after {log.attempts} attempts")
     return log
+
+
+def write_estimate(
+    plan: Plan, config: GeneratorConfig, providers: set[str] | None = None
+) -> dict[str, float]:
+    """USD estimate per provider (families whose provider has no credentials go to the fallback)."""
+    fallback = fallback_for(providers)
+    by_provider: dict[str, list[FamilySpec]] = {}
+    for spec in plan.families:
+        provider = spec.writer or writers.FALLBACK
+        if providers is not None and provider not in providers:
+            provider = fallback
+        by_provider.setdefault(provider, []).append(spec)
+    return {
+        provider: round(
+            estimate_write(
+                config.prices,
+                len(specs),
+                sum(len(m.uploads) for f in specs for m in f.memories),
+                provider,
+                personas=bool(config.personas),
+            ),
+            4,
+        )
+        for provider, specs in sorted(by_provider.items())
+    }
 
 
 def write_dataset(
@@ -152,26 +225,37 @@ def write_dataset(
     model: str | None = None,
     yes: bool = False,
     workers: int = 8,
+    providers: set[str] | None = None,
 ) -> WriteLog:
     """Write every family (with retries) and write_log.json; returns the log.
 
-    `llm(spec, feedback) -> (WrittenFamily, usage)` is the real writer; mock mode uses the
-    template writer. Passing it in keeps this function testable without an API.
+    `llm(spec, feedback, provider) -> (WrittenFamily, usage)` is the real writer; mock mode
+    uses the template writer. Passing it in keeps this function testable without an API.
     Families are independent, so real-mode calls run `workers` at a time; mock mode is
     instant and stays sequential. The log keeps the plan's family order either way.
     """
     if not mock:
-        n_uploads = sum(len(m.uploads) for f in plan.families for m in f.memories)
-        guard(
-            "writing",
-            estimate_write(config.prices, len(plan.families), n_uploads),
-            config.max_cost_usd,
-            yes,
+        estimate = write_estimate(plan, config, providers)
+        print(
+            "writer estimate by provider: "
+            + ", ".join(f"{k} ${v:.2f}" for k, v in estimate.items())
         )
+        guard("writing", sum(estimate.values()), config.max_cost_usd, yes)
     families_dir = out / "families"
+    audio_ext = "wav" if mock or config.media == "placeholder" else "mp3"
 
     def one(spec: FamilySpec) -> FamilyLog:
-        return write_family(spec, labels, config, families_dir, embed, mock=mock, llm=llm)
+        return write_family(
+            spec,
+            labels,
+            config,
+            families_dir,
+            embed,
+            mock=mock,
+            llm=llm,
+            providers=providers,
+            audio_ext=audio_ext,
+        )
 
     if mock or workers <= 1:
         logs = [one(spec) for spec in plan.families]
@@ -184,11 +268,19 @@ def write_dataset(
     for stale in sorted(families_dir.glob("*")) if families_dir.exists() else []:
         if stale.name not in planned:
             shutil.rmtree(stale)
+    if not mock and model is None:
+        used = Counter(f"{f.writer}:{f.model}" for f in logs if f.status == "ok")
+        model = ", ".join(sorted(used)) or None
     write_log = WriteLog(
         dataset=plan.dataset,
         writer="template" if mock else "llm",
         model=None if mock else model,
-        prompt_version=llm_writer.PROMPT_VERSION if not mock else "template-v1",
+        prompt_version=(
+            "template-v1"
+            if mock
+            else llm_writer.PROMPT_VERSION
+            + (f"+{llm_writer.PERSONA_VERSION}" if config.personas else "")
+        ),
         families=logs,
     )
     (out / "write_log.json").write_text(write_log.model_dump_json(indent=2) + "\n")

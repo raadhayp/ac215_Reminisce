@@ -6,6 +6,7 @@ turns them into shares that sum to 1.
 """
 
 from pathlib import Path
+from typing import Literal
 
 import yaml
 from pydantic import BaseModel, Field, model_validator
@@ -33,6 +34,10 @@ class HardCases(BaseModel):
 class Validation(BaseModel):
     """Thresholds for the quality checks in checks.py."""
 
+    # style_diversity: notes' word counts must vary at least this much (coefficient of
+    # variation, sparse notes excluded); 0 turns the length part of the check off.
+    min_length_cv: float = 0.0
+
     notes_words: tuple[int, int] = (25, 160)
     sparse_notes_words: tuple[int, int] = (3, 24)
     near_duplicate_threshold: float = 0.93
@@ -46,6 +51,13 @@ class Validation(BaseModel):
     min_families_for_rates: int = 15
 
 
+class TextPrice(BaseModel):
+    """USD per million tokens for one writer model."""
+
+    input_per_mtok: float
+    output_per_mtok: float
+
+
 class Prices(BaseModel):
     """USD prices for the cost estimate. Check them against the provider's price page."""
 
@@ -53,6 +65,16 @@ class Prices(BaseModel):
     text_output_per_mtok: float
     image_each: float
     tts_per_mchar: float
+    # Per-provider writer prices (v3+); a provider not listed uses the text_* prices above.
+    writers: dict[str, TextPrice] = Field(default_factory=dict)
+
+    def writer(self, provider: str | None) -> TextPrice:
+        """The price of the given provider's writer model."""
+        if provider in self.writers:
+            return self.writers[provider]
+        return TextPrice(
+            input_per_mtok=self.text_input_per_mtok, output_per_mtok=self.text_output_per_mtok
+        )
 
 
 class GeneratorConfig(BaseModel):
@@ -80,6 +102,14 @@ class GeneratorConfig(BaseModel):
     max_cost_usd: float = Field(ge=0)
     validation: Validation = Validation()
     prices: Prices
+    # Relative weights of writer providers (openai, anthropic, gemini), drawn per family.
+    # Empty means every family uses the OpenAI writer (v2 behaviour).
+    writer_mix: dict[str, float] = Field(default_factory=dict)
+    # Persona traits and their relative weights, sampled per uploader (see personas.py).
+    personas: dict[str, dict[str, float]] = Field(default_factory=dict)
+    # "generated" makes real photos and speech in real mode; "placeholder" always makes the
+    # mock placeholders (a text-only dataset that the app can still ingest, at no cost).
+    media: Literal["generated", "placeholder"] = "generated"
 
     @model_validator(mode="after")
     def known_keys(self) -> "GeneratorConfig":
@@ -96,8 +126,16 @@ class GeneratorConfig(BaseModel):
             unknown = set(getattr(self, name)) - keys
             if unknown:
                 raise ValueError(f"{name}: unknown keys {sorted(unknown)}")
+        from generator.personas import TRAITS
         from generator.phrases import THEMES  # avoid a cycle at import time
+        from generator.writers import PROVIDERS
 
+        unknown = set(self.writer_mix) - set(PROVIDERS)
+        if unknown:
+            raise ValueError(f"writer_mix: unknown providers {sorted(unknown)}")
+        for trait, values in self.personas.items():
+            if trait not in TRAITS or set(values) - set(TRAITS[trait]):
+                raise ValueError(f"personas: unknown trait or value in {trait}: {values}")
         unknown = set(self.themes) - set(THEMES)
         if unknown:
             raise ValueError(f"themes: unknown {sorted(unknown)}")

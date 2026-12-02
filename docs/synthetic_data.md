@@ -5,7 +5,7 @@ Reminisce has two kinds of synthetic data:
 | Set | What | Where | Used for |
 |---|---|---|---|
 | **Seed** | 3 hand-built families (`fam-marsh`, `fam-okafor`, `fam-russo`): 24 memories, 25 photos, 12 voice notes | git, `data/synthetic/families/` | the default `make run`, test fixtures, CI |
-| **Generated** | datasets from `src/synthetic-generator` (e.g. `v2`: 30 families) | DVC → GCS, `data/synthetic/generated/<dataset>/` | scale, diversity, labeled hard cases, Milestone 3 simulation |
+| **Generated** | datasets from `src/synthetic-generator`: `v2` (30 families, M3), `v3` (300 families, text only, M4) | DVC → GCS, `data/synthetic/generated/<dataset>/` | scale, diversity, labeled hard cases, simulation and recall-model training |
 
 The seed set stays small and hand-checked. Generation is how the data grows.
 
@@ -22,8 +22,8 @@ later.
 | Step | Reads | Writes | Model calls |
 |---|---|---|---|
 | 1. `plan` | the YAML config | `specs.json`, `labels.json`; `truth_specs.json` on the ground-truth side | none |
-| 2. `write` | specs, labels | `families/<id>/family.json`, `write_log.json` | one gpt-5-mini call per family (real mode) |
-| 3. `media` | `family.json` files | `families/<id>/media/*` | one image per upload, one TTS call per voice note (real mode) |
+| 2. `write` | specs, labels | `families/<id>/family.json`, `write_log.json` | one call per family to its writer provider (real mode) |
+| 3. `media` | `family.json` files | `families/<id>/media/*` | one image per upload, one TTS call per voice note (real mode, `media: generated`); none for `media: placeholder` |
 | 4. `truth` | `family.json` files, `truth_specs.json` | `data/ground_truth/generated/<dataset>/<id>.json` | none |
 | 5. `validate` | everything above | `report.json`, `report.md`; exit 1 on failure | local embeddings only |
 
@@ -35,7 +35,7 @@ structured field:
 - who uploads it and who is mentioned;
 - which uploads get voice notes, and which are hard cases.
 
-The writer (gpt-5-mini, or templates in mock mode) returns only a caption, notes, a photo prompt and a voice script per upload, in a narrow schema
+The writer (an LLM from one of three providers, or templates in mock mode) returns only a caption, notes, a photo prompt and a voice script per upload, in a narrow schema
 (`WrittenFamily`). Code then assembles `family.json`, fills in file paths and gives each
 speaker a distinct TTS voice. So a writer can make text worse, but it cannot change who was
 there or when, or quietly drop a hard case.
@@ -53,6 +53,78 @@ sentences from seeded phrase banks (`phrases.py`), Pillow placeholder photos and
 silent WAV with its `.script.txt` (which mock transcription replays). It needs no key, so the
 grader and CI can run the whole generator. `MOCK_MODELS=false` uses gpt-5-mini with Structured
 Outputs, the image model and the TTS model from `.env`.
+
+## v3: three writer providers and a persona engine (Milestone 4)
+
+v3 is ten times v2: **300 families, text only**. Two things are new, both about *how the text
+is written*, never about *what happened*.
+
+**Writers from three providers.** `generator/writers/` has one small module per provider, each
+using that provider's official SDK and its own structured-output feature, and each returning
+the same `WrittenFamily` model:
+
+| Provider | Module | Call | Model (env, checked 2026-12-01) | Price per 1M tokens in / out |
+|---|---|---|---|---|
+| OpenAI | `openai_writer.py` | `responses.parse(text_format=WrittenFamily)` | `GENERATOR_MODEL_OPENAI=gpt-6-luna` | $0.10 / $0.50 |
+| Anthropic | `anthropic_writer.py` | `messages.parse(output_format=WrittenFamily)` | `GENERATOR_MODEL_ANTHROPIC=claude-haiku-5-5` | $0.10 / $0.50 |
+| Google | `gemini_writer.py` | `models.generate_content(response_schema=WrittenFamily)` on Vertex AI | `GENERATOR_MODEL_GEMINI=gemini-3.8-flash` | $0.75 / $3.75 |
+
+The planner draws each family's provider from `writer_mix` in the config (seeded, stratified:
+100 families each in v3) and records it in `specs.json`. The provider and model that actually
+wrote a family go into `family.json` (`"generator": {"writer", "model"}`, which the collector
+ignores), `write_log.json` and the report. Gemini runs on Vertex AI with Application Default
+Credentials (`GCP_PROJECT`, `GEMINI_LOCATION=global`; the model is not served from us-east1),
+so it is billed to the Google Cloud project; `GEMINI_API_KEY` switches to the Gemini API.
+
+**Fallback.** A provider without credentials, or one that fails a family twice (an API error
+after the SDK's own retries, or text that fails the checks), hands that family to the OpenAI
+writer, and the log says why. One family's failure never stops the run: families are written
+in parallel (`GENERATOR_CONCURRENCY`, default 8), and a family that still fails is dropped
+and reported. The plan, and so every fact, is the same whichever provider writes.
+
+**Personas.** Each uploader gets a persona of five traits, sampled from the config with its
+own seeded stream (`generator/personas.py`):
+
+| Trait | Values (v3 weights) |
+|---|---|
+| verbosity | terse 10–30 words (2), moderate 30–70 (2), expansive 70–130 (1) |
+| warmth | reserved (1), warm (2), effusive (1) |
+| detail focus | sensory, people, places, objects (1 each) |
+| date style | precise, approximate, relative (1 each); never a different year than planned |
+| register | plain (2), formal, colloquial, heritage words (1 each) |
+
+The writer gets each uploader's persona as plain style sentences. **Personas change tone,
+never content**: the planner has already fixed every date, place and person, the instructions
+say the plan and the sparse rules win, and the checks reject notes that contradict them.
+Verbosity is weighted toward short notes because the 50 pilot descriptions are short and
+uneven (median about 22 words, length CV 0.64) while v2's single writer produced about 72
+words every time (CV 0.08). The template writer (mock mode) follows verbosity only.
+
+**Text only.** `media: placeholder` makes the generator's free placeholders even in real mode:
+a caption-coloured photo per upload, and a short silent WAV plus its `.script.txt` per voice
+note, which mock transcription replays. v3 can therefore still be ingested by the app with
+stub models at no cost. v3's media are placeholders, not photos or speech.
+
+### What v3 changes for the recall model, and what it does not
+
+Be precise about this in the Q&A. The recall model's features come from the plan, not the
+prose: date, life period, emotional weight, the number of verified facts (date, place,
+people), conflicts, people, voice-note presence and graph connectivity
+(`reminisce_common.features.memory_infos_from_family`). The simulator draws outcomes from the
+hidden ground truth. So **writer and persona text diversity does not reach the recall model**;
+a v3 written by templates and a v3 written by three LLMs give the recall model the same rows.
+The model's gains come from **more families, memories and simulated timelines** (333 simulated
+people instead of 33), which the free planner and simulator provide.
+
+Text diversity matters where text is read: retrieval, chat and event linking. We measure it
+there and against real data:
+
+- `style_diversity` (a new corpus check, below) and the report's style table: note length and
+  vocabulary by writer and by persona trait;
+- [`examples/synthetic_vs_real.md`](examples/synthetic_vs_real.md): length, facts per item and
+  per 100 words, people per item, first-person share and vocabulary for v3 (by writer and
+  persona) against the 50 pilot descriptions, aggregates only
+  (`python -m generator.compare_real`).
 
 ## The config: what controls diversity
 
@@ -108,6 +180,7 @@ for families that passed, so no money is spent on a family that gets dropped.
 | `isolation` | family | a ground-truth field or value (`forgetting_rule`, `power_law`, ...) appears in `family.json` | the system must never see its own answers |
 | `content` | family | clinical or diagnostic words (dementia, diagnosis, symptom, ...), or a person's name in a photo prompt | no clinical claims; image models should not be asked for named people |
 | `template_collapse` | corpus | the share of distinct 5-word phrases used by two or more families is above the limit | a writer falling back to one template across families |
+| `style_diversity` | corpus | note lengths barely vary (length CV below `min_length_cv`), or terse personas write as much as expansive ones | a writer ignoring the personas; v2's one-writer text has CV 0.078, v3's limit is 0.2 |
 | `coverage` | corpus | any category's realized share is more than 0.12 away from its target | the diversity the config promised is the diversity delivered |
 | `hard_cases` | corpus | a label is not realized in the data, or there are fewer than the config asks for | the hard cases calibration depends on actually exist |
 | `isolation_files` | corpus | the ground-truth folder is under a `synthetic/` folder or inside the dataset, or any dataset JSON has a ground-truth field | ground truth stays out of every pipeline container |
@@ -163,13 +236,27 @@ succeeded on retry; the blocked attempt may also have been billed (about $0.05).
 dataset uses ($0.14, not the abandoned retries) and the media of the final media run, not two
 photos made before that run was restarted with concurrent calls ($0.11).
 
-## Scaling to 300 families
+## Scaling to 300 families (v3)
 
-Change `families: 30` to `families: 300` and raise `max_cost_usd` (about $150, almost all
-photos). No
-code changes. The planner, the stratified allocation and every check work the same. Above 15
-families the rate checks are active, so they get more reliable as the dataset grows. Each family
-is written and checked independently, so a later version could write families in parallel.
+`configs/synthetic/v3.yaml` is v2 with `families: 300`, the same diversity targets, the
+writer mix and personas, and `media: placeholder`. With real photos and speech 300 families
+would cost about $150; text only, the estimate is **$2.73 before retries** (OpenAI $0.30,
+Anthropic $0.29, Gemini $2.14; `generator estimate` prints it from `specs.json` without any
+call). Families are written in parallel.
+
+Scaling surfaced two planner bugs that 30 families never hit, both fixed in `plan.py` and
+tested: a decade date ("1940s", read as 1940) could start before the focal person's birth, and
+a hard case that shifts a date by a year or two could move it before the birth of someone in
+the memory. Each made a family fail the consistency check on every retry (13 of 300 in the
+first mock run); with the fixes all 300 pass. v2's plan is unchanged.
+
+```bash
+make synth CONFIG=configs/synthetic/v3.yaml                       # mock: free, any machine
+generator estimate --config configs/synthetic/v3.yaml --out data/synthetic/generated/v3
+MOCK_MODELS=false make synth CONFIG=configs/synthetic/v3.yaml     # real writers (cost guard)
+```
+
+The v3 report: [`examples/synthetic_report_v3.md`](examples/synthetic_report_v3.md).
 
 ## How Milestone 3 uses it
 
@@ -181,16 +268,22 @@ on disk.
 ## Q&A notes (two sentences each)
 
 **How does generation scale?**
-The dataset is defined by a YAML config, so going from 30 to 300 families is one number and a
-cost limit. Every step reads and writes files and caches model responses, so it runs the same
+The dataset is defined by a YAML config, so going from 30 to 300 families (v3) is one number
+and a cost limit, and families are written in parallel. Every step reads and writes files and caches model responses, so it runs the same
 on a laptop or as a Vertex AI component.
 
 **How do you know the generated data is good?**
-Eleven automatic checks run on every dataset: schema, the collector's consistency rules, narrative
-quality, life-period coherence, near-duplicates, template collapse, diversity coverage, hard
+Twelve automatic checks run on every dataset: schema, the collector's consistency rules, narrative
+quality, life-period coherence, near-duplicates, template collapse, style diversity, diversity coverage, hard
 cases, ground-truth isolation (checked per family and for the whole dataset) and clinical
 wording. A failing family is rewritten with the
 problems fed back, then dropped, and the report records all of it.
+
+**Why three writer providers and personas, if the recall model never sees the text?**
+The recall model's features come from the plan, so it gains from more families, not from
+prose. The prose is what retrieval, chat and event linking read, and one model with one
+voice made every note about 72 words long. Three providers and five persona traits make the
+text vary the way real descriptions do, which the synthetic-vs-real table measures.
 
 **How is diversity controlled?**
 The config sets targets for background, home country, birth decade, family structure, life

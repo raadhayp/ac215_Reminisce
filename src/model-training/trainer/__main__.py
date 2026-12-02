@@ -4,7 +4,10 @@
     python -m trainer train       --data DIR|gs://  --config configs/NAME.yaml --out DIR|gs://
                                   [--eval-split val|test] [--alias candidate]
     python -m trainer experiments --data DIR [--steps E1,E2,E3,select,E4,E5,final,policy]
-    python -m trainer report      (results JSON -> docs/examples/experiments.md)
+                                  [--results-dir DIR|gs://] [--figures-dir DIR]
+                                  [--e3-families hlr,mlp]
+    python -m trainer report      [--results-dir DIR] [--out FILE]
+                                  (results JSON -> docs/examples/experiments.md)
 
 Pipeline steps (src/ml-workflow and `make pipeline-local`; see trainer/pipeline_steps.py):
 
@@ -81,8 +84,30 @@ def cmd_train(args) -> int:
     return 0
 
 
+def _e3_results() -> tuple[list[dict], str]:
+    """E3 results: E3.json, else the per-family E3-<family>.json files from Vertex AI jobs.
+
+    With neither, selection uses the E1 default-settings runs and says so.
+    """
+    if (experiments.RESULTS / "E3.json").is_file():
+        return experiments.load("E3"), "E3"
+    parts = sorted(experiments.RESULTS.glob("E3-*.json"))
+    if parts:
+        return [r for f in parts for r in experiments.load(f.stem)], "E3 (per-family jobs)"
+    return experiments.load("E1"), "none: E3 not run, E1 default settings used"
+
+
 def cmd_experiments(args) -> int:
-    """Run the requested experiment steps in order, saving each step's results."""
+    """Run the requested experiment steps in order, saving each step's results.
+
+    --results-dir may be a gs:// URI (a Vertex AI job): results are written to a local
+    folder first and uploaded at the end.
+    """
+    remote = io.is_remote(args.results_dir) if args.results_dir else False
+    if args.results_dir:
+        experiments.RESULTS = Path(tempfile.mkdtemp()) if remote else Path(args.results_dir)
+    if args.figures_dir:
+        experiments.FIGURES = Path(args.figures_dir)
     df, manifest = load_features(args.data)
     dv = manifest["data_version"]
     steps = [s.strip() for s in args.steps.split(",")]
@@ -91,10 +116,13 @@ def cmd_experiments(args) -> int:
     if "E2" in steps:
         experiments.save("E2", experiments.e2(df, dv))
     if "E3" in steps:
-        experiments.save("E3", experiments.e3(df, dv))
+        fams = tuple(_csv(args.e3_families)) if args.e3_families else experiments.TUNABLE
+        name = "E3" if fams == experiments.TUNABLE else "E3-" + "-".join(fams)
+        experiments.save(name, experiments.e3(df, dv, fams))
     if "select" in steps:
+        e3, tuning = _e3_results()
         experiments.save(
-            "selection", experiments.select(experiments.load("E1"), experiments.load("E3"))
+            "selection", {**experiments.select(experiments.load("E1"), e3), "tuning": tuning}
         )
     selection = (
         experiments.load("selection")
@@ -138,12 +166,28 @@ def cmd_experiments(args) -> int:
                     model, patients, families, seeds, args.policy_sessions
                 ),
             )
+    if remote:
+        io.upload_dir(experiments.RESULTS, args.results_dir)
     return 0
 
 
 def cmd_report(args) -> int:
-    """Regenerate docs/examples/experiments.md from the saved results."""
-    out = report.write(REPO / "docs" / "examples" / "experiments.md")
+    """Regenerate docs/examples/experiments.md (or --out) from the saved results.
+
+    With --compare label=DIR,label=DIR, write a side-by-side page of those folders instead.
+    """
+    if args.compare:
+        versions = dict(item.split("=", 1) for item in _csv(args.compare))
+        out = report.compare(
+            {k: Path(v) for k, v in versions.items()}, Path(args.out), args.note or ""
+        )
+        print(f"wrote {out}")
+        return 0
+    if args.results_dir:
+        experiments.RESULTS = Path(args.results_dir)
+    out = report.write(
+        Path(args.out) if args.out else REPO / "docs" / "examples" / "experiments.md"
+    )
     print(f"wrote {out}")
     return 0
 
@@ -206,7 +250,18 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     e.add_argument("--model-out", default=None, help="where to save the selected model")
     e.add_argument("--policy-seeds", type=int, default=10)
     e.add_argument("--policy-sessions", type=int, default=30)
-    sub.add_parser("report", help="write docs/examples/experiments.md")
+    e.add_argument("--results-dir", default=None, help="default experiments/results (or gs://)")
+    e.add_argument("--figures-dir", default=None, help="default docs/examples/figures")
+    e.add_argument(
+        "--e3-families", default=None, help="E3 for these families only (Vertex fan-out)"
+    )
+    rp = sub.add_parser("report", help="write docs/examples/experiments.md")
+    rp.add_argument("--results-dir", default=None)
+    rp.add_argument("--out", default=None)
+    rp.add_argument(
+        "--compare", default=None, help="v2=DIR,v3=DIR: side-by-side page (needs --out)"
+    )
+    rp.add_argument("--note", default=None, help="a line shown under the --compare title")
     s = sub.add_parser("simulate", help="simulated sessions from synthetic/ + ground_truth/")
     s.add_argument("--inputs", required=True)
     s.add_argument("--out", required=True)
