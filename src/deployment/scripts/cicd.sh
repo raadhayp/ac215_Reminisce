@@ -20,6 +20,7 @@
 #       roles/artifactregistry.writer   AR repo  push images (deploy.sh build)
 #       roles/iam.serviceAccountUser    $RUN_SA  deploy services/jobs that run as reminisce-run
 #       roles/storage.objectUser        bucket   upload db/migrations, read the production model pointer
+#                                                (condition: runtime/db/ and models/recall/ only)
 #   - roles/iam.workloadIdentityUser on that service account for the principal set of this
 #     repository's id (the provider's condition above is checked first)
 # Then prints the GitHub Actions variables cd.yml reads, and sets them with `gh variable set`
@@ -94,8 +95,14 @@ iam "${G[@]}" artifacts repositories add-iam-policy-binding "$AR_REPO" --locatio
   --member "$MEMBER" --role roles/artifactregistry.writer
 iam "${G[@]}" iam service-accounts add-iam-policy-binding "$RUN_SA_EMAIL" --member "$MEMBER" \
   --role roles/iam.serviceAccountUser
+# Only the two prefixes CD touches (deploy.sh migrate writes runtime/db/; services reads
+# models/recall/production.json), never the DVC remote. Drop the old whole-bucket binding first.
+"${G[@]}" storage buckets remove-iam-policy-binding "gs://$GCS_BUCKET" --member "$MEMBER" \
+  --role roles/storage.objectUser --condition None >/dev/null 2>&1 || true
+PREFIX="projects/_/buckets/$GCS_BUCKET/objects"
 iam "${G[@]}" storage buckets add-iam-policy-binding "gs://$GCS_BUCKET" --member "$MEMBER" \
-  --role roles/storage.objectUser --condition None
+  --role roles/storage.objectUser \
+  --condition "title=cd-db-and-models-only,description=CD writes migrations and reads the model pointer,expression=resource.name.startsWith(\"$PREFIX/$RUNTIME_PREFIX/db/\") || resource.name.startsWith(\"$PREFIX/models/recall/\")"
 
 say "cd.yml in $REPO (id $REPO_ID) may act as $DEPLOY_SA_NAME"
 iam "${G[@]}" iam service-accounts add-iam-policy-binding "$DEPLOY_SA_EMAIL" \
