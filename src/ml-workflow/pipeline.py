@@ -146,7 +146,7 @@ def recall_pipeline(
     inputs_uri: str,
     models_root: str,
     data_version: str = "",
-    generated: str = "v2",
+    generated: str = "v2,v3",
     seeds: str = "1,2,3",
     sessions: int = 30,
     config: str = "configs/recall.yaml",

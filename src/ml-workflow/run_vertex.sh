@@ -9,7 +9,7 @@ set -euo pipefail
 : "${GCP_PROJECT:?set GCP_PROJECT}" "${GCS_BUCKET:?set GCS_BUCKET}"
 export GCP_PROJECT GCS_BUCKET GCP_REGION="${GCP_REGION:-us-east1}"
 export WANDB_ENTITY="${WANDB_ENTITY:-}" WANDB_BASE_URL="${WANDB_BASE_URL:-}"
-GENERATED="${GENERATED:-v2}"
+GENERATED="${GENERATED:-v2,v3}"
 
 HASH="$(uv run --project src/session-simulator --frozen python -c \
   "from pathlib import Path; from simulator.patient import inputs_hash; \

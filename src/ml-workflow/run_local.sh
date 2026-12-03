@@ -33,7 +33,8 @@ echo "== simulate";  "${TR[@]}" simulate --inputs "$INPUTS" --out "$OUT/dataset"
 echo "== featurize"; "${TR[@]}" featurize --data "$OUT/dataset" --out "$OUT/features"
 echo "== train";     "${TR[@]}" train --data "$OUT/features" --config src/model-training/configs/recall.yaml \
                        --out "$OUT/model" --alias candidate | tail -3
-echo "== evaluate";  "${TR[@]}" evaluate --data "$OUT/features" --model "$OUT/model" --out "$OUT/evaluation"
+echo "== evaluate";  "${TR[@]}" evaluate --data "$OUT/features" --model "$OUT/model" --out "$OUT/evaluation" \
+                       --models-root "$OUT/registry"
 echo "== register";  "${TR[@]}" register --model "$OUT/model" --evaluation "$OUT/evaluation" \
                        --models-root "$OUT/registry"
 echo "registry: $OUT/registry (production.json exists only if the gate passed)"
