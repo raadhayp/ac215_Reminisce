@@ -88,7 +88,9 @@ def evaluate(features: str, model_dir: str, out: str, models_root: str | None = 
     The per-memory baseline is fitted on the same training families and scored on the same
     validation families, so the comparison is like for like. With `models_root`, the current
     production model (if any) is re-scored on these same validation rows too, so register
-    compares the two models on one dataset even when the data version has changed.
+    compares the two models on one dataset even when the data version has changed. After such
+    a change some of these rows may come from production's own training families
+    (data.assign_splits moves cut points), which favours production.
     """
     from trainer.__main__ import load_features
 
