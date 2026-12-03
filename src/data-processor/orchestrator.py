@@ -320,8 +320,23 @@ def _merge_into_event(
     logger: logging.Logger,
     ctx: dict,
 ) -> None:
-    """Add a new upload's facts to an existing event and put disagreeing facts in a group."""
+    """Add a new upload's facts to an existing event and put disagreeing facts in a group.
+
+    Unverified (model) facts the event already has, e.g. from the same scene, are not repeated.
+    """
     event_id = match.event_id
+    stored = db.fetch_all(
+        conn,
+        """SELECT field, value FROM facts
+           WHERE family_id = %(family_id)s AND event_id = %(id)s AND retired_at IS NULL""",
+        family_id=family_id,
+        id=event_id,
+    )
+    facts = [
+        f
+        for f in facts
+        if f.verified or not any(extract.same_fact(f, e["field"], e["value"]) for e in stored)
+    ]
     existing = [
         link.ExistingFact(
             str(r["id"]),
@@ -739,19 +754,6 @@ def add_voice_note(conn: psycopg.Connection, photo: dict, voice: dict, logger) -
         _check_media(conn, family_id, str(photo["id"]), scene, transcript, notes, logger, ctx)
     with log_step(logger, "resolve", **ctx):
         uploader_id, person_ids, facts = _resolve_people(conn, voice, notes, facts, logger)
-    # Unverified (model) facts the event already has, e.g. from the same scene, are not repeated.
-    existing = db.fetch_all(
-        conn,
-        """SELECT field, value FROM facts
-           WHERE family_id = %(family_id)s AND event_id = %(id)s AND retired_at IS NULL""",
-        family_id=family_id,
-        id=event_id,
-    )
-    facts = [
-        f
-        for f in facts
-        if f.verified or not any(extract.same_fact(f, e["field"], e["value"]) for e in existing)
-    ]
     match = link.EventCandidate(event_id, 1.0, None, frozenset())
     _merge_into_event(conn, family_id, match, facts, item_id, uploader_id, run_id, logger, ctx)
     _attach(conn, family_id, event_id, person_ids, [item_id])

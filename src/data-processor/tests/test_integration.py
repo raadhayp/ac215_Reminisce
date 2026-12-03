@@ -846,3 +846,40 @@ def test_non_latin_names_resolve_to_different_people(test_db, pool, logger):
         )
     assert resolved["李小龙"] == ids["李小龙"] and resolved["王芳"] == ids["王芳"]
     assert resolved["Ольга"] not in ids.values()  # a new, unconfirmed person
+
+
+def test_a_linked_upload_does_not_repeat_model_facts(test_db, pool, logger):
+    """A second upload linked to an event adds no copy of a model fact the event has."""
+    import orchestrator
+    from reminisce_common.schemas import Fact
+    from steps import link
+
+    family, base = load_family(test_db, "fam-russo")
+    with pool.connection() as conn:
+        seed_family(conn, family)
+        item = register(conn, family, base, memory(family, "r02")["uploads"][0], with_audio=False)
+        event = db.execute(
+            conn,
+            """INSERT INTO memory_events (family_id, title, summary)
+               VALUES (%(family_id)s, 'Lake', 'At the lake.') RETURNING id::text""",
+            family_id="fam-russo",
+        )["id"]
+        db.execute(
+            conn,
+            """INSERT INTO facts (family_id, event_id, field, value, source, verified)
+               VALUES (%(family_id)s, %(e)s, 'detail', 'a rowing boat', 'vlm', false)""",
+            family_id="fam-russo",
+            e=event,
+        )
+        new = [
+            Fact(field="detail", value="A rowing boat", source="vlm", verified=False),
+            Fact(field="detail", value="a picnic", source="vlm", verified=False),
+        ]
+        match = link.EventCandidate(event, 1.0, None, frozenset())
+        orchestrator._merge_into_event(conn, "fam-russo", match, new, item, None, None, logger, {})
+        values = db.fetch_all(
+            conn,
+            "SELECT value FROM facts WHERE family_id = %(family_id)s ORDER BY value",
+            family_id="fam-russo",
+        )
+    assert [v["value"] for v in values] == ["a picnic", "a rowing boat"]
