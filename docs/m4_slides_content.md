@@ -258,7 +258,8 @@ needed; captions in brackets.
 11. **How did the MLP get to production?** Through the pipeline's register gate. A Vertex AI
     run retrained it on v3 and got the experiment's numbers again (val AUC 0.664, log-loss
     0.633). The gate re-scores the old logistic model on the same validation rows (log-loss
-    0.640), so the comparison is like for like. The MLP won, and Cloud Run now serves it.
+    0.640), the same rows for both. Caveat: adding v3 moved 4 of the logistic's training
+    families into validation, which favours it; the MLP still won, and Cloud Run serves it.
 12. **What does the follow-up add if healthy adults recall almost everything?** It checks that
     our logging, scoring and simulator match real people at a known gap. They did not: every
     cue was unaided, while the M3 logistic model predicted 0.51 and the simulator 0.44, a calibration gap

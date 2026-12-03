@@ -15,8 +15,10 @@ at a higher hint level carry no unaided label and are not training rows.
   generated; baseline and random policies; 3 seeds; 30 sessions each). Every W&B run records
   the dataset's version ID.
 - Split **by family** (held-out people), never by row: 60 / 20 / 20 train / validation /
-  test, stratified by forgetting rule, assigned by a hash of the family id so it never
-  changes between runs.
+  test, stratified by forgetting rule, by sorting families on a hash of their id and cutting
+  60/20/20. The same data gives the same split on every run, but adding families moves the
+  cut points: from v2 to v2+v3, 8 of the 33 shared families changed split. A fixed hash
+  threshold per split (M5) would keep a family's split across data versions.
 - All model choices use **validation** only. The test set is scored **once**, for the
   selected model only.
 

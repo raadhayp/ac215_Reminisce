@@ -49,7 +49,7 @@ or in the console: Vertex AI → Pipelines.
 | `WANDB_ENTITY`, `WANDB_BASE_URL`, `WANDB_PROJECT` | `pipeline.py` | W&B settings passed to the steps (online only) |
 | `GCS_BUCKET`, `GCP_REGION` | `run.py`, `run_vertex.sh` | pipeline root, inputs and models; region default `us-east1` |
 | `TRAIN_SA` | `run.py` | service account the steps run as (default `reminisce-train`) |
-| `GENERATED` | `run_vertex.sh` | generated dataset the simulator uses (default `v2`) |
+| `GENERATED` | `run_vertex.sh` | generated datasets the simulator uses (default `v2,v3`, what production was trained on) |
 | `PIPELINE_LOCAL_DIR`, `LOCAL_INPUTS` | `run_local.sh` | output folder (default `data/simulated/pipeline-local`); `mock` forces template inputs |
 
 `make pipeline-compile` unsets `GCP_PROJECT`, `TRAINER_IMAGE`, `WANDB_ENTITY` and

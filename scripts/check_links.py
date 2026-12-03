@@ -2,10 +2,13 @@
 
     python3 scripts/check_links.py README.md docs/*.md docs/*/*.md
 
-External links (http, https, mailto) are not fetched. Exits 1 and lists every broken link.
+With no arguments (run from the repo root) it checks README.md and every tracked Markdown
+file under docs/. External links (http, https, mailto) are not fetched. Exits 1 and lists
+every broken link.
 """
 
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -65,6 +68,9 @@ def broken_links(path: Path) -> list[str]:
 
 
 def main(paths: list[str]) -> int:
+    if not paths:  # git's "*" also matches "/", so this covers docs/ at every depth
+        cmd = ["git", "ls-files", "README.md", "docs/*.md"]
+        paths = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout.split()  # noqa: S603, S607
     problems = [p for name in paths for p in broken_links(Path(name))]
     print("\n".join(problems) or f"all relative links resolve ({len(paths)} files)")
     return 1 if problems else 0

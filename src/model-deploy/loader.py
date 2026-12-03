@@ -4,7 +4,7 @@ Two sources, in order:
 1. MODEL_URI: a model directory, local (`/models/release/recall`, the docker compose default)
    or in our bucket (`gs://<bucket>/models/recall/<version>/`). This is what Cloud Run and
    docker compose use.
-2. Otherwise the W&B Model Registry: artifact RECALL_ARTIFACT (e.g. `recall-logistic`) at alias
+2. Otherwise the W&B Model Registry: artifact RECALL_ARTIFACT (e.g. `recall-mlp`) at alias
    RECALL_MODEL_ALIAS (default `production`) in WANDB_ENTITY/WANDB_PROJECT.
 
 Either way the directory holds what the trainer saved (`meta.json` + the family's files), and
@@ -29,7 +29,7 @@ class RecallSettings(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore", protected_namespaces=())
 
     model_uri: str = ""
-    recall_artifact: str = "recall-logistic"
+    recall_artifact: str = "recall-mlp"
     recall_model_alias: str = "production"
     wandb_entity: str = ""
     wandb_project: str = "reminisce-recall"

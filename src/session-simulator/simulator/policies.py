@@ -41,7 +41,9 @@ class BaselinePolicy:
     name = "baseline"
 
     def __init__(self, order_seed: int = 42):
-        self.order_seed = order_seed  # BASELINE_SEED in .env.example
+        # Must equal the api-service's BASELINE_SEED default (42, reminisce_common.config), so the
+        # simulated baseline uses the same memory order as the served one.
+        self.order_seed = order_seed
 
     def next_cue(self, state: CueState) -> tuple[str, int] | None:
         """Next memory in the fixed order that was not cued in this session yet."""

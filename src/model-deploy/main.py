@@ -96,11 +96,10 @@ def to_frame(rows: list[Features], model) -> pd.DataFrame:
             raise HTTPException(422, f"row {i}: non-finite values for {bad}")
         if row[DELTA] < 0:
             raise HTTPException(422, f"row {i}: {DELTA} must be >= 0")
-    # Only the columns the model reads (plus a caller-sent log delta); extra keys are ignored.
-    keep = [*need, "log_delta_days"]
-    df = pd.DataFrame([{"bias": 1.0, **{k: row[k] for k in keep if k in row}} for row in rows])
-    if "log_delta_days" not in df:
-        df["log_delta_days"] = df[DELTA].clip(lower=0).map(math.log1p)
+    # Only the columns the model reads; extra keys (a caller-sent log_delta_days too) are ignored.
+    df = pd.DataFrame([{"bias": 1.0, **{k: row[k] for k in need}} for row in rows])
+    # Always derived, as build_features does (delta_days >= 0 was checked above).
+    df["log_delta_days"] = df[DELTA].map(math.log1p)
     return df
 
 

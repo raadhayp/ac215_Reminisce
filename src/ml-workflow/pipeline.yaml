@@ -4,7 +4,7 @@
 # Inputs:
 #    config: str [Default: 'configs/recall.yaml']
 #    data_version: str [Default: '']
-#    generated: str [Default: 'v2']
+#    generated: str [Default: 'v2,v3']
 #    inputs_uri: str
 #    models_root: str
 #    seeds: str [Default: '1,2,3']
@@ -323,7 +323,7 @@ root:
         isOptional: true
         parameterType: STRING
       generated:
-        defaultValue: v2
+        defaultValue: v2,v3
         isOptional: true
         parameterType: STRING
       inputs_uri:

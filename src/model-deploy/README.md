@@ -27,7 +27,8 @@ The directory is exactly what the trainer saves, and loading goes through the tr
 Each row needs every name in the model's feature list (`GET /model` → `required_inputs`) plus
 `delta_days`. api-service builds rows with `reminisce_common.features.build_features`, the same
 function training used, so there is no train/serve skew. Missing names, non-numbers or a
-negative `delta_days` return 422 with the reason.
+negative `delta_days` return 422 with the reason. `log_delta_days` is always computed here as
+`log1p(delta_days)`; a value sent by the caller is ignored.
 
 ## Logs
 
@@ -47,7 +48,7 @@ docker compose up recall-service   # http://localhost:8200/model
 |---|---|
 | `RECALL_PORT` | HTTP port (container start command; required) |
 | `MODEL_URI` | model directory or `gs://` URI; empty = the W&B registry |
-| `RECALL_ARTIFACT`, `RECALL_MODEL_ALIAS` | W&B registry artifact and alias (default `recall-logistic`, `production`) |
+| `RECALL_ARTIFACT`, `RECALL_MODEL_ALIAS` | W&B registry artifact and alias (default `recall-mlp`, `production`) |
 | `WANDB_API_KEY`, `WANDB_ENTITY`, `WANDB_PROJECT`, `WANDB_BASE_URL` | the W&B registry, only when `MODEL_URI` is empty |
 | `LOG_DIR`, `LOG_LEVEL`, `GCP_PROJECT` | logs (the project fills the Cloud Trace field) |
 

@@ -180,7 +180,7 @@ services:
   recall-service:
     environment:
       MODEL_URI: ${MODEL_URI:-/models/release/recall}
-      RECALL_ARTIFACT: ${RECALL_ARTIFACT:-recall-logistic}
+      RECALL_ARTIFACT: ${RECALL_ARTIFACT:-recall-mlp}
       RECALL_MODEL_ALIAS: ${RECALL_MODEL_ALIAS:-production}
       RECALL_PORT: ${RECALL_PORT:-8200}
       WANDB_PROJECT: ${WANDB_PROJECT:-reminisce-recall}

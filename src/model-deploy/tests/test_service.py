@@ -58,6 +58,12 @@ def test_extra_keys_are_ignored(client, one_row):
     assert extra["p"] == plain["p"]
 
 
+def test_log_delta_comes_from_delta_days(client, one_row):
+    plain = client.post("/predict", json={"features": one_row}).json()
+    sent = client.post("/predict", json={"features": {**one_row, "log_delta_days": 99.0}}).json()
+    assert sent["p"] == plain["p"]
+
+
 def test_too_many_keys_is_422(client, one_row):
     padded = {**one_row, **{f"x{i}": 0.0 for i in range(64)}}
     assert client.post("/predict", json={"features": padded}).status_code == 422
@@ -101,7 +107,7 @@ def test_loads_production_alias_from_wandb(tmp_path, monkeypatch):
     monkeypatch.setattr(wandb, "Api", Api)
     settings = loader.RecallSettings(model_uri="", wandb_entity="team")
     loaded = loader.load(settings)
-    assert asked["name"] == "team/reminisce-recall/recall-logistic:production"
+    assert asked["name"] == "team/reminisce-recall/recall-mlp:production"
     assert (loaded.source, loaded.registry_alias, loaded.registry_version) == (
         "wandb",
         "production",
