@@ -807,7 +807,10 @@ def process_item(pool, item_id: str, logger: logging.Logger) -> str:
             with (
                 conn.transaction(),
                 log_step(
-                    logger, "process_upload", item_id=ids[0], run_id=str(root["pipeline_run_id"])
+                    logger,
+                    "process_upload",
+                    item_id=ids[0],
+                    run_id=str(root["pipeline_run_id"]) if root["pipeline_run_id"] else None,
                 ),
             ):
                 if late:

@@ -668,6 +668,29 @@ def test_only_stale_processing_items_are_retried(test_db, pool, logger):
     assert status == "processing"
 
 
+def test_a_child_of_a_photo_leased_elsewhere_is_skipped(test_db, pool, logger):
+    """A voice note added while another instance processes its photo waits for the photo."""
+    import orchestrator
+
+    family, base = load_family(test_db, "fam-russo")
+    upload = memory(family, "r02")["uploads"][0]
+    with pool.connection() as conn:
+        seed_family(conn, family)
+        photo = register(conn, family, base, upload, with_audio=False)
+        db.execute(
+            conn,
+            """UPDATE media_items SET status = 'processing', updated_at = now()
+               WHERE family_id = %(family_id)s AND id = %(id)s""",
+            family_id="fam-russo",
+            id=photo,
+        )
+        voice = _add_voice_note(conn, family, base, upload, photo)
+    assert orchestrator.process_item(pool, voice, logger) == "processing"
+    with pool.connection() as conn:
+        media = _media_rows(conn, "fam-russo")
+    assert media[photo]["status"] == "processing" and media[voice]["status"] == "pending"
+
+
 def test_a_done_item_is_not_processed_again(test_db, pool, logger):
     import orchestrator
 
