@@ -727,6 +727,45 @@ def test_a_fact_conflicting_with_two_facts_makes_one_group(test_db, pool, logger
     assert [(g["conflict_group"] is not None, g["n"]) for g in groups] == [(True, 3)]
 
 
+def test_two_new_facts_conflicting_with_one_fact_share_its_group(test_db, pool, logger):
+    """'1992' and '1993' both disagree with the stored '1991': one group of three, not a
+    one-member group and an ungrouped conflict."""
+    import orchestrator
+    from reminisce_common.schemas import Fact
+    from steps import link
+
+    family, base = load_family(test_db, "fam-russo")
+    with pool.connection() as conn:
+        seed_family(conn, family)
+        item = register(conn, family, base, memory(family, "r02")["uploads"][0], with_audio=False)
+        event = db.execute(
+            conn,
+            """INSERT INTO memory_events (family_id, title, summary)
+               VALUES (%(family_id)s, 'Lake', 'At the lake.') RETURNING id::text""",
+            family_id="fam-russo",
+        )["id"]
+        db.execute(
+            conn,
+            """INSERT INTO facts (family_id, event_id, field, value, source, verified)
+               VALUES (%(family_id)s, %(e)s, 'date', '1991', 'family_upload', true)""",
+            family_id="fam-russo",
+            e=event,
+        )
+        new = [
+            Fact(field="date", value=v, source="family_upload", verified=True)
+            for v in ("1992", "1993")
+        ]
+        match = link.EventCandidate(event, 1.0, None, frozenset())
+        orchestrator._merge_into_event(conn, "fam-russo", match, new, item, None, None, logger, {})
+        groups = db.fetch_all(
+            conn,
+            """SELECT conflict_group, count(*) AS n FROM facts
+               WHERE family_id = %(family_id)s GROUP BY conflict_group""",
+            family_id="fam-russo",
+        )
+    assert [(g["conflict_group"] is not None, g["n"]) for g in groups] == [(True, 3)]
+
+
 def _media_flags(pool, family_id):
     with pool.connection() as conn:
         return db.fetch_all(

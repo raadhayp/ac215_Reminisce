@@ -353,9 +353,11 @@ def _merge_into_event(
     id_of = dict(zip(keep_idx, new_ids, strict=True))
     # One group per new fact: a fact that disagrees with several existing facts joins them
     # all, and any groups those facts were already in are merged into it (no one-member group).
+    # group_of tracks each old fact's current group, so a later new fact sees earlier merges.
+    group_of = {e.id: e.conflict_group for e in existing}
     for i in sorted({i for i, _ in conflicts}):
         olds = [old for j, old in conflicts if j == i]
-        old_groups = sorted({o.conflict_group for o in olds if o.conflict_group})
+        old_groups = sorted({group_of[o.id] for o in olds if group_of[o.id]})
         group = old_groups[0] if old_groups else str(uuid.uuid4())
         db.execute(
             conn,
@@ -367,6 +369,9 @@ def _merge_into_event(
             ids=[o.id for o in olds] + [id_of[i]],
             groups=old_groups,
         )
+        for e in existing:
+            if e in olds or group_of[e.id] in old_groups:
+                group_of[e.id] = group
         log(
             logger,
             f"conflict on {olds[0].field}: facts {[o.id for o in olds]} vs new fact "
