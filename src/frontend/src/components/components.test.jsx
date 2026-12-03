@@ -10,7 +10,7 @@ import { PageHeader } from './PageHeader.jsx'
 import { SegmentedControl } from './SegmentedControl.jsx'
 import { Sheet } from './Sheet.jsx'
 import { Skeleton } from './Skeleton.jsx'
-import { Async, ComingSoon, Empty, ErrorState, Loading } from './States.jsx'
+import { Async, Empty, ErrorState, Loading } from './States.jsx'
 import { ToastProvider } from './Toast.jsx'
 import { useToast } from './toastContext.js'
 
@@ -37,14 +37,14 @@ describe('Button', () => {
     expect(btn).toHaveClass('btn--primary')
   })
 
-  it('renders an icon and block width', () => {
+  it('renders an icon and a size', () => {
     const { container } = render(
-      <Button icon="upload" block size="lg">
+      <Button icon="upload" size="lg">
         Upload
       </Button>,
     )
     expect(container.querySelector('svg.icon')).toBeInTheDocument()
-    expect(screen.getByRole('button')).toHaveClass('btn--block', 'btn--lg')
+    expect(screen.getByRole('button')).toHaveClass('btn--lg')
   })
 })
 
@@ -59,15 +59,14 @@ describe('Card and PageHeader', () => {
     expect(card).toHaveClass('card', 'card--sunken')
   })
 
-  it('renders a heading, lede and actions', () => {
+  it('renders a heading and lede', () => {
     render(
-      <PageHeader title="Title" actions={<button>Act</button>}>
+      <PageHeader title="Title">
         Lede text
       </PageHeader>,
     )
     expect(screen.getByRole('heading', { level: 2, name: 'Title' })).toBeInTheDocument()
     expect(screen.getByText('Lede text')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Act' })).toBeInTheDocument()
   })
 })
 
@@ -97,27 +96,24 @@ describe('Badge and FactBadge', () => {
 })
 
 describe('Field', () => {
-  it('links the label, hint and error to the control', () => {
+  it('links the label and hint to the control', () => {
     render(
-      <Field label="Name" hint="Your first name" error="Required" optional>
+      <Field label="Name" hint="Your first name" optional>
         <input />
       </Field>,
     )
     const input = screen.getByLabelText(/Name/)
-    expect(input).toHaveAccessibleDescription('Your first name Required')
-    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(input).toHaveAccessibleDescription('Your first name')
     expect(screen.getByText('(optional)')).toBeInTheDocument()
   })
 
-  it('leaves the control valid without an error', () => {
+  it('keeps a description the control already had', () => {
     render(
       <Field label="Place">
         <input aria-describedby="outside" />
       </Field>,
     )
-    const input = screen.getByLabelText('Place')
-    expect(input).not.toHaveAttribute('aria-invalid')
-    expect(input).toHaveAttribute('aria-describedby', 'outside')
+    expect(screen.getByLabelText('Place')).toHaveAttribute('aria-describedby', 'outside')
   })
 })
 
@@ -151,14 +147,13 @@ describe('Sheet', () => {
   it('opens as a labelled dialog and closes from the button, Escape and backdrop', async () => {
     const onClose = vi.fn()
     render(
-      <Sheet title="Details" onClose={onClose} footer={<span>foot</span>}>
+      <Sheet title="Details" onClose={onClose}>
         <p>Body</p>
       </Sheet>,
     )
     const dialog = screen.getByRole('dialog', { name: 'Details' })
     expect(dialog).toHaveAttribute('open')
     expect(screen.getByText('Body')).toBeInTheDocument()
-    expect(screen.getByText('foot')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(onClose).toHaveBeenCalledTimes(1)
@@ -251,7 +246,6 @@ describe('Skeleton', () => {
   it.each([
     ['text', '.skeleton--line', 3],
     ['card', '.skeleton--photo', 2],
-    ['block', '.skeleton--block', 2],
   ])('renders %s placeholders hidden from screen readers', (variant, selector, count) => {
     render(<Skeleton variant={variant} count={variant === 'text' ? 1 : 2} lines={3} />)
     const root = screen.getByTestId('skeleton')
@@ -283,20 +277,10 @@ describe('States', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
-  it('Empty and ComingSoon show a title, text and action', () => {
-    render(
-      <>
-        <Empty title="Nothing here" action={<button>Add one</button>}>
-          Add something
-        </Empty>
-        <ComingSoon title="Review" icon="review">
-          Soon
-        </ComingSoon>
-      </>,
-    )
+  it('Empty shows a title and text', () => {
+    render(<Empty title="Nothing here">Add something</Empty>)
     expect(screen.getByText('Nothing here')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Add one' })).toBeInTheDocument()
-    expect(screen.getByText('Review is on its way')).toBeInTheDocument()
+    expect(screen.getByText('Add something')).toBeInTheDocument()
   })
 
   it('Async picks loading, error, empty or the children', () => {

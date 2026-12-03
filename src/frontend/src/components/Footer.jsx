@@ -42,7 +42,7 @@ export default function Footer() {
         </dl>
       )}
       <p className="footer__note">
-        Reminisce is a family memory companion for brain health. It is not a medical device and makes no diagnosis.
+        Reminisce is a family memory companion. It is not a medical device and makes no diagnosis.
       </p>
     </footer>
   )

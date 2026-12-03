@@ -1,7 +1,7 @@
 import { Icon } from './Icon.jsx'
 
 /**
- * A small status label. `tone`: neutral, accent, verified, unverified, conflict, danger.
+ * A small status label. `tone`: neutral, accent, verified, unverified, conflict.
  * Colour is never the only signal: pass an `icon`, words, or both.
  */
 export function Badge({ tone = 'neutral', icon, title, children }) {

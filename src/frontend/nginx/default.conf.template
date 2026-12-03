@@ -9,11 +9,15 @@ server {
     client_max_body_size 40m;  # photo + voice note uploads
 
     # Don't advertise the nginx version; basic browser protections for every response.
-    # (add_header in a location block replaces these, so /assets/ repeats them.)
+    # (add_header in a location block replaces these, so /assets/ and / repeat them.)
+    # CSP: everything comes from this origin (fonts are bundled); blob: is the local photo
+    # and voice-note preview, data: the select arrow drawn in styles.css.
     server_tokens off;
     add_header X-Content-Type-Options "nosniff" always;
     add_header X-Frame-Options "DENY" always;
     add_header Referrer-Policy "same-origin" always;
+    add_header Content-Security-Policy "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" always;
+    add_header Permissions-Policy "microphone=(self), camera=(), geolocation=()" always;
 
     location /api/ {
         proxy_pass ${API_UPSTREAM}/;
@@ -30,10 +34,19 @@ server {
         add_header X-Content-Type-Options "nosniff" always;
         add_header X-Frame-Options "DENY" always;
         add_header Referrer-Policy "same-origin" always;
+        add_header Content-Security-Policy "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" always;
+        add_header Permissions-Policy "microphone=(self), camera=(), geolocation=()" always;
         try_files $uri =404;
     }
 
+    # index.html (and the other un-hashed files) is revalidated on every load, so a deploy shows up.
     location / {
+        add_header Cache-Control "no-cache";
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Referrer-Policy "same-origin" always;
+        add_header Content-Security-Policy "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" always;
+        add_header Permissions-Policy "microphone=(self), camera=(), geolocation=()" always;
         try_files $uri /index.html;
     }
 }

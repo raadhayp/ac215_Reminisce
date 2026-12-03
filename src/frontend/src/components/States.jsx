@@ -42,8 +42,8 @@ export function ErrorState({ error, onRetry }) {
   )
 }
 
-/** Nothing to show yet: a title, a sentence on what to do next, and an optional `action` element. */
-export function Empty({ title, icon = 'memories', action, children }) {
+/** Nothing to show yet: a title and a sentence on what to do next. */
+export function Empty({ title, icon = 'memories', children }) {
   return (
     <div className="state state--empty">
       <span className="state__mark" aria-hidden="true">
@@ -51,17 +51,7 @@ export function Empty({ title, icon = 'memories', action, children }) {
       </span>
       <strong>{title}</strong>
       {children && <span>{children}</span>}
-      {action}
     </div>
-  )
-}
-
-/** Placeholder for a view that is planned but not built yet. */
-export function ComingSoon({ title, icon, children }) {
-  return (
-    <Empty title={`${title} is on its way`} icon={icon}>
-      {children}
-    </Empty>
   )
 }
 

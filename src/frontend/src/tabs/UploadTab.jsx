@@ -41,8 +41,9 @@ function ProcessingStatus({ familyId, mediaId, onDone }) {
         if (stopped) return
         setStatus(s)
         if (s.status === 'done' || s.status === 'failed') return
-      } catch (error) {
-        if (!stopped) setStatus({ status: 'failed', error: error.message })
+      } catch {
+        // A network blip is not a processing failure: offer "Check again" instead.
+        if (!stopped) setStatus({ status: 'slow' })
         return
       }
       if (Date.now() >= deadline) setStatus({ status: 'slow' })

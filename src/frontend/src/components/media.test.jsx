@@ -130,6 +130,19 @@ describe('VoiceRecorder', () => {
     expect(onAudio).not.toHaveBeenCalled()
   })
 
+  it('releases the microphone when unmounted while permission is pending', async () => {
+    let grant
+    navigator.mediaDevices.getUserMedia = vi.fn(() => new Promise((resolve) => (grant = resolve)))
+    FakeRecorder.last = null
+    const { unmount } = render(<Harness />)
+    await userEvent.click(screen.getByRole('button', { name: 'Record a voice note' }))
+    expect(screen.getByRole('button', { name: 'Record a voice note' })).toBeDisabled()
+    unmount()
+    await act(async () => grant({ getTracks: () => [track] }))
+    expect(track.stop).toHaveBeenCalled()
+    expect(FakeRecorder.last).toBeNull()
+  })
+
   it('explains when the microphone is refused', async () => {
     navigator.mediaDevices.getUserMedia = vi.fn(async () => {
       throw new Error('denied')

@@ -89,7 +89,8 @@ function CitedMemory({ familyId, eventId }) {
 }
 
 export default function AskTab({ familyId }) {
-  // One conversation per family, kept while the tab is open.
+  // The conversation lives only in this component: App remounts the tab when you leave Ask or
+  // switch family, which clears it. Keyed by family so a reply that lands late goes to its own thread.
   const [threads, setThreads] = useState({})
   const [draft, setDraft] = useState('')
   const [open, setOpen] = useState(null)
