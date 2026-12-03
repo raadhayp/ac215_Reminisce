@@ -267,6 +267,7 @@ def answer_question(
     }
 
 
+# Stored for audit and future model training; nothing reads chat_messages back yet.
 INSERT_MESSAGE = """
     INSERT INTO chat_messages (family_id, conversation_id, role, content, cited_event_ids,
                                grounded, model)

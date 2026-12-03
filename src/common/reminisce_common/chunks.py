@@ -1,7 +1,8 @@
 """Build and store the retrieval chunk for a memory event.
 
 Shared by the data-processor (after each upload) and the api-service (after a family
-member confirms or rejects a fact), so both render exactly the same text.
+member confirms, rejects or undoes a fact, merges a person, or marks a media flag "wrong"),
+so both render exactly the same text.
 
 One memory event = one chunk. A memory is already the natural unit someone asks about
 ("the wedding", "the bakery opening"); splitting by token windows would cut one memory
@@ -12,7 +13,8 @@ The chunk text uses a fixed template so the same event always produces the same 
     Title, Verified facts, Summary (model-written, unverified), Place, Life period, People,
     then every scene description labelled "Scene (unverified):"
 
-Re-chunking happens whenever an event changes (a new upload is linked to it). The life
+Re-chunking happens whenever an event changes (a new upload is linked to it, or one of the
+review actions above changes its facts). The life
 period comes from reminisce_common.dates.life_period, which the synthetic generator shares.
 """
 

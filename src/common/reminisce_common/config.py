@@ -80,7 +80,8 @@ class Settings(BaseSettings):
     # model only picks the memory) or "spec" (start level from predicted p). "zero" is the
     # default since the policy comparison (post-hoc; see docs/decisions_m3.md).
     adaptive_start_levels: Literal["spec", "zero"] = "zero"
-    # Public cloud demo: uploads and duplicate decisions are refused (403); sessions still work.
+    # Public cloud demo: every family write (uploads, review, undo, person confirm/merge,
+    # duplicate and media-flag decisions) is refused (403); sessions and Ask still work.
     public_demo: bool = False
 
     # Ask (grounded chat, api-service chat.py). Empty CHAT_MODEL: never call a model, only

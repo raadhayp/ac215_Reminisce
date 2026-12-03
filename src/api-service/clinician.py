@@ -208,7 +208,7 @@ def memory_history(
             "session_number": i + 1,
             "session_kind": s["kind"],
             "at": a["created_at"],
-            # The level the cue ended at; the level it started at is not stored.
+            # The level the cue ended at (start_hint_level is stored but not shown here).
             "hint_level": a["hint_level"],
             "outcome": a["outcome"],
             "resonance": a["resonance"],
