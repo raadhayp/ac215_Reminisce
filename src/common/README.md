@@ -19,6 +19,8 @@ It is a library: it has no Dockerfile and nothing to run on its own.
 | `names.py` | Rule-based entity resolution (aliases, honorifics, nickname map), used by the processor and the features. |
 | `features.py` | Recall-model features, built the same way from simulated files and from the memory graph. |
 | `policy.py` | The adaptive cue policy and the baseline's seeded round-robin order. |
+| `scoring.py` | Per-session scores (recall credit, hint cost, resonance, coverage, composite), shared by model-training's evaluation and the api-service progress page. |
+| `chunks.py` | Builds and stores the retrieval chunk for a memory event, used by the processor and by the api-service after review changes. |
 | `images.py` | Opens untrusted photos with only the JPEG/PNG/WebP decoders and strips their metadata. |
 | `storage.py` | `save()`, `read_bytes()` and `local_path()` for `local` and `gcs` backends (`STORAGE_BACKEND`); sha256 helpers. |
 | `envfile.py` | Reads `.env.example` and `.env` (layered like docker compose) for host-side tests and scripts. |
