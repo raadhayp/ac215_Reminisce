@@ -8,7 +8,6 @@ import { Icon } from './Icon.jsx'
 export function Button({
   variant = 'secondary',
   size = 'md',
-  block = false,
   icon,
   busy = false,
   busyLabel,
@@ -18,7 +17,7 @@ export function Button({
   children,
   ...rest
 }) {
-  const classes = ['btn', `btn--${variant}`, `btn--${size}`, block && 'btn--block', className].filter(Boolean)
+  const classes = ['btn', `btn--${variant}`, `btn--${size}`, className].filter(Boolean)
   return (
     <button
       type={type}

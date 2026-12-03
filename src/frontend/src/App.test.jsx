@@ -42,7 +42,6 @@ describe('App shell', () => {
     await userEvent.click(within(nav()).getByRole('button', { name: 'Review' }))
     expect(screen.getByRole('heading', { name: 'Review' })).toBeInTheDocument()
     expect(localStorage.getItem('reminisce.tab')).toBe('review')
-    expect(localStorage.getItem('reminisce.role')).toBe('family')
   })
 
   it('switches role to Sessions and shows its tabs', async () => {
@@ -52,7 +51,6 @@ describe('App shell', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Sessions' }))
     expect(navItems()).toEqual(['Session', 'Progress', 'Schedule'])
     expect(screen.getByRole('heading', { name: 'Remember together' })).toBeInTheDocument()
-    expect(localStorage.getItem('reminisce.role')).toBe('sessions')
 
     await userEvent.click(within(nav()).getByRole('button', { name: 'Schedule' }))
     expect(screen.getByRole('heading', { name: 'Schedule' })).toBeInTheDocument()

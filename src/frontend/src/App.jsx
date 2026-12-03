@@ -103,7 +103,7 @@ export default function App() {
   const role = roleOf(tab);
   // A session started from Schedule ("Start now"), handed to the Session view once.
   const [handoff, setHandoff] = useState(null);
-  const takeHandoff = useCallback(() => setHandoff(null), []);
+  const takeHandoff = useCallback(() => setHandoff(null), [setHandoff]);
 
   // Default to the first family once the list arrives (or if the stored one is gone).
   const ids = families.data?.map((f) => f.id) || [];
@@ -113,11 +113,10 @@ export default function App() {
     try {
       if (activeFamily) localStorage.setItem("reminisce.family", activeFamily);
       localStorage.setItem("reminisce.tab", tab);
-      localStorage.setItem("reminisce.role", role.id);
     } catch {
       /* storage unavailable: preferences just are not remembered */
     }
-  }, [activeFamily, tab, role]);
+  }, [activeFamily, tab]);
 
   return (
     <ToastProvider>

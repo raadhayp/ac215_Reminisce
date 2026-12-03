@@ -1,4 +1,4 @@
-// Progress, Schedule and the Session fixes (workstream D2), with fetch mocked.
+// Progress, Schedule and Session views, with fetch mocked.
 import { describe, expect, it } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'

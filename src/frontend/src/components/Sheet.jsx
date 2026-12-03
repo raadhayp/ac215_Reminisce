@@ -7,7 +7,7 @@ import { Icon } from './Icon.jsx'
  * closes on Escape and makes the page behind it inert. Closing returns focus to the opener.
  * Render it only while open: `{item && <Sheet title=… onClose=…>…</Sheet>}`.
  */
-export function Sheet({ title, onClose, children, footer }) {
+export function Sheet({ title, onClose, children }) {
   const ref = useRef(null)
   const titleId = useId()
 
@@ -46,7 +46,6 @@ export function Sheet({ title, onClose, children, footer }) {
         <div className="sheet__body" tabIndex={0}>
           {children}
         </div>
-        {footer && <footer className="sheet__foot">{footer}</footer>}
       </div>
     </dialog>
   )

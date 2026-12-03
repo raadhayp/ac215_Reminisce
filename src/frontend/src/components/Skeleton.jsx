@@ -1,11 +1,10 @@
 /**
  * Grey placeholder shapes shown while data loads, so the layout does not jump when it arrives.
- * `variant`: 'text' (a few lines), 'card' (photo + lines, like a memory card) or 'block'.
+ * `variant`: 'text' (a few lines) or 'card' (photo + lines, like a memory card).
  * Hidden from screen readers; pair it with a Loading status or an aria-busy region.
  */
 export function Skeleton({ variant = 'text', lines = 3, count = 1 }) {
   const one = (key) => {
-    if (variant === 'block') return <div key={key} className="skeleton skeleton--block" />
     const text = Array.from({ length: lines }, (_, i) => <div key={i} className="skeleton skeleton--line" />)
     if (variant === 'card') {
       return (

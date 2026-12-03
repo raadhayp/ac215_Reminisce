@@ -69,10 +69,6 @@ export const api = {
   // keepalive lets the request finish while the page is being closed.
   endSession: (familyId, sessionId, { reason = 'completed', keepalive = false } = {}) =>
     request(`/families/${familyId}/sessions/${sessionId}/end`, { ...json({ stop_reason: reason }), keepalive }),
-}
-
-// --- Workstream D2: practice progress and scheduling ---
-Object.assign(api, {
   progress: (familyId) => request(`/families/${familyId}/progress`),
   memoryHistory: (familyId, eventId) => request(`/families/${familyId}/memories/${eventId}/history`),
   schedule: (familyId) => request(`/families/${familyId}/schedule`),
@@ -84,7 +80,7 @@ Object.assign(api, {
   addSchedule: (familyId, plan) => request(`/families/${familyId}/schedule`, json(plan)),
   updateSchedule: (familyId, scheduleId, change) =>
     request(`/families/${familyId}/schedule/${scheduleId}`, { ...json(change), method: 'PATCH' }),
-})
+}
 
 // Media URLs come from the API without the /api prefix.
 export const mediaUrl = (path) => (path ? `${API_BASE}${path}` : null)

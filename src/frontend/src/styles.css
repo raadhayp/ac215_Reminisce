@@ -604,10 +604,6 @@ code {
   font-size: var(--text-lg);
 }
 
-.btn--block {
-  width: 100%;
-}
-
 .btn--primary {
   background: var(--accent);
   color: var(--on-accent);
@@ -731,11 +727,6 @@ code {
 .badge--conflict {
   background: var(--conflict-bg);
   color: var(--conflict-ink);
-}
-
-.badge--danger {
-  background: var(--danger-bg);
-  color: var(--danger);
 }
 
 /* Field and form controls */
@@ -1028,11 +1019,6 @@ textarea {
   padding: var(--s-5) var(--gutter) var(--s-6);
 }
 
-.sheet__foot {
-  padding: var(--s-4) var(--gutter);
-  border-top: 1px solid var(--line);
-}
-
 @media (min-width: 1000px) {
   .sheet__panel {
     inset: 0 0 0 auto;
@@ -1133,11 +1119,6 @@ textarea {
 
 .skeleton--line:last-child:not(:first-child) {
   width: 70%;
-}
-
-.skeleton--block {
-  height: 160px;
-  border-radius: var(--r-lg);
 }
 
 .skeleton--photo {
