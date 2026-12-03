@@ -14,6 +14,7 @@ import uuid
 import psycopg
 from pgvector import Vector
 
+import models
 from reminisce_common import chunks, db
 from reminisce_common.config import get_settings
 from reminisce_common.dates import REF_DATE, date_precision, life_period
@@ -213,7 +214,10 @@ def _store_transcripts(
     logger: logging.Logger,
     ctx: dict,
 ) -> Transcript | None:
-    """Transcribe each voice note and store it with its voice features; returns the last one."""
+    """Transcribe each voice note and store it with its voice features; returns the last one.
+
+    A stub transcript (offline, nothing recorded) is stored under the model name "stub".
+    """
     model = get_settings().transcribe_model
     transcript: Transcript | None = None
     for audio in audio_items:
@@ -231,7 +235,7 @@ def _store_transcripts(
                ON CONFLICT (media_item_id) DO NOTHING""",
             family_id=family_id,
             media=audio["id"],
-            model=model,
+            model=models.STUB if transcript.raw.get("_mock") == models.STUB else model,
             text=transcript.text,
             raw=json.dumps(transcript.raw),
             **features,
@@ -247,7 +251,10 @@ def _store_scene(
     logger: logging.Logger,
     ctx: dict,
 ) -> SceneDescription:
-    """Describe the photo and store the (unverified) scene description."""
+    """Describe the photo and store the (unverified) scene description.
+
+    A stub scene (offline, nothing recorded) is stored under the model name "stub".
+    """
     model = get_settings().vlm_model
     with log_step(logger, "describe", model=model, **ctx), local_path(item["uri"]) as path:
         scene = describe.run(path, scope, allow_external)
@@ -261,7 +268,7 @@ def _store_scene(
            ON CONFLICT (media_item_id) DO NOTHING""",
         family_id=item["family_id"],
         media=item["id"],
-        model=model,
+        model=models.STUB if models.is_stub_scene(scene) else model,
         raw=json.dumps(scene.model_dump()),
         **scene.model_dump(),
     )
@@ -320,8 +327,23 @@ def _merge_into_event(
     logger: logging.Logger,
     ctx: dict,
 ) -> None:
-    """Add a new upload's facts to an existing event and put disagreeing facts in a group."""
+    """Add a new upload's facts to an existing event and put disagreeing facts in a group.
+
+    Unverified (model) facts the event already has, e.g. from the same scene, are not repeated.
+    """
     event_id = match.event_id
+    stored = db.fetch_all(
+        conn,
+        """SELECT field, value FROM facts
+           WHERE family_id = %(family_id)s AND event_id = %(id)s AND retired_at IS NULL""",
+        family_id=family_id,
+        id=event_id,
+    )
+    facts = [
+        f
+        for f in facts
+        if f.verified or not any(extract.same_fact(f, e["field"], e["value"]) for e in stored)
+    ]
     existing = [
         link.ExistingFact(
             str(r["id"]),
@@ -353,9 +375,11 @@ def _merge_into_event(
     id_of = dict(zip(keep_idx, new_ids, strict=True))
     # One group per new fact: a fact that disagrees with several existing facts joins them
     # all, and any groups those facts were already in are merged into it (no one-member group).
+    # group_of tracks each old fact's current group, so a later new fact sees earlier merges.
+    group_of = {e.id: e.conflict_group for e in existing}
     for i in sorted({i for i, _ in conflicts}):
         olds = [old for j, old in conflicts if j == i]
-        old_groups = sorted({o.conflict_group for o in olds if o.conflict_group})
+        old_groups = sorted({group_of[o.id] for o in olds if group_of[o.id]})
         group = old_groups[0] if old_groups else str(uuid.uuid4())
         db.execute(
             conn,
@@ -367,6 +391,9 @@ def _merge_into_event(
             ids=[o.id for o in olds] + [id_of[i]],
             groups=old_groups,
         )
+        for e in existing:
+            if e in olds or group_of[e.id] in old_groups:
+                group_of[e.id] = group
         log(
             logger,
             f"conflict on {olds[0].field}: facts {[o.id for o in olds]} vs new fact "
@@ -730,23 +757,11 @@ def add_voice_note(conn: psycopg.Connection, photo: dict, voice: dict, logger) -
         facts = extract.assign_provenance(extracted, notes, transcript, scene)
 
     db.lock_family(conn, family_id)
+    # The photo's own notes, as process_upload used and _check_media reads for stored photos.
     if scene and transcript:
-        _check_media(conn, family_id, str(photo["id"]), scene, transcript, notes, logger, ctx)
+        _check_media(conn, family_id, str(photo["id"]), scene, transcript, photo_notes, logger, ctx)
     with log_step(logger, "resolve", **ctx):
         uploader_id, person_ids, facts = _resolve_people(conn, voice, notes, facts, logger)
-    # Unverified (model) facts the event already has, e.g. from the same scene, are not repeated.
-    existing = db.fetch_all(
-        conn,
-        """SELECT field, value FROM facts
-           WHERE family_id = %(family_id)s AND event_id = %(id)s AND retired_at IS NULL""",
-        family_id=family_id,
-        id=event_id,
-    )
-    facts = [
-        f
-        for f in facts
-        if f.verified or not any(extract.same_fact(f, e["field"], e["value"]) for e in existing)
-    ]
     match = link.EventCandidate(event_id, 1.0, None, frozenset())
     _merge_into_event(conn, family_id, match, facts, item_id, uploader_id, run_id, logger, ctx)
     _attach(conn, family_id, event_id, person_ids, [item_id])
@@ -781,8 +796,14 @@ def process_item(pool, item_id: str, logger: logging.Logger) -> str:
         root = item
         if item["parent_media_id"]:
             root = db.fetch_one_global(
-                conn, "SELECT * FROM media_items WHERE id = %(id)s", id=item["parent_media_id"]
+                conn,
+                """SELECT *, updated_at >= now() - %(lease)s * interval '1 minute' AS leased
+                   FROM media_items WHERE id = %(id)s""",
+                id=item["parent_media_id"],
+                lease=get_settings().processing_lease_minutes,
             )
+            if root["status"] == "processing" and root["leased"]:
+                return "processing"  # another instance is processing the photo with this child
         late = root["status"] == "done"  # only the new voice note is left to do
         family_id, root_id = root["family_id"], str(root["id"])
         children = db.fetch_all(
@@ -799,7 +820,10 @@ def process_item(pool, item_id: str, logger: logging.Logger) -> str:
             with (
                 conn.transaction(),
                 log_step(
-                    logger, "process_upload", item_id=ids[0], run_id=str(root["pipeline_run_id"])
+                    logger,
+                    "process_upload",
+                    item_id=ids[0],
+                    run_id=str(root["pipeline_run_id"]) if root["pipeline_run_id"] else None,
                 ),
             ):
                 if late:

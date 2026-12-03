@@ -1,8 +1,12 @@
 """Every model call in the processor goes through the three functions in this file.
 
-    transcribe(audio_path, scope)          -> Transcript         (OpenAI whisper-1)
-    describe_photo(image_path, scope)      -> SceneDescription   (OpenAI gpt-6.1-terra, vision)
-    extract_event(notes, transcript, scene, scope) -> ExtractedEvent (OpenAI gpt-6.1-terra)
+    transcribe(audio_path, scope, allow_external)     -> Transcript       (OpenAI whisper-1)
+    describe_photo(image_path, scope, allow_external) -> SceneDescription (OpenAI gpt-6.1-terra)
+    extract_event(notes, transcript, scene, scope, allow_external)
+                                                      -> ExtractedEvent   (OpenAI gpt-6.1-terra)
+
+`allow_external` is the family's and uploader's consent to external model APIs; without it a
+call is offline (see `offline`).
 
 Model IDs come from TRANSCRIBE_MODEL / VLM_MODEL / EXTRACTION_MODEL, so swapping a vendor
 or a snapshot is a configuration change plus edits to this one file.
@@ -31,6 +35,7 @@ from reminisce_common.schemas import ExtractedEvent, FamilyNotes, SceneDescripti
 from reminisce_common.storage import sha256_file
 
 Scope = Literal["synthetic", "generated", "real"]
+STUB = "stub"  # the `_mock` marker on stub outputs, and the model name they are stored under
 
 # Whisper drops "um"/"uh" unless the prompt shows them; we want them for voice features.
 WHISPER_PROMPT = "Umm, let me think, like, hmm... Okay, so, uh, it was..."
@@ -164,7 +169,7 @@ def _stub_transcribe(audio_path: Path) -> dict:
                 "no_speech_prob": 0.01,
             }
         ],
-        "_mock": "stub",
+        "_mock": STUB,
     }
 
 
@@ -198,8 +203,16 @@ def _stub_scene() -> dict:
         "num_people": 2,
         "approx_era": "unknown",
         "mood": "warm",
-        "_mock": "stub",
+        "_mock": STUB,
     }
+
+
+def is_stub_scene(scene: SceneDescription) -> bool:
+    """True if `scene` is the stub, not a model's output (SceneDescription drops `_mock`).
+
+    A recorded or live response never equals the fixed stub, so this tells them apart.
+    """
+    return scene == SceneDescription.model_validate(_stub_scene())
 
 
 def _image_data_url(image_path: Path) -> str:
@@ -262,7 +275,7 @@ def _stub_extract(notes: FamilyNotes) -> dict:
         "people": [{"value": name, **sourced} for name in notes.people_mentioned],
         "details": [{"value": s.rstrip("."), **sourced} for s in sentences[1:4]],
         "emotional_weight": notes.emotional_weight,
-        "_mock": "stub",
+        "_mock": STUB,
     }
 
 

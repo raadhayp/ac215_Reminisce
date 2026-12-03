@@ -8,8 +8,9 @@ margin flags few genuine photos and catches most swaps. For comparison it also p
 old absolute rule (cosine below a threshold). `--swap pilot-07:3:5` prints one specific swap.
 
 Replays recorded model responses only (MOCK_MODELS=true: no API calls, no cost); an upload
-with no recorded response gets the processor's stub and is reported. Prints scores and
-aggregates only, never any text from the data, so it is safe to run on real data.
+with no recorded response gets the processor's stub and is reported. Prints scores,
+aggregates, family ids and upload numbers only, never notes, transcripts or scene text, so
+it is safe to run on real data.
 
     uv run --project src/data-processor --frozen python scripts/media_mismatch_report.py \
         [--real-dir data/raw/real] [--cache-dir data/cache] [--swap FAMILY:A:B]

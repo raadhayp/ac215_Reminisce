@@ -146,6 +146,7 @@ def test_upload_becomes_event_with_transcript_and_chunk(test_db, pool, logger):
     assert any(f["field"] == "date" and f["verified"] for f in facts)
     assert all(f["source"] == "family_upload" for f in facts if f["verified"])
     assert transcript["pause_count"] > 0 and transcript["speech_rate_wpm"] > 0
+    assert transcript["model"] == "stub"  # mock mode, nothing recorded: not the real model's
     assert chunk["chunk_text"].startswith("Title:") and len(chunk["embedding"].to_list()) == 384
     assert {s["status"] for s in statuses} == {"done"}
 
@@ -668,6 +669,29 @@ def test_only_stale_processing_items_are_retried(test_db, pool, logger):
     assert status == "processing"
 
 
+def test_a_child_of_a_photo_leased_elsewhere_is_skipped(test_db, pool, logger):
+    """A voice note added while another instance processes its photo waits for the photo."""
+    import orchestrator
+
+    family, base = load_family(test_db, "fam-russo")
+    upload = memory(family, "r02")["uploads"][0]
+    with pool.connection() as conn:
+        seed_family(conn, family)
+        photo = register(conn, family, base, upload, with_audio=False)
+        db.execute(
+            conn,
+            """UPDATE media_items SET status = 'processing', updated_at = now()
+               WHERE family_id = %(family_id)s AND id = %(id)s""",
+            family_id="fam-russo",
+            id=photo,
+        )
+        voice = _add_voice_note(conn, family, base, upload, photo)
+    assert orchestrator.process_item(pool, voice, logger) == "processing"
+    with pool.connection() as conn:
+        media = _media_rows(conn, "fam-russo")
+    assert media[photo]["status"] == "processing" and media[voice]["status"] == "pending"
+
+
 def test_a_done_item_is_not_processed_again(test_db, pool, logger):
     import orchestrator
 
@@ -718,6 +742,45 @@ def test_a_fact_conflicting_with_two_facts_makes_one_group(test_db, pool, logger
         orchestrator._merge_into_event(
             conn, "fam-russo", match, [new], item, None, None, logger, {}
         )
+        groups = db.fetch_all(
+            conn,
+            """SELECT conflict_group, count(*) AS n FROM facts
+               WHERE family_id = %(family_id)s GROUP BY conflict_group""",
+            family_id="fam-russo",
+        )
+    assert [(g["conflict_group"] is not None, g["n"]) for g in groups] == [(True, 3)]
+
+
+def test_two_new_facts_conflicting_with_one_fact_share_its_group(test_db, pool, logger):
+    """'1992' and '1993' both disagree with the stored '1991': one group of three, not a
+    one-member group and an ungrouped conflict."""
+    import orchestrator
+    from reminisce_common.schemas import Fact
+    from steps import link
+
+    family, base = load_family(test_db, "fam-russo")
+    with pool.connection() as conn:
+        seed_family(conn, family)
+        item = register(conn, family, base, memory(family, "r02")["uploads"][0], with_audio=False)
+        event = db.execute(
+            conn,
+            """INSERT INTO memory_events (family_id, title, summary)
+               VALUES (%(family_id)s, 'Lake', 'At the lake.') RETURNING id::text""",
+            family_id="fam-russo",
+        )["id"]
+        db.execute(
+            conn,
+            """INSERT INTO facts (family_id, event_id, field, value, source, verified)
+               VALUES (%(family_id)s, %(e)s, 'date', '1991', 'family_upload', true)""",
+            family_id="fam-russo",
+            e=event,
+        )
+        new = [
+            Fact(field="date", value=v, source="family_upload", verified=True)
+            for v in ("1992", "1993")
+        ]
+        match = link.EventCandidate(event, 1.0, None, frozenset())
+        orchestrator._merge_into_event(conn, "fam-russo", match, new, item, None, None, logger, {})
         groups = db.fetch_all(
             conn,
             """SELECT conflict_group, count(*) AS n FROM facts
@@ -807,3 +870,62 @@ def test_non_latin_names_resolve_to_different_people(test_db, pool, logger):
         )
     assert resolved["李小龙"] == ids["李小龙"] and resolved["王芳"] == ids["王芳"]
     assert resolved["Ольга"] not in ids.values()  # a new, unconfirmed person
+
+
+def test_a_linked_upload_does_not_repeat_model_facts(test_db, pool, logger):
+    """A second upload linked to an event adds no copy of a model fact the event has."""
+    import orchestrator
+    from reminisce_common.schemas import Fact
+    from steps import link
+
+    family, base = load_family(test_db, "fam-russo")
+    with pool.connection() as conn:
+        seed_family(conn, family)
+        item = register(conn, family, base, memory(family, "r02")["uploads"][0], with_audio=False)
+        event = db.execute(
+            conn,
+            """INSERT INTO memory_events (family_id, title, summary)
+               VALUES (%(family_id)s, 'Lake', 'At the lake.') RETURNING id::text""",
+            family_id="fam-russo",
+        )["id"]
+        db.execute(
+            conn,
+            """INSERT INTO facts (family_id, event_id, field, value, source, verified)
+               VALUES (%(family_id)s, %(e)s, 'detail', 'a rowing boat', 'vlm', false)""",
+            family_id="fam-russo",
+            e=event,
+        )
+        new = [
+            Fact(field="detail", value="A rowing boat", source="vlm", verified=False),
+            Fact(field="detail", value="a picnic", source="vlm", verified=False),
+        ]
+        match = link.EventCandidate(event, 1.0, None, frozenset())
+        orchestrator._merge_into_event(conn, "fam-russo", match, new, item, None, None, logger, {})
+        values = db.fetch_all(
+            conn,
+            "SELECT value FROM facts WHERE family_id = %(family_id)s ORDER BY value",
+            family_id="fam-russo",
+        )
+    assert [v["value"] for v in values] == ["a picnic", "a rowing boat"]
+
+
+def test_recorded_outputs_keep_the_real_model_name(test_db, pool, logger, recorded):
+    """A replayed real response is stored under the model that produced it, not as a stub."""
+    import orchestrator
+
+    family, base = load_family(test_db, "fam-russo")
+    with pool.connection() as conn:
+        seed_family(conn, family)
+        item = register(conn, family, base, memory(family, "r02")["uploads"][0])
+    assert orchestrator.process_item(pool, item, logger) == "done"
+    with pool.connection() as conn:
+        rows = db.fetch_all(
+            conn,
+            """SELECT t.model FROM transcripts t JOIN media_items m ON m.id = t.media_item_id
+               WHERE m.family_id = %(family_id)s
+               UNION ALL
+               SELECT s.model FROM scene_descriptions s JOIN media_items m ON m.id = s.media_item_id
+               WHERE m.family_id = %(family_id)s""",
+            family_id="fam-russo",
+        )
+    assert sorted(r["model"] for r in rows) == sorted([test_db.transcribe_model, test_db.vlm_model])

@@ -95,12 +95,15 @@ def load_memories(family_dir: Path) -> list[dict]:
 
     Only family-supplied fields are used: the written notes, date, place and people.
     `index` is the item's position in the manifest, 1-based (its external_ref is index - 1).
+    Items without `consent: true` are skipped, as the collector's loader drops them.
     Each memory also carries the family's `allow_external_models` consent (default False).
     """
     manifest = yaml.safe_load((family_dir / "manifest.yaml").read_text())
     focal = manifest["focal_person"]["name"].split()[0].lower()
     memories = []
     for i, item in enumerate(manifest["items"], start=1):
+        if item.get("consent") is not True:
+            continue  # after enumerate, so index still matches external_ref
         description = " ".join(
             LABEL.sub("", line) for line in item["notes"].splitlines() if line.strip()
         )
@@ -128,9 +131,11 @@ def fact_units(memory: dict) -> list[dict]:
     """
     units = []
     if memory["date"]:
-        year, _, month = memory["date"].partition("-")
-        words = {year} | ({MONTHS[int(month) - 1]} if month else set())
-        units.append({"kind": "when", "label": memory["date"], "words": words, "need": 1})
+        # str(): YAML reads an unquoted 2019-07-15 as a datetime.date.
+        date = str(memory["date"])
+        year, *rest = date.split("-")
+        words = {year} | ({MONTHS[int(rest[0]) - 1]} if rest else set())
+        units.append({"kind": "when", "label": date, "words": words, "need": 1})
     if memory["place"]:
         units.append(
             {
