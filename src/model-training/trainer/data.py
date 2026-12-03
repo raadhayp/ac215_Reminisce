@@ -19,7 +19,7 @@ from collections import defaultdict
 
 import pandas as pd
 
-from reminisce_common.features import ALL_FEATURES, Attempt, MemoryInfo, build_features
+from reminisce_common.features import ALL_FEATURES, REF_DATE, Attempt, MemoryInfo, build_features
 from trainer import io
 
 SPLITS = (("train", 0.6), ("val", 0.2), ("test", 0.2))
@@ -68,7 +68,7 @@ def featurize(dataset: dict) -> pd.DataFrame:
                     infos[(family, a.event_id)],
                     history[a.event_id],
                     a.day,
-                    2026 + int(a.day // 365),
+                    REF_DATE.year + int(a.day // 365),
                 )
                 rows.append(
                     {
