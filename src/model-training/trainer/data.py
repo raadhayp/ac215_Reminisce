@@ -6,8 +6,11 @@ reminisce_common.features.build_features, the same function the API uses at serv
 with only the history before that cue.
 
 Splits are by family (held-out people), never by row: a person's cues are all in train, all
-in validation or all in test. Families are assigned by a hash of their id within each
-forgetting rule, so every split has every rule and the assignment never changes.
+in validation or all in test. Within each forgetting rule, families are sorted by a hash of
+their id and cut 60/20/20, so every split has every rule and the same family set always gets
+the same assignment. Adding families moves the cut points, so a family can change split
+between data versions (v2 -> v2+v3 moved 8 of the 33 shared families). Fixed hash thresholds
+per split would keep it stable; that is planned for M5.
 """
 
 import hashlib

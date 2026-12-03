@@ -419,7 +419,10 @@ cue it now, from 17 features built by one function shared by training and servin
   selection (AUC 0.664, log-loss 0.633, ECE 0.011), so the result reproduced. The gate re-scored
   the M3 logistic model on the same validation rows (AUC 0.654, log-loss 0.640); the MLP beat
   it and was promoted (`recall-mlp:v39`). recall-service on Cloud Run now serves
-  `mlp-sim-8567dcad-4da811-kn9ivuvw`.
+  `mlp-sim-8567dcad-4da811-kn9ivuvw`. Caveat: the split is by hashed order, so adding v3's
+  families moved 4 of the logistic's v2 training families into the new validation set, which
+  flatters the logistic in this comparison; the MLP still won. A fixed-threshold hash split
+  is planned for M5.
 
 E3 ran as four parallel Vertex AI custom jobs (`reminisce-e3-<family>-20261202-014233`); every
 run, with its W&B link, is in [`docs/examples/experiments_v3.md`](docs/examples/experiments_v3.md).

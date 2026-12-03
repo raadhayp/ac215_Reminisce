@@ -612,7 +612,10 @@ numbers again (AUC 0.664, log-loss 0.633, ECE 0.011), so the result reproduced. 
 gate also requires beating production's validation log-loss. The evaluate step re-scores the
 current production model (the M3 logistic, `recall-logistic:v18`) on the run's own validation
 rows: AUC 0.654, log-loss 0.640. The MLP beat it and was promoted (`recall-mlp:v39`); recall-service
-on Cloud Run now serves `mlp-sim-8567dcad-4da811-kn9ivuvw`. Test AUC stays 0.675.
+on Cloud Run now serves `mlp-sim-8567dcad-4da811-kn9ivuvw`. Test AUC stays 0.675. Caveat:
+the split cuts families by hashed order, so adding v3 moved 4 of the logistic's v2 training
+families into this validation set, which favours the logistic; the MLP still won. A
+fixed-threshold hash split is planned for M5.
 
 **What the follow-up shows.** The M3 logistic model's predictions for the 50 real cues (it was
 production when they were scored; the MLP has not been scored on them) are a sanity check, not an evaluation (n = 50, healthy adults, near the ceiling).
