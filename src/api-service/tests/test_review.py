@@ -152,8 +152,7 @@ def test_confirm_adds_a_verified_family_copy_and_never_flips_the_model_fact(clie
     assert "- detail: SECRET GUESS" in _chunk(settings, "fam-a", a["beach"])
     assert client.get("/families/fam-a/review").json()["unverified_facts"] == []
 
-    again = _review(client, "fam-a", a["guess"], "confirm", a["relative"]).json()
-    assert again["confirmed_fact_id"] == body["confirmed_fact_id"]  # idempotent
+    assert _review(client, "fam-a", a["guess"], "confirm", a["relative"]).status_code == 409
     copies = _all(
         settings,
         """SELECT id FROM facts WHERE family_id = %(family_id)s AND verified
@@ -163,7 +162,7 @@ def test_confirm_adds_a_verified_family_copy_and_never_flips_the_model_fact(clie
     assert len(copies) == 1
     assert (
         len(_all(settings, "SELECT id FROM fact_reviews WHERE family_id = %(family_id)s", "fam-a"))
-        == 2
+        == 1
     )
 
 
@@ -347,6 +346,20 @@ def test_undo_confirm_retires_the_copy_and_requeues_the_fact(client, ids, settin
     again = _review(client, "fam-a", a["guess"], "confirm", a["relative"]).json()
     assert again["confirmed_fact_id"] != copy["confirmed_fact_id"]
     assert "- detail: SECRET GUESS" in _chunk(settings, "fam-a", a["beach"])
+
+
+def test_confirming_twice_is_refused_so_one_undo_requeues_the_fact(client, ids):
+    a = ids["fam-a"]
+    assert _review(client, "fam-a", a["guess"], "confirm", a["relative"]).status_code == 201
+    second = _review(client, "fam-a", a["guess"], "confirm", a["relative"])
+    assert second.status_code == 409, second.text
+
+    undone = _undo(client, "fam-a", a["guess"], a["relative"])
+    assert undone.status_code == 200, undone.text
+    assert undone.json()["retired_fact_id"] is not None
+    queue = client.get("/families/fam-a/review").json()
+    assert [f["id"] for f in queue["unverified_facts"]] == [a["guess"]]
+    assert queue["recently_confirmed"] == []
 
 
 def test_undo_reject_puts_the_value_back_in_the_queue(client, ids):
