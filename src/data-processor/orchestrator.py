@@ -789,8 +789,14 @@ def process_item(pool, item_id: str, logger: logging.Logger) -> str:
         root = item
         if item["parent_media_id"]:
             root = db.fetch_one_global(
-                conn, "SELECT * FROM media_items WHERE id = %(id)s", id=item["parent_media_id"]
+                conn,
+                """SELECT *, updated_at >= now() - %(lease)s * interval '1 minute' AS leased
+                   FROM media_items WHERE id = %(id)s""",
+                id=item["parent_media_id"],
+                lease=get_settings().processing_lease_minutes,
             )
+            if root["status"] == "processing" and root["leased"]:
+                return "processing"  # another instance is processing the photo with this child
         late = root["status"] == "done"  # only the new voice note is left to do
         family_id, root_id = root["family_id"], str(root["id"])
         children = db.fetch_all(
