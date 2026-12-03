@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
 import { useApi } from '../useApi.js'
 import { Async, Empty, ErrorState } from '../components/States.jsx'
@@ -145,6 +145,14 @@ export default function ScheduleTab({ familyId, onStartSession = () => {} }) {
   const suggestion = useApi(loadSuggestion)
   const [action, setAction] = useState({ status: 'idle' })
   const toast = useToast()
+  // False once App unmounts this tab (it remounts on every family or tab change).
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
 
   const reload = () => {
     plans.reload()
@@ -170,9 +178,11 @@ export default function ScheduleTab({ familyId, onStartSession = () => {} }) {
       const target = plan || (await api.addSchedule(familyId, { scheduled_for: new Date().toISOString(), kind: 'adaptive' }))
       const session = await api.startSession(familyId, target.kind)
       await api.updateSchedule(familyId, target.id, { session_id: session.id, status: 'done' })
-      onStartSession(session)
+      if (alive.current) onStartSession(session)
     } catch (error) {
+      if (!alive.current) return
       setAction({ status: 'error', error })
+      reload() // a plan may have been added before the failure
     }
   }
 

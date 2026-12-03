@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { api } from '../api.js'
 import { Button } from '../components/Button.jsx'
 import { Card } from '../components/Card.jsx'
@@ -11,17 +11,19 @@ export default function SearchTab({ familyId }) {
   const [query, setQuery] = useState('')
   const [k, setK] = useState(5)
   const [state, setState] = useState({ status: 'idle' })
+  const latest = useRef(0) // id of the newest search; older replies are ignored
 
   async function search(text) {
     const q = (text ?? query).trim()
     if (!q) return
     setQuery(q)
     setState({ status: 'loading' })
+    const id = ++latest.current
     try {
       const data = await api.retrieve(familyId, q, k)
-      setState({ status: 'done', data })
+      if (id === latest.current) setState({ status: 'done', data })
     } catch (error) {
-      setState({ status: 'error', error })
+      if (id === latest.current) setState({ status: 'error', error })
     }
   }
 

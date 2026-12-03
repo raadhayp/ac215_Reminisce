@@ -11,26 +11,36 @@ import { audioExtension, useObjectUrlRef } from './useObjectUrl.js'
 export function VoiceRecorder({ audio, setAudio }) {
   const [recording, setRecording] = useState(false)
   const [error, setError] = useState(null)
+  const [asking, setAsking] = useState(false)
   const recorder = useRef(null)
+  const alive = useRef(true)
   const previewRef = useObjectUrlRef(audio)
   const supported = typeof window !== 'undefined' && 'MediaRecorder' in window && navigator.mediaDevices
 
   // Leaving the page mid-recording: release the microphone and drop the half-made note.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    alive.current = true // set again because StrictMode runs this effect twice in development
+    return () => {
+      alive.current = false
       const rec = recorder.current
       if (rec && rec.state !== 'inactive') {
         rec.onstop = () => rec.stream.getTracks().forEach((t) => t.stop())
         rec.stop()
       }
-    },
-    [],
-  )
+    }
+  }, [])
 
   async function start() {
     setError(null)
+    setAsking(true)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      // The view went away while the browser was asking for permission: release the mic.
+      if (!alive.current) {
+        stream.getTracks().forEach((t) => t.stop())
+        return
+      }
+      setAsking(false)
       const chunks = []
       const rec = new MediaRecorder(stream)
       rec.ondataavailable = (e) => chunks.push(e.data)
@@ -43,6 +53,8 @@ export function VoiceRecorder({ audio, setAudio }) {
       recorder.current = rec
       setRecording(true)
     } catch {
+      if (!alive.current) return
+      setAsking(false)
       setError('The microphone is not available. You can choose an audio file instead.')
     }
   }
@@ -60,6 +72,7 @@ export function VoiceRecorder({ audio, setAudio }) {
           className={recording ? 'is-recording' : ''}
           icon={recording ? undefined : 'mic'}
           onClick={recording ? stop : start}
+          disabled={asking}
         >
           {recording && <span className="rec-dot" aria-hidden="true" />}
           {recording ? 'Stop recording' : audio ? 'Record again' : 'Record a voice note'}

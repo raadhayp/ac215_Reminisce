@@ -274,7 +274,7 @@ describe('UploadTab', () => {
     }
   })
 
-  it('shows an upload error, a duplicate note and a failed processing step', async () => {
+  it('shows an upload error, a duplicate note and a status check that could not reach the server', async () => {
     mockFetch({ 'GET /families/f/people': [], 'POST /families/f/uploads': ERR })
     const first = render(<UploadTab familyId="f" onViewGraph={() => {}} />)
     await userEvent.upload(screen.getByLabelText('Photo'), photo)
@@ -295,7 +295,8 @@ describe('UploadTab', () => {
     await userEvent.type(screen.getByLabelText('What is this memory?'), 'x')
     submit()
     expect(await screen.findByText(/already uploaded/)).toBeInTheDocument()
-    expect(await screen.findByText('Processing failed: Server unavailable')).toBeInTheDocument()
+    expect(await screen.findByText(/taking longer than usual/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Check again' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Share another memory' }))
     expect(screen.getByRole('heading', { name: 'Share a memory' })).toBeInTheDocument()
   })
