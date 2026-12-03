@@ -27,7 +27,8 @@ The directory is exactly what the trainer saves, and loading goes through the tr
 Each row needs every name in the model's feature list (`GET /model` → `required_inputs`) plus
 `delta_days`. api-service builds rows with `reminisce_common.features.build_features`, the same
 function training used, so there is no train/serve skew. Missing names, non-numbers or a
-negative `delta_days` return 422 with the reason.
+negative `delta_days` return 422 with the reason. `log_delta_days` is always computed here as
+`log1p(delta_days)`; a value sent by the caller is ignored.
 
 ## Logs
 
