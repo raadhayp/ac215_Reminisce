@@ -11,7 +11,7 @@ at the broken line; fewer, slower tests at the top check that the pieces work to
 
 | Layer | What it checks | Runs against | Count (now) |
 |---|---|---|---|
-| **Unit** | One function or component: parsers, the hint ladder, the recall features, the policy, the API client's error mapping, React components | Nothing external: pure Python / jsdom, models mocked | most of the 413 Python tests, all 125 frontend tests |
+| **Unit** | One function or component: parsers, the hint ladder, the recall features, the policy, the API client's error mapping, React components | Nothing external: pure Python / jsdom, models mocked | most of the 421 Python tests, all 125 frontend tests |
 | **Integration** | One service with its real dependencies: SQL against a real Postgres + pgvector, FastAPI routes through `TestClient`, the processor's full ingest of a seed family, a model trained and served | A throwaway Postgres (`REQUIRE_DB=1` makes these fail instead of skip) | the `integration`-marked Python tests |
 | **System / end to end** | The whole product as a user meets it: the compose stack (Postgres, collector, processor, recall-service, API, nginx + React) driven over HTTP and through a real browser | `docker compose up` in mock mode | 6 HTTP system tests, 11 browser flows x 2 devices, plus the generated-dataset ingest |
 
@@ -41,7 +41,7 @@ Rules the suites keep:
 | session-simulator | `src/session-simulator/tests/` | unit | the simulated forgetting rules and sessions |
 | model-training | `src/model-training/tests/` | unit + integration | HLR and the model families, evaluation metrics, selection, policies, the pipeline steps |
 | model-deploy | `src/model-deploy/tests/` | integration | recall-service `/`, `/health`, `/model`, `/predict` with a saved model |
-| ml-workflow | `src/ml-workflow/tests/` | unit | the Vertex AI pipeline compiles, has its five steps in order, keeps secrets out of the spec |
+| ml-workflow | `src/ml-workflow/tests/` | unit | the Vertex AI pipeline compiles, has its five steps in order, keeps secrets out of the spec; `run.py` builds and submits the Vertex job from the environment, reports run status and fails on a failed run (Vertex faked) |
 | frontend unit | `src/frontend/src/**/*.test.js(x)` | unit | the API client (paths, JSON bodies, error messages incl. FastAPI validation errors, network failure), `useApi` (loading, data, error, reload), the shared loading/error/empty states, the components and media helpers, family labels, the App shell and role views, and each tab (Ask, Review, practice sessions, Memories, Search, Upload, Progress, Schedule) |
 | browser end to end | `src/frontend/e2e/*.e2e.js` | system | pick `fam-russo` and see its memories; search shows the retrieved chunk text; a baseline session (start, reveal a hint, record the outcome, next cue, end); an adaptive cue shows the predicted chance or the fallback notice; upload a photo + voice note (with consent), processing reaches done, the memory appears; Review: confirming a suggested detail makes it verified in Memories; Ask: a suggested question gets a grounded answer and a citation opens the memory, and an unrelated question says no memory was found; Schedule: plan, cancel, Start now opens a running session; Progress: a recorded attempt shows in the latest session card. Each on desktop Chrome and a phone (Pixel 7), with an axe WCAG 2.1 A/AA check (including colour contrast) on each view, with reduced motion so axe sees settled colours |
 | HTTP system | `tests/system/` | system | the same flows over HTTP against the running API, plus family scoping on memories, sessions, retrieval and media |
@@ -151,8 +151,8 @@ this repository's id. `cicd.sh` prints the exact condition before applying it.
 
 ## Coverage
 
-Measured in CI on commit `345b05a` (2026-12-03, Milestone 4 final,
-[run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/47021393057)) with the
+Measured in CI on commit `4129f21` (2026-12-03, Milestone 4 final,
+[run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/47227629717)) with the
 commands above, models mocked, against Postgres 17 + pgvector. CI recomputes these on every
 push and shows them on the run page.
 
@@ -166,7 +166,7 @@ push and shows them on the run page.
 | session-simulator | 13 | 78% | pass | meets |
 | model-training | 36 | 69% | pass | 1 pt short |
 | model-deploy | 16 | 99% | pass | meets |
-| ml-workflow | 2 | 58% | pass | 12 pts short |
+| ml-workflow | 10 | 99% | pass | meets |
 | frontend (Vitest) | 125 | 97.0% | not gated | meets |
 | browser end to end | 11 flows x 2 devices | n/a | passed locally against `make run` and in CI ([run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46817388625)) | |
 | HTTP system | 6 | n/a | all pass | |
@@ -184,7 +184,6 @@ push and shows them on the run page.
 | `src/model-training/trainer/__main__.py` | 18% | CLI wiring |
 | `src/model-training/trainer/experiments.py` | 51% | E1-E5 runner (run by `make experiments`, not by tests) |
 | `src/model-training/trainer/report.py` | 15% | `docs/examples/experiments.md` writer |
-| `src/ml-workflow/run.py` | 30% | submit/compile CLI (`compile_to` is tested) |
 
 Known gaps in the browser tests: they run against mock mode only (recorded model outputs), so
 a real model's latency or failure is not exercised in a browser; the Vitest unit tests cover

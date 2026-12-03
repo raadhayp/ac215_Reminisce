@@ -2,7 +2,7 @@
 
 Reminisce is a memory companion for brain health. Family members upload photos and voice notes about shared memories, and Reminisce turns them into a family-verified memory graph: who was there, where, when, and what happened. What relatives said is kept strictly apart from what models guess. A companion runs recall sessions with the person, where a learned recall model picks which memory to cue next; the family and a caregiver see how practice is going, plan the next session, and ask questions that are answered only from the family's memories, with citations. Healthy people are our baseline and first real data. Early cognitive decline, including young-onset Alzheimer's, is the motivation. Reminisce is not a medical device and makes no diagnosis.
 
-**Current state (end of Milestone 4):** a mobile-first web app with eight views for family contributors, session companions and caregivers (upload with consent, review of model suggestions, memories, Ask with citations, search, sessions, progress, scheduling), on the memory graph and recall model from Milestones 2–3; 413 Python and 125 frontend unit/integration tests, browser and HTTP system tests, CI with a coverage gate, and CD to Cloud Run. Everything runs locally with one command and no credentials.
+**Current state (end of Milestone 4):** a mobile-first web app with eight views for family contributors, session companions and caregivers (upload with consent, review of model suggestions, memories, Ask with citations, search, sessions, progress, scheduling), on the memory graph and recall model from Milestones 2–3; 421 Python and 125 frontend unit/integration tests, browser and HTTP system tests, CI with a coverage gate, and CD to Cloud Run. Everything runs locally with one command and no credentials.
 
 Harvard AC215 (Productionizing AI) · Milestone 4 · LLM track (RAG pipeline + grounded chat) · Raadhay Patel & Zani Xu
 
@@ -48,11 +48,11 @@ Every item in the Milestone 4 spec and every request from our TF, and where it i
 | Deployment-ready: one command, frontend↔backend locally, no manual configuration | spec, overview | `make setup && make run` (mock mode, no key) | [Quick start](#quick-start-no-api-key-needed) |
 | CI: build and lint on every push or PR (GitHub Actions) | spec, deliverable 3 | jobs `lint` (ruff), `frontend` (ESLint + build), `docker` (every image) | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 | CI: unit, integration and system tests with results reported | spec | `test` (9 Python services vs Postgres), `frontend` (Vitest), `e2e` (Playwright + HTTP system tests on the compose stack), `generated-e2e`; JUnit for every suite; a summary table on the run page | [`docs/testing.md`](docs/testing.md#ci) |
-| Unit tests | spec, deliverable 4 | 413 Python tests across 9 services, 125 Vitest tests | [Testing](#testing) |
+| Unit tests | spec, deliverable 4 | 421 Python tests across 9 services, 125 Vitest tests | [Testing](#testing) |
 | Integration tests | spec | API routes through `TestClient` against a real Postgres + pgvector; full processor ingest; model trained and served | [`docs/testing.md`](docs/testing.md#suites) |
 | System tests covering user flows | spec | 11 browser flows × desktop and phone (upload, review, memories, search, Ask, sessions, schedule, progress) and 6 HTTP flows | [`src/frontend/e2e/`](src/frontend/e2e/), [`tests/system/`](tests/system/) |
 | Unit and end-to-end tests for both the API and the frontend | spec, objective 4 | API: pytest + HTTP system tests; frontend: Vitest + Playwright | [Testing](#testing) |
-| Coverage reports in CI, at least 50% on API and backend | spec | `--cov-fail-under=50` per service; api-service 98%, all backend services 58–99%; frontend 97.0% | [Testing](#testing) |
+| Coverage reports in CI, at least 50% on API and backend | spec | `--cov-fail-under=50` per service; api-service 98%, all backend services 69–99%; frontend 97.0% | [Testing](#testing) |
 | Test documentation: tools and how to run tests manually | spec, deliverable 5 | strategy, suites, tools, commands, CI and CD | [`docs/testing.md`](docs/testing.md) |
 | Contributor view and clinician/caregiver view | TF, 11/20 | role switch: Family (contributor) and Sessions (session, progress, schedule) | [`m4_review_desktop.png`](docs/screenshots/m4_review_desktop.png), [`m4_progress_desktop.png`](docs/screenshots/m4_progress_desktop.png) |
 | Basic scheduling | TF, 11/20 | Schedule view: suggested date, memories due with reasons, plan / start / done / cancel | [`m4_schedule_desktop.png`](docs/screenshots/m4_schedule_desktop.png) |
@@ -585,14 +585,14 @@ Every route in one table: [`docs/design.md` §7](docs/design.md#7-api-contract-s
 | session-simulator | 13 | 78% | ≥ 50% |
 | model-training | 36 | 69% | ≥ 50% |
 | model-deploy (recall-service) | 16 | 99% | ≥ 50% |
-| ml-workflow | 2 | 58% | ≥ 50% |
+| ml-workflow | 10 | 99% | ≥ 50% |
 | frontend (Vitest) | 125 | 97.0% | reported |
 | browser end to end (Playwright, desktop + phone, axe) | 11 flows × 2 | | must pass |
 | HTTP system (`tests/system/`) | 6 | | must pass |
 
-Measured in CI on `345b05a` in mock mode against Postgres 17 + pgvector; CI recomputes them
-on every push. The 70% Milestone 5 target is reported next to the gate (model-training and
-ml-workflow are below it). Strategy, tools, every suite and how to run each one:
+Measured in CI on `4129f21` in mock mode against Postgres 17 + pgvector; CI recomputes them
+on every push. The 70% Milestone 5 target is reported next to the gate (only model-training,
+at 69%, is below it). Strategy, tools, every suite and how to run each one:
 [`docs/testing.md`](docs/testing.md).
 
 ---
@@ -615,9 +615,9 @@ one: [`docs/screenshots/README.md`](docs/screenshots/README.md)):
 
 | Evidence | Link |
 |---|---|
-| CI run page with the test and coverage summary | [green CI run on `milestone4`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46817388625) (all 15 jobs; the summary job writes the tests and coverage table to the run page). The first CI run on GitHub failed and caught a Linux-only upload-folder permission bug, fixed in `847fcd0` |
+| CI run page with the test and coverage summary | [`m4_ci_run.png`](docs/screenshots/m4_ci_run.png): [green CI run on `4129f21`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/47227629717), all 16 jobs, with the tests and coverage table the summary job writes to the run page. The first CI run on GitHub failed and caught a Linux-only upload-folder permission bug, fixed in `847fcd0` |
 | Playwright HTML report (artifact `playwright-report`) | [`m4_ci_playwright_report.png`](docs/screenshots/m4_ci_playwright_report.png): 22 of 22 passed (11 flows x desktop + phone) in CI |
-| CD run (deploy + smoke test) | [first CD run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46816708140) (build, migrate, deploy, smoke test, all green; keyless via Workload Identity Federation); [automatic CD run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46820994666) started by a green CI run (`workflow_run`) |
+| CD run (deploy + smoke test) | [`m4_cd_run.png`](docs/screenshots/m4_cd_run.png): [CD run on `4129f21`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/47228316419) (build, migrate, deploy, smoke test) and the deployed recall-service serving the MLP; [first CD run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46816708140) (build, migrate, deploy, smoke test, all green; keyless via Workload Identity Federation); [automatic CD run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46820994666) started by a green CI run (`workflow_run`) |
 | The app on Cloud Run after CD | [`m4_cloud_session_desktop.png`](docs/screenshots/m4_cloud_session_desktop.png) (an adaptive session; the served MLP gives the predicted chance), [`m4_cloud_ask_phone.png`](docs/screenshots/m4_cloud_ask_phone.png), [`m4_cloud_memories_desktop.png`](docs/screenshots/m4_cloud_memories_desktop.png); monitoring: [`m4_cloud_monitoring.png`](docs/screenshots/m4_cloud_monitoring.png) |
 | W&B v2-vs-v3 comparison | [`docs/examples/experiments_v2_v3.md`](docs/examples/experiments_v2_v3.md) (every v3 run links to W&B). The W&B project is private, so there is no public report; the comparison tables and figures are committed in that page |
 

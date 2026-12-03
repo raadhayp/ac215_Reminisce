@@ -110,9 +110,9 @@ Figure: `m4_memories_desktop.png` beside `m4_memories_phone.png`; `m4_progress_d
 
 - Pyramid: unit → integration (real Postgres + pgvector, FastAPI `TestClient`) → system
   (the compose stack over HTTP and in a real browser).
-- 413 Python tests in 9 services; 125 Vitest tests; 11 Playwright flows × desktop + phone with
+- 421 Python tests in 9 services; 125 Vitest tests; 11 Playwright flows × desktop + phone with
   axe; 6 HTTP system tests.
-- Coverage: api-service 98%, backend services 58–99%, frontend 97.0%; gate 50% per service,
+- Coverage: api-service 98%, backend services 69–99%, frontend 97.0%; gate 50% per service,
   70% shown as the M5 target.
 - Family scoping and provenance tested on every route; synthetic data only.
 
@@ -274,7 +274,7 @@ needed; captions in brackets.
 15. **How do you protect pilot data?** Media and rows live only in a private bucket through
     DVC, never in git or the cloud, and docs show aggregates only. The follow-up audio never
     left the laptop because we transcribed it locally.
-16. **What is your test coverage?** 98% on the API, 58–99% on the other backend services, 97.0%
+16. **What is your test coverage?** 98% on the API, 69–99% on the other backend services, 97.0%
     on the frontend. CI fails any Python service under 50%.
 17. **What is a system test here?** The whole compose stack in mock mode, driven by Playwright
     on desktop and phone and by HTTP tests. They cover upload, review, Ask, sessions, schedule

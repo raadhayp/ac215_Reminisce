@@ -24,11 +24,18 @@ show the first screen with the bottom tab bar.
 | [`m4_schedule_desktop.png`](m4_schedule_desktop.png), [`m4_schedule_phone.png`](m4_schedule_phone.png) | Schedule: the suggested next date (at least 2 days after the last session) with the memories due and why, planned sessions (Start now / Mark done / Cancel), and the plan form | Sessions → Schedule on `fam-okafor` |
 | [`m4_progress_dark_desktop.png`](m4_progress_dark_desktop.png), [`m4_ask_dark_desktop.png`](m4_ask_dark_desktop.png), [`m4_schedule_dark_phone.png`](m4_schedule_dark_phone.png) | The same views in the dark theme (`prefers-color-scheme: dark`) | Set the system (or browser devtools) to dark mode |
 
-<!-- FILL: CI run page with the coverage summary (m4_ci_run.png) -->
-<!-- FILL: Playwright HTML report (m4_playwright_report.png) -->
-<!-- FILL: CD run page (m4_cd_run.png) -->
-<!-- FILL: the Cloud Run app after CD (m4_cloud_app.png) -->
-<!-- FILL: W&B v2-vs-v3 comparison (m4_wandb_v2_v3.png) -->
+### CI, CD and the cloud
+
+| File | Shows | How to reproduce |
+|---|---|---|
+| [`m4_ci_run.png`](m4_ci_run.png) | CI run `47227629717` on `4129f21`: all 16 jobs green, and the per-suite tests and coverage table the summary job writes to the run page | `gh run view <id>`; `gh run download <id> -D results && python scripts/ci_summary.py results` |
+| [`m4_ci_playwright_report.png`](m4_ci_playwright_report.png) | The Playwright HTML report from CI (artifact `playwright-report`): 22 of 22 passed, 11 flows on desktop and phone | Download the `playwright-report` artifact and open `index.html` |
+| [`m4_cd_run.png`](m4_cd_run.png) | CD run `47228316419` (started by the green CI run): build and push, migrations, deploy, smoke test; then the deployed recall-service's `/health` with the MLP | `gh run view <id> -v`; `curl -s <recall-service URL>/health` |
+| [`m4_cloud_session_desktop.png`](m4_cloud_session_desktop.png), [`m4_cloud_ask_phone.png`](m4_cloud_ask_phone.png), [`m4_cloud_memories_desktop.png`](m4_cloud_memories_desktop.png) | The app on Cloud Run after CD: an adaptive session with the MLP's predicted chance, Ask, Memories | Open the frontend's Cloud Run URL |
+| [`m4_cloud_monitoring.png`](m4_cloud_monitoring.png) | Charts drawn from the services' Cloud Monitoring data (requests and p95 latency per service, recall prediction latency, logged errors, including the first cloud ingest's error spike; see [`docs/deployment.md`](../deployment.md)) | Query the Cloud Monitoring API for the project; the live dashboard is in the console under Monitoring |
+
+The W&B project is private, so the v2-vs-v3 comparison is committed as tables and figures in
+[`docs/examples/experiments_v2_v3.md`](../examples/experiments_v2_v3.md) instead of a screenshot.
 
 ## Milestone 3
 
