@@ -1,8 +1,12 @@
 """Every model call in the processor goes through the three functions in this file.
 
-    transcribe(audio_path, scope)          -> Transcript         (OpenAI whisper-1)
-    describe_photo(image_path, scope)      -> SceneDescription   (OpenAI gpt-6.1-terra, vision)
-    extract_event(notes, transcript, scene, scope) -> ExtractedEvent (OpenAI gpt-6.1-terra)
+    transcribe(audio_path, scope, allow_external)     -> Transcript       (OpenAI whisper-1)
+    describe_photo(image_path, scope, allow_external) -> SceneDescription (OpenAI gpt-6.1-terra)
+    extract_event(notes, transcript, scene, scope, allow_external)
+                                                      -> ExtractedEvent   (OpenAI gpt-6.1-terra)
+
+`allow_external` is the family's and uploader's consent to external model APIs; without it a
+call is offline (see `offline`).
 
 Model IDs come from TRANSCRIBE_MODEL / VLM_MODEL / EXTRACTION_MODEL, so swapping a vendor
 or a snapshot is a configuration change plus edits to this one file.

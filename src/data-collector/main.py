@@ -4,7 +4,8 @@
    real families (DVC), if any; real items without `consent: true` are dropped.
 2. Validate everything.
 3. Upsert families and family-supplied people.
-4. Register every photo / voice note as a `pending` media item (idempotent on sha256).
+4. Register every photo / voice note as a `pending` media item (idempotent: unique on family, sha256
+   and uploader).
 5. Compute the data version ID and record a pipeline_runs row. Exit 0.
 
 Any validation problem stops the job with exit code 1 and the full list of problems,
