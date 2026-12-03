@@ -750,8 +750,9 @@ def add_voice_note(conn: psycopg.Connection, photo: dict, voice: dict, logger) -
         facts = extract.assign_provenance(extracted, notes, transcript, scene)
 
     db.lock_family(conn, family_id)
+    # The photo's own notes, as process_upload used and _check_media reads for stored photos.
     if scene and transcript:
-        _check_media(conn, family_id, str(photo["id"]), scene, transcript, notes, logger, ctx)
+        _check_media(conn, family_id, str(photo["id"]), scene, transcript, photo_notes, logger, ctx)
     with log_step(logger, "resolve", **ctx):
         uploader_id, person_ids, facts = _resolve_people(conn, voice, notes, facts, logger)
     match = link.EventCandidate(event_id, 1.0, None, frozenset())
