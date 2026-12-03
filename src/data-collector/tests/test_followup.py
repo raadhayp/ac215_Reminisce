@@ -102,6 +102,21 @@ def test_load_memories_drops_labels_and_the_focal_person(tmp_path):
     assert kinds == ["when", "where", "who", "what"]
 
 
+def test_load_memories_skips_items_without_consent(tmp_path):
+    folder = write_manifest(tmp_path)
+    manifest = yaml.safe_load((folder / "manifest.yaml").read_text())
+    manifest["items"][0]["consent"] = False
+    (folder / "manifest.yaml").write_text(yaml.safe_dump(manifest))
+    assert [m["index"] for m in score.load_memories(folder)] == [2]  # still external_ref + 1
+
+
+@pytest.mark.parametrize("date", ["2019-07-15", dt.date(2019, 7, 15)])
+def test_full_dates_give_year_and_month(date):
+    memory = {"date": date, "place": None, "people": [], "description": ""}
+    [unit] = score.fact_units(memory)
+    assert unit["words"] == {"2019", "july"} and unit["label"] == "2019-07-15"
+
+
 def test_draft_call_segments_assigns_and_scores(tmp_path):
     memories = score.load_memories(write_manifest(tmp_path))
     rows = score.draft_call(CALL, memories)["rows"]
