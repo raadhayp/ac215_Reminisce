@@ -31,6 +31,7 @@ from reminisce_common.schemas import ExtractedEvent, FamilyNotes, SceneDescripti
 from reminisce_common.storage import sha256_file
 
 Scope = Literal["synthetic", "generated", "real"]
+STUB = "stub"  # the `_mock` marker on stub outputs, and the model name they are stored under
 
 # Whisper drops "um"/"uh" unless the prompt shows them; we want them for voice features.
 WHISPER_PROMPT = "Umm, let me think, like, hmm... Okay, so, uh, it was..."
@@ -164,7 +165,7 @@ def _stub_transcribe(audio_path: Path) -> dict:
                 "no_speech_prob": 0.01,
             }
         ],
-        "_mock": "stub",
+        "_mock": STUB,
     }
 
 
@@ -198,8 +199,16 @@ def _stub_scene() -> dict:
         "num_people": 2,
         "approx_era": "unknown",
         "mood": "warm",
-        "_mock": "stub",
+        "_mock": STUB,
     }
+
+
+def is_stub_scene(scene: SceneDescription) -> bool:
+    """True if `scene` is the stub, not a model's output (SceneDescription drops `_mock`).
+
+    A recorded or live response never equals the fixed stub, so this tells them apart.
+    """
+    return scene == SceneDescription.model_validate(_stub_scene())
 
 
 def _image_data_url(image_path: Path) -> str:
@@ -262,7 +271,7 @@ def _stub_extract(notes: FamilyNotes) -> dict:
         "people": [{"value": name, **sourced} for name in notes.people_mentioned],
         "details": [{"value": s.rstrip("."), **sourced} for s in sentences[1:4]],
         "emotional_weight": notes.emotional_weight,
-        "_mock": "stub",
+        "_mock": STUB,
     }
 
 

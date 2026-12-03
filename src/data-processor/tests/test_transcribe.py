@@ -58,6 +58,8 @@ def test_no_api_call_without_family_consent(settings, monkeypatch, tmp_path):
     assert models.offline(allow_external=False) is True
     assert models.offline(allow_external=True) is False
     assert "voice note" in models.transcribe(audio, "real", allow_external=False).text
-    assert models.describe_photo(photo, "real", allow_external=False).setting == "a family photo"
+    scene = models.describe_photo(photo, "real", allow_external=False)
+    assert scene.setting == "a family photo" and models.is_stub_scene(scene)
+    assert not models.is_stub_scene(scene.model_copy(update={"mood": "festive"}))
     with pytest.raises(AssertionError, match="must not be called"):
         models.describe_photo(photo, "real", allow_external=True)

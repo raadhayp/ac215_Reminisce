@@ -146,6 +146,7 @@ def test_upload_becomes_event_with_transcript_and_chunk(test_db, pool, logger):
     assert any(f["field"] == "date" and f["verified"] for f in facts)
     assert all(f["source"] == "family_upload" for f in facts if f["verified"])
     assert transcript["pause_count"] > 0 and transcript["speech_rate_wpm"] > 0
+    assert transcript["model"] == "stub"  # mock mode, nothing recorded: not the real model's
     assert chunk["chunk_text"].startswith("Title:") and len(chunk["embedding"].to_list()) == 384
     assert {s["status"] for s in statuses} == {"done"}
 
@@ -906,3 +907,25 @@ def test_a_linked_upload_does_not_repeat_model_facts(test_db, pool, logger):
             family_id="fam-russo",
         )
     assert [v["value"] for v in values] == ["a picnic", "a rowing boat"]
+
+
+def test_recorded_outputs_keep_the_real_model_name(test_db, pool, logger, recorded):
+    """A replayed real response is stored under the model that produced it, not as a stub."""
+    import orchestrator
+
+    family, base = load_family(test_db, "fam-russo")
+    with pool.connection() as conn:
+        seed_family(conn, family)
+        item = register(conn, family, base, memory(family, "r02")["uploads"][0])
+    assert orchestrator.process_item(pool, item, logger) == "done"
+    with pool.connection() as conn:
+        rows = db.fetch_all(
+            conn,
+            """SELECT t.model FROM transcripts t JOIN media_items m ON m.id = t.media_item_id
+               WHERE m.family_id = %(family_id)s
+               UNION ALL
+               SELECT s.model FROM scene_descriptions s JOIN media_items m ON m.id = s.media_item_id
+               WHERE m.family_id = %(family_id)s""",
+            family_id="fam-russo",
+        )
+    assert sorted(r["model"] for r in rows) == sorted([test_db.transcribe_model, test_db.vlm_model])

@@ -14,6 +14,7 @@ import uuid
 import psycopg
 from pgvector import Vector
 
+import models
 from reminisce_common import chunks, db
 from reminisce_common.config import get_settings
 from reminisce_common.dates import REF_DATE, date_precision, life_period
@@ -213,7 +214,10 @@ def _store_transcripts(
     logger: logging.Logger,
     ctx: dict,
 ) -> Transcript | None:
-    """Transcribe each voice note and store it with its voice features; returns the last one."""
+    """Transcribe each voice note and store it with its voice features; returns the last one.
+
+    A stub transcript (offline, nothing recorded) is stored under the model name "stub".
+    """
     model = get_settings().transcribe_model
     transcript: Transcript | None = None
     for audio in audio_items:
@@ -231,7 +235,7 @@ def _store_transcripts(
                ON CONFLICT (media_item_id) DO NOTHING""",
             family_id=family_id,
             media=audio["id"],
-            model=model,
+            model=models.STUB if transcript.raw.get("_mock") == models.STUB else model,
             text=transcript.text,
             raw=json.dumps(transcript.raw),
             **features,
@@ -247,7 +251,10 @@ def _store_scene(
     logger: logging.Logger,
     ctx: dict,
 ) -> SceneDescription:
-    """Describe the photo and store the (unverified) scene description."""
+    """Describe the photo and store the (unverified) scene description.
+
+    A stub scene (offline, nothing recorded) is stored under the model name "stub".
+    """
     model = get_settings().vlm_model
     with log_step(logger, "describe", model=model, **ctx), local_path(item["uri"]) as path:
         scene = describe.run(path, scope, allow_external)
@@ -261,7 +268,7 @@ def _store_scene(
            ON CONFLICT (media_item_id) DO NOTHING""",
         family_id=item["family_id"],
         media=item["id"],
-        model=model,
+        model=models.STUB if models.is_stub_scene(scene) else model,
         raw=json.dumps(scene.model_dump()),
         **scene.model_dump(),
     )
