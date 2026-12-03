@@ -242,14 +242,13 @@ def get_media(
         storage.check_uri(item["uri"])
     except storage.OutsideDataFolders as exc:
         raise HTTPException(status_code=404, detail="media not found") from exc
+    headers = {"Cache-Control": "private, max-age=3600"}
     if item["uri"].startswith("file://"):
         with storage.local_path(item["uri"]) as path:
             if not path.is_file():
                 raise HTTPException(status_code=404, detail="file missing")
-            return FileResponse(
-                path, media_type=media_type, headers={"Cache-Control": "private, max-age=3600"}
-            )
-    return Response(storage.read_bytes(item["uri"]), media_type=media_type)
+            return FileResponse(path, media_type=media_type, headers=headers)
+    return Response(storage.read_bytes(item["uri"]), media_type=media_type, headers=headers)
 
 
 @router.get("/families/{family_id}/media/{media_id}/status")
