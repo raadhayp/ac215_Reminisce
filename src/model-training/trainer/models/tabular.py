@@ -69,6 +69,8 @@ class _Sklearn:
         data = json.loads((path / "sk.json").read_text())
         features, seed = data.pop("features"), data.pop("seed")
         model = cls(features, seed, **data)
+        # Trusted input only: model files come from our private bucket or W&B project, and
+        # loading a joblib file runs code, so anyone with write access there can run code here.
         model.model = joblib.load(path / "model.joblib")
         model.scaler = Standardizer.from_dict(json.loads((path / "scaler.json").read_text()))
         return model
@@ -91,7 +93,11 @@ class Logistic(_Sklearn):
 
 
 class MLP(_Sklearn):
-    """A small feed-forward network (1-2 hidden layers), early stopping on 10% of train."""
+    """A small feed-forward network (1-2 hidden layers), early stopping on 10% of train.
+
+    sklearn holds out a random 10% of training rows (not by family), so related rows on both
+    sides can make it stop late; validation and test families are never touched.
+    """
 
     family = "mlp"
 

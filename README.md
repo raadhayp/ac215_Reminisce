@@ -656,6 +656,7 @@ of Milestone 3 is fixed ([`docs/decisions_m4.md`](docs/decisions_m4.md#backend-f
 - **Secrets.** Nothing secret is committed. Locally the OpenAI key comes from `.env` and is only needed with `MOCK_MODELS=false`. On Cloud Run and Vertex AI there is no key file: each runs as its own least-privilege service account (`reminisce-run`, `reminisce-train`), and secrets come from Secret Manager. The cloud runs in mock mode and holds no OpenAI key.
 - **Exposure.** Locally every host port is bound to `127.0.0.1` only. In the cloud, `frontend`, `api-service` and `recall-service` are public with synthetic data only and uploads off; `data-processor` requires IAM.
 - **Uploads.** Type and size checks, photos re-encoded from pixels only, files stored by content hash.
+- **Model files.** recall-service and the trainer load sklearn models with joblib, which runs code from the file. They load only from our private bucket and W&B project, so anyone with write access there can run code in those services.
 - Full details (credentials, uploads, nginx headers, dependency audit, non-root containers): [`docs/architecture.md`](docs/architecture.md#credentials-and-security). Cloud identity and access: [`docs/deployment.md`](docs/deployment.md). What is logged and monitored: [`docs/monitoring.md`](docs/monitoring.md).
 
 ---
