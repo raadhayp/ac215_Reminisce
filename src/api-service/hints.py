@@ -58,8 +58,6 @@ def _sentence(fact: dict) -> str:
         return f"This was at {value}."
     if fact["field"] == "date":
         return f"It was {date_text(value)}."
-    if fact["field"] == "person":
-        return f"{value} was there."
     return f"{value[:1].upper()}{value[1:]}."
 
 

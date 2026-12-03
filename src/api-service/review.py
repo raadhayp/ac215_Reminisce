@@ -176,9 +176,9 @@ def review_queue(
 def _confirm(conn: psycopg.Connection, family_id: str, fact: dict, reviewer: str) -> str:
     """Return the id of a verified family_upload fact saying the same thing (new if needed).
 
-    If an equal verified fact already exists on the event, it is reused (confirming twice is
-    harmless). If the reviewer's value disagrees with an existing verified date or place, both
-    go into one conflict group, exactly as when two relatives upload different years.
+    If an equal verified fact already exists on the event, it is reused (no second copy).
+    If the reviewer's value disagrees with an existing verified date or place, both go into
+    one conflict group, exactly as when two relatives upload different years.
     """
     existing = db.fetch_all(
         conn,
@@ -238,6 +238,18 @@ def _model_fact(conn: psycopg.Connection, family_id: str, fact_id: str) -> dict:
     return fact
 
 
+def _latest_review(conn: psycopg.Connection, family_id: str, fact_id: str) -> dict | None:
+    """The newest decision recorded on a fact (None if there is none yet)."""
+    return db.fetch_one(
+        conn,
+        """SELECT id::text, decision, reviewer_person_id::text, confirmed_fact_id::text
+           FROM fact_reviews WHERE family_id = %(family_id)s AND fact_id = %(fact)s
+           ORDER BY created_at DESC, id DESC LIMIT 1""",
+        family_id=family_id,
+        fact=fact_id,
+    )
+
+
 def _reviewer(conn: psycopg.Connection, family_id: str, person_id: str) -> str:
     """The reviewer's id if they are one of this family's people and not the focal person."""
     try:
@@ -273,10 +285,15 @@ def review_fact(
     """Record one family member's decision on a model fact and rebuild the event's chunk.
 
     The reviewer must be one of this family's people and not the focal person (400).
-    Only unverified (model) facts can be reviewed; 404 for any other id.
+    Only unverified (model) facts can be reviewed; 404 for any other id. Confirming a fact
+    whose latest decision is already a confirmation is refused (409), so one undo always
+    takes the confirmation back (a double click would otherwise leave nothing to retire).
     """
     fact = _model_fact(conn, family_id, fact_id)
     reviewer_id = _reviewer(conn, family_id, body.reviewer_person_id)
+    latest = _latest_review(conn, family_id, fact["id"])
+    if body.decision == "confirm" and latest and latest["decision"] == "confirm":
+        raise HTTPException(status_code=409, detail="this detail is already confirmed")
     confirmed = _confirm(conn, family_id, fact, reviewer_id) if body.decision == "confirm" else None
     review = db.execute(
         conn,
@@ -371,14 +388,7 @@ def undo_review(
     """
     fact = _model_fact(conn, family_id, fact_id)
     reviewer_id = _reviewer(conn, family_id, body.reviewer_person_id)
-    latest = db.fetch_one(
-        conn,
-        """SELECT id::text, decision, reviewer_person_id::text, confirmed_fact_id::text
-           FROM fact_reviews WHERE family_id = %(family_id)s AND fact_id = %(fact)s
-           ORDER BY created_at DESC, id DESC LIMIT 1""",
-        family_id=family_id,
-        fact=fact["id"],
-    )
+    latest = _latest_review(conn, family_id, fact["id"])
     if latest is None or latest["decision"] == "undo":
         raise HTTPException(status_code=409, detail="there is no decision to undo")
     if latest["reviewer_person_id"] != reviewer_id:

@@ -46,8 +46,8 @@ SELECT = """
 SELECT c.id::text, c.event_a::text, c.event_b::text, ea.title AS title_a, eb.title AS title_b,
        c.similarity, c.signals, c.status, c.decided_by, c.decided_at
 FROM duplicate_candidates c
-JOIN memory_events ea ON ea.id = c.event_a
-JOIN memory_events eb ON eb.id = c.event_b
+JOIN memory_events ea ON ea.id = c.event_a AND ea.family_id = c.family_id
+JOIN memory_events eb ON eb.id = c.event_b AND eb.family_id = c.family_id
 WHERE c.family_id = %(family_id)s
 """
 

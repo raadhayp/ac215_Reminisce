@@ -4,8 +4,7 @@ GET  /families/{id}/media-flags                  flags logged by the processor's
 POST /families/{id}/media-flags/{fid}/decision   mark one "ok" (it matches) or "wrong"
 
 The processor flags two photos of one family whose voice notes fit each other's photos better
-than their own (MEDIA_MISMATCH_MARGIN). A flag by itself changes nothing in the memory graph;
-"wrong" detaches the photo's voice notes from its memory, "ok" only clears the flag.
+than their own (MEDIA_MISMATCH_MARGIN). A flag by itself changes nothing in the memory graph.
 
 "ok" clears the flag. "wrong" detaches the photo's voice notes from the photo's memory: their
 event_media links are removed, and the details they gave are retired as 'wrong_photo' (facts

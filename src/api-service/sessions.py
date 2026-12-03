@@ -191,7 +191,7 @@ def record_attempt(
         session=session["id"],
         event=event["id"],
         hint=body.hint_level,
-        start=body.start_hint_level,
+        start=body.start_hint_level,  # stored for audit / future training; not read back yet
         outcome=body.outcome,
         resonance=body.resonance,
         latency=body.response_latency_ms,
