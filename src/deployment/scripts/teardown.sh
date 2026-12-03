@@ -24,6 +24,8 @@ DEPLOY_SA_EMAIL="reminisce-deploy@$GCP_PROJECT.iam.gserviceaccount.com"
   --role roles/run.admin --condition None >/dev/null 2>&1 || true
 gcloud storage buckets remove-iam-policy-binding "gs://$GCS_BUCKET" --member "serviceAccount:$DEPLOY_SA_EMAIL" \
   --role roles/storage.objectUser --all >/dev/null 2>&1 || true   # the bucket is kept
+gcloud storage buckets remove-iam-policy-binding "gs://$GCS_BUCKET" --member "serviceAccount:$DEPLOY_SA_EMAIL" \
+  --role roles/storage.legacyBucketReader --condition None >/dev/null 2>  --role roles/storage.legacyBucketReader >/dev/null 2>&1 || true1 || true
 "${G[@]}" iam service-accounts delete "$DEPLOY_SA_EMAIL" 2>/dev/null || true
 "${G[@]}" iam workload-identity-pools delete "${WIF_POOL:-github}" --location global 2>/dev/null || true  # 30-day soft delete; cicd.sh undeletes
 

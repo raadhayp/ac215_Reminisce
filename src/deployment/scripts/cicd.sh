@@ -21,6 +21,7 @@
 #       roles/iam.serviceAccountUser    $RUN_SA  deploy services/jobs that run as reminisce-run
 #       roles/storage.objectUser        bucket   upload db/migrations, read the production model pointer
 #                                                (condition: runtime/db/ and models/recall/ only)
+#       roles/storage.legacyBucketReader bucket  list object names (gcloud storage cp needs it)
 #   - roles/iam.workloadIdentityUser on that service account for the principal set of this
 #     repository's id (the provider's condition above is checked first)
 # Then prints the GitHub Actions variables cd.yml reads, and sets them with `gh variable set`
@@ -103,6 +104,10 @@ PREFIX="projects/_/buckets/$GCS_BUCKET/objects"
 iam "${G[@]}" storage buckets add-iam-policy-binding "gs://$GCS_BUCKET" --member "$MEMBER" \
   --role roles/storage.objectUser \
   --condition "title=cd-db-and-models-only,description=CD writes migrations and reads the model pointer,expression=resource.name.startsWith(\"$PREFIX/$RUNTIME_PREFIX/db/\") || resource.name.startsWith(\"$PREFIX/models/recall/\")"
+# `gcloud storage cp` into a folder lists the bucket first; legacyBucketReader allows listing
+# object names (and reading bucket metadata) only, never object contents. Same as reminisce-run.
+iam "${G[@]}" storage buckets add-iam-policy-binding "gs://$GCS_BUCKET" --member "$MEMBER" \
+  --role roles/storage.legacyBucketReader --condition None
 
 say "cd.yml in $REPO (id $REPO_ID) may act as $DEPLOY_SA_NAME"
 iam "${G[@]}" iam service-accounts add-iam-policy-binding "$DEPLOY_SA_EMAIL" \
