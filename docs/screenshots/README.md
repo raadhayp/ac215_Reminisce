@@ -5,7 +5,7 @@ Every command runs from the repo root. Only synthetic families are shown (`fam-m
 
 ## Milestone 4
 
-Taken from a local `make run` in mock mode (no API key; data version
+Taken at commit `42e60e7` from a fresh clone's `make run` in mock mode (no API key; data version
 `syn-00d53aea+gen-none+real-none`, shown in each footer), in Chromium with Playwright at
 1440×900 (desktop) and 375×812 (phone, one screen). Desktop shots are full-page; phone shots
 show the first screen with the bottom tab bar.
