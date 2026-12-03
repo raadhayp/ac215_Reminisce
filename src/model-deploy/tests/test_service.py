@@ -101,7 +101,7 @@ def test_loads_production_alias_from_wandb(tmp_path, monkeypatch):
     monkeypatch.setattr(wandb, "Api", Api)
     settings = loader.RecallSettings(model_uri="", wandb_entity="team")
     loaded = loader.load(settings)
-    assert asked["name"] == "team/reminisce-recall/recall-logistic:production"
+    assert asked["name"] == "team/reminisce-recall/recall-mlp:production"
     assert (loaded.source, loaded.registry_alias, loaded.registry_version) == (
         "wandb",
         "production",

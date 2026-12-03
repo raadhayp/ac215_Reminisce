@@ -47,7 +47,7 @@ docker compose up recall-service   # http://localhost:8200/model
 |---|---|
 | `RECALL_PORT` | HTTP port (container start command; required) |
 | `MODEL_URI` | model directory or `gs://` URI; empty = the W&B registry |
-| `RECALL_ARTIFACT`, `RECALL_MODEL_ALIAS` | W&B registry artifact and alias (default `recall-logistic`, `production`) |
+| `RECALL_ARTIFACT`, `RECALL_MODEL_ALIAS` | W&B registry artifact and alias (default `recall-mlp`, `production`) |
 | `WANDB_API_KEY`, `WANDB_ENTITY`, `WANDB_PROJECT`, `WANDB_BASE_URL` | the W&B registry, only when `MODEL_URI` is empty |
 | `LOG_DIR`, `LOG_LEVEL`, `GCP_PROJECT` | logs (the project fills the Cloud Trace field) |
 
