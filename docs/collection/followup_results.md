@@ -111,7 +111,7 @@ information. Nothing here is a clinical or diagnostic statement.
 
 ### Model check (sanity check only: n = 50, healthy adults)
 
-The production recall model (`models/release/recall`, the M3 logistic model, version
+The production recall model (the M3 logistic model, which `models/release/recall` held when this wave was scored; it now holds the MLP, version
 `logistic-sim-61252b2a-da44f9-2510ksjy`) predicts p(unaided) for each real cue from the same
 `build_features` used in training and serving. Each cue is the memory's first cue in the app,
 so the history features are zero; the release model does not use the gap.

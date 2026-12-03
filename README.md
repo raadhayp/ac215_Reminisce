@@ -2,7 +2,7 @@
 
 Reminisce is a memory companion for brain health. Family members upload photos and voice notes about shared memories, and Reminisce turns them into a family-verified memory graph: who was there, where, when, and what happened. What relatives said is kept strictly apart from what models guess. A companion runs recall sessions with the person, where a learned recall model picks which memory to cue next; the family and a caregiver see how practice is going, plan the next session, and ask questions that are answered only from the family's memories, with citations. Healthy people are our baseline and first real data. Early cognitive decline, including young-onset Alzheimer's, is the motivation. Reminisce is not a medical device and makes no diagnosis.
 
-**Current state (end of Milestone 4):** a mobile-first web app with eight views for family contributors, session companions and caregivers (upload with consent, review of model suggestions, memories, Ask with citations, search, sessions, progress, scheduling), on the memory graph and recall model from Milestones 2–3; 404 Python and 125 frontend unit/integration tests, browser and HTTP system tests, CI with a coverage gate, and CD to Cloud Run. Everything runs locally with one command and no credentials.
+**Current state (end of Milestone 4):** a mobile-first web app with eight views for family contributors, session companions and caregivers (upload with consent, review of model suggestions, memories, Ask with citations, search, sessions, progress, scheduling), on the memory graph and recall model from Milestones 2–3; 413 Python and 125 frontend unit/integration tests, browser and HTTP system tests, CI with a coverage gate, and CD to Cloud Run. Everything runs locally with one command and no credentials.
 
 Harvard AC215 (Productionizing AI) · Milestone 4 · LLM track (RAG pipeline + grounded chat) · Raadhay Patel & Zani Xu
 
@@ -48,11 +48,11 @@ Every item in the Milestone 4 spec and every request from our TF, and where it i
 | Deployment-ready: one command, frontend↔backend locally, no manual configuration | spec, overview | `make setup && make run` (mock mode, no key) | [Quick start](#quick-start-no-api-key-needed) |
 | CI: build and lint on every push or PR (GitHub Actions) | spec, deliverable 3 | jobs `lint` (ruff), `frontend` (ESLint + build), `docker` (every image) | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 | CI: unit, integration and system tests with results reported | spec | `test` (9 Python services vs Postgres), `frontend` (Vitest), `e2e` (Playwright + HTTP system tests on the compose stack), `generated-e2e`; JUnit for every suite; a summary table on the run page | [`docs/testing.md`](docs/testing.md#ci) |
-| Unit tests | spec, deliverable 4 | 404 Python tests across 9 services, 125 Vitest tests | [Testing](#testing) |
+| Unit tests | spec, deliverable 4 | 413 Python tests across 9 services, 125 Vitest tests | [Testing](#testing) |
 | Integration tests | spec | API routes through `TestClient` against a real Postgres + pgvector; full processor ingest; model trained and served | [`docs/testing.md`](docs/testing.md#suites) |
 | System tests covering user flows | spec | 11 browser flows × desktop and phone (upload, review, memories, search, Ask, sessions, schedule, progress) and 6 HTTP flows | [`src/frontend/e2e/`](src/frontend/e2e/), [`tests/system/`](tests/system/) |
 | Unit and end-to-end tests for both the API and the frontend | spec, objective 4 | API: pytest + HTTP system tests; frontend: Vitest + Playwright | [Testing](#testing) |
-| Coverage reports in CI, at least 50% on API and backend | spec | `--cov-fail-under=50` per service; api-service 98%, all backend services 58–98%; frontend 96.7% | [Testing](#testing) |
+| Coverage reports in CI, at least 50% on API and backend | spec | `--cov-fail-under=50` per service; api-service 98%, all backend services 58–99%; frontend 97.0% | [Testing](#testing) |
 | Test documentation: tools and how to run tests manually | spec, deliverable 5 | strategy, suites, tools, commands, CI and CD | [`docs/testing.md`](docs/testing.md) |
 | Contributor view and clinician/caregiver view | TF, 11/20 | role switch: Family (contributor) and Sessions (session, progress, schedule) | [`m4_review_desktop.png`](docs/screenshots/m4_review_desktop.png), [`m4_progress_desktop.png`](docs/screenshots/m4_progress_desktop.png) |
 | Basic scheduling | TF, 11/20 | Schedule view: suggested date, memories due with reasons, plan / start / done / cancel | [`m4_schedule_desktop.png`](docs/screenshots/m4_schedule_desktop.png) |
@@ -88,22 +88,22 @@ From Milestone 4 on, a push to `milestone4` that passes CI is deployed here by C
 
 ## Quick start (no API key needed)
 
-Prerequisites: Docker Desktop (running), `make`, `git`, and [uv](https://docs.astral.sh/uv/).
+Prerequisites: Docker Desktop (running), `make` and `git`. [uv](https://docs.astral.sh/uv/) is needed only to run the tests and tools on your machine; `make run` needs only Docker.
 
 ```bash
 make setup     # creates .env from .env.example (mock mode) and checks your tools
 make run       # builds and starts all services; the first build takes a few minutes
-open http://localhost:3000
+open http://localhost:3000   # in a second terminal: make run stays in the foreground
 ```
 
-`make run` is the whole pipeline in one command. It ingests the 3 seed families (24 memories, 25 photos, 12 voice notes), builds the memory graph and embeddings, then serves the app, with recall-service serving a small committed copy of the selected model. Mock mode replays real model outputs recorded in `data/cache/synthetic/`, so you see actual Whisper and gpt-5-mini results without a key.
+`make run` is the whole pipeline in one command. It ingests the 3 seed families (24 memories, 25 photos, 12 voice notes), builds the memory graph and embeddings, then serves the app, with recall-service serving a small committed copy of the selected model. Mock mode replays real model outputs recorded in `data/cache/synthetic/`, so you see actual Whisper and gpt-6.1-terra results without a key.
 
 | Command | What it does |
 |---|---|
 | `make test` | pytest for every Python service (models mocked, Postgres in Docker) |
 | `make test-frontend` | Vitest unit tests with coverage (frontend) |
 | `make test-e2e` / `make test-system` | browser tests (Playwright, desktop + phone) / HTTP system tests against the running app |
-| `make lint` | ruff (Python) and ESLint (frontend) |
+| `make lint` | ruff (Python), ESLint (frontend) and a check that every relative link in the docs resolves |
 | `make demo` | one retrieval per family, saved to `docs/examples/retrieval_example.json` |
 | `make export-sample` | one processed photo + voice note, saved to `docs/examples/sample_ingestion/` |
 | `make synth CONFIG=configs/synthetic/ci.yaml` | generate a dataset (mock mode: no key, a few seconds); `v2.yaml` for 30 families, `v3.yaml` for 300 |
@@ -117,7 +117,9 @@ open http://localhost:3000
 | `make data-pull` / `make data-push` | DVC pull / push every tracked dataset (needs GCS credentials) |
 | `make logs` / `make down` / `make clean` | follow logs / stop / stop and delete the database |
 
-The app is at http://localhost:3000 and the API at http://localhost:8000 (OpenAPI docs at http://localhost:8000/docs). The Milestone 4 commands (tests, CI/CD, follow-up, v3, E3) are in [Milestone 4 how-tos](#milestone-4-how-tos); training, pipeline and cloud commands in [MLOps how-tos](#mlops-how-tos).
+The app is at http://localhost:3000 and the API at http://localhost:8000 (OpenAPI docs at http://localhost:8000/docs). On Linux the containers run as uid 1000; if your user has another uid, run `sudo chown -R 1000:1000 data/uploads logs` once before `make run` (CI does the same).
+
+![Ask: the frontend sends a question to the API, which answers from retrieved memories with citations](docs/screenshots/m4_ask_citation_desktop.png) The Milestone 4 commands (tests, CI/CD, follow-up, v3, E3) are in [Milestone 4 how-tos](#milestone-4-how-tos); training, pipeline and cloud commands in [MLOps how-tos](#mlops-how-tos).
 
 ### With a real OpenAI key
 
@@ -198,6 +200,8 @@ cd ../.. && uv run --project src/model-training --frozen python scripts/followup
     --attempts ~/reminisce-followup-review/out/attempts.parquet \
     --real-dir data/raw/real --out docs/examples/followup_eval.json                  # aggregates only
 ```
+
+`followup_eval.py` scores with `models/release/recall` by default, which now holds the MLP. The committed `followup_eval.json` was scored with the M3 logistic model; pass `--model-dir` pointing at that model's folder to reproduce it exactly.
 
 The `--llm` pass runs only for families that allowed external models, prints a cost estimate
 first and stops above `FOLLOWUP_LLM_BUDGET_USD` (default $3). Method, deviations and results:
@@ -343,7 +347,7 @@ All model IDs come from environment variables and are recorded on every pipeline
 | Ask answers (M4) | OpenAI `gpt-6.1-terra` (`CHAT_MODEL`) | Structured Outputs `{answer, cited ids, grounded}`; top 5 memories above cosine 0.62 | Outlives the Dec 11 gpt-5-mini shutdown; recorded answers replay in mock mode and the cloud |
 | Synthetic family text, v3 (M4) | OpenAI `gpt-6-luna`, Anthropic `claude-haiku-5-5`, Google `gemini-3.8-flash` (Vertex AI) | per-family provider, each SDK's structured output, personas as style only | Three voices instead of one; the plan fixes every fact |
 | Follow-up transcription (M4) | faster-whisper `large-v3-turbo` (local, int8 CPU) | word timestamps | No pilot audio leaves the laptop |
-| Recall model (M3) | logistic regression (scikit-learn), C = 0.001 | 17 features from `reminisce_common/features.py`, trained on simulated sessions | Selected by a pre-stated rule over six model families; calibrated (test ECE 0.041) and simple. See [`docs/model_selection.md`](docs/model_selection.md) |
+| Recall model (M4) | MLP (scikit-learn), one hidden layer of 64, alpha 0.01; served as `mlp-sim-8567dcad-4da811-kn9ivuvw` (W&B `recall-mlp:v39`) | 17 features from `reminisce_common/features.py`, trained on v3 simulated sessions | Selected by the same pre-stated rule over six model families; test AUC 0.675, ECE 0.011. M3 served logistic regression (C = 0.001). See [The recall model](#the-recall-model) and [`docs/model_selection.md`](docs/model_selection.md) |
 
 How a photo becomes a searchable memory (the RAG pipeline in eleven steps), the database schema and why ingestion is reproducible are in [`docs/architecture.md`](docs/architecture.md#the-rag-pipeline-in-eleven-steps).
 
@@ -573,20 +577,20 @@ Every route in one table: [`docs/design.md` §7](docs/design.md#7-api-contract-s
 
 | Suite | Tests | Line coverage | Gate |
 |---|---:|---:|---|
-| api-service | 99 | 98% | ≥ 50% in CI |
+| api-service | 100 | 98% | ≥ 50% in CI |
 | common | 80 | 89% | ≥ 50% |
-| data-collector | 54 | 92% | ≥ 50% |
-| data-processor | 48 | 93% | ≥ 50% |
+| data-collector | 57 | 92% | ≥ 50% |
+| data-processor | 52 | 93% | ≥ 50% |
 | synthetic-generator | 57 | 95% | ≥ 50% |
 | session-simulator | 13 | 78% | ≥ 50% |
 | model-training | 36 | 69% | ≥ 50% |
-| model-deploy (recall-service) | 15 | 98% | ≥ 50% |
+| model-deploy (recall-service) | 16 | 99% | ≥ 50% |
 | ml-workflow | 2 | 58% | ≥ 50% |
-| frontend (Vitest) | 125 | 96.9% | reported |
+| frontend (Vitest) | 125 | 97.0% | reported |
 | browser end to end (Playwright, desktop + phone, axe) | 11 flows × 2 | | must pass |
 | HTTP system (`tests/system/`) | 6 | | must pass |
 
-Measured in CI on `5808911` in mock mode against Postgres 17 + pgvector; CI recomputes them
+Measured in CI on `345b05a` in mock mode against Postgres 17 + pgvector; CI recomputes them
 on every push. The 70% Milestone 5 target is reported next to the gate (model-training and
 ml-workflow are below it). Strategy, tools, every suite and how to run each one:
 [`docs/testing.md`](docs/testing.md).
@@ -728,7 +732,7 @@ docs/                        architecture, data versioning, synthetic data, coll
 | Working API exposing predictions, documented and tested | recall-service `/predict` and `/model`; api-service adaptive endpoints; OpenAPI at `/docs`; tests in CI | [API](#api), [`docs/api.md`](docs/api.md) |
 | README how-tos, M3 additions highlighted | This README: [Milestone 3 at a glance](#milestone-3-at-a-glance), [MLOps how-tos](#mlops-how-tos), [Milestone 3 changes in detail](#milestone-3-changes-in-detail) | this file |
 | Evidence screenshots | W&B run, W&B run table, `make smoke-cloud` against Cloud Run, plus the Milestone 2 ones | [Evidence](#evidence) |
-| Model registry (TF ask) | W&B artifact `recall-logistic` with `candidate` / `production` aliases set only by the pipeline's gate; the production model is also in the Vertex AI Model Registry | [Model registry](#model-registry) |
+| Model registry (TF ask) | W&B artifacts `recall-logistic` (M3) and `recall-mlp` (M4, production) with `candidate` / `production` aliases set only by the pipeline's gate; the production model is also in the Vertex AI Model Registry | [Model registry](#model-registry) |
 
 ### Recall model details (Milestone 3)
 
@@ -760,7 +764,7 @@ That is 17 inputs for the logistic model (16 from `features.py` plus `log_delta_
 
 **Selection rule** ([`docs/model_selection.md`](docs/model_selection.md), committed before E1–E3 ran): lowest validation log-loss among each family's best tuned run; ECE at most 0.05; within 0.005, the simpler model wins (HLR < logistic < MLP < LightGBM); the winner must beat the per-memory rate on AUC.
 
-**Chosen: logistic regression (C = 0.001).** LightGBM had the lowest log-loss, but logistic is within 0.005 of it and simpler. HLR failed the calibration gate (validation ECE 0.099 for its best tuned run, 0.120 untuned): its curve predicts near-certain recall right after a review, while simulated people level off below 1. Logistic beats the per-memory rate on validation AUC (0.664 vs 0.621).
+**Chosen in M3: logistic regression (C = 0.001)** (replaced by an MLP in M4, see [The recall model](#the-recall-model)). LightGBM had the lowest log-loss, but logistic is within 0.005 of it and simpler. HLR failed the calibration gate (validation ECE 0.099 for its best tuned run, 0.120 untuned): its curve predicts near-certain recall right after a review, while simulated people level off below 1. Logistic beats the per-memory rate on validation AUC (0.664 vs 0.621).
 
 **Test set, scored once:** AUC 0.633, log-loss 0.667, ECE 0.041 (8,612 cues). The simulator's own hidden probability scores AUC 0.725 on the same cues, so that is the most any model could reach.
 
@@ -834,7 +838,7 @@ Milestone 3 had two parts: the Milestone 2 feedback fixes, then the recall model
 
 **Part 2: the recall model and the cloud**
 
-- **A recall model.** Six model families (constant, per-memory rate, logistic regression, LightGBM, MLP, half-life regression written out in numpy), one feature function shared by training and serving (`reminisce_common/features.py`), split by family. Selected: logistic regression. See [The recall model](#the-recall-model).
+- **A recall model.** Six model families (constant, per-memory rate, logistic regression, LightGBM, MLP, half-life regression written out in numpy), one feature function shared by training and serving (`reminisce_common/features.py`), split by family. Selected in M3: logistic regression; the M4 rerun on v3 data selected an MLP. See [The recall model](#the-recall-model).
 - **Experiments in Weights & Biases.** E1–E5 (model family, features, tuning sweeps, wrong forgetting assumptions, data size). Results: [`docs/examples/experiments.md`](docs/examples/experiments.md).
 - **A session simulator** (`src/session-simulator`): simulated people built from the hidden ground truth (three forgetting rules, decline, day-to-day noise, a spacing effect, hint benefits). It is the only code that reads ground truth; the trainer's `simulate` and `policy` steps call it.
 - **An evaluation framework** that scores one session (a report card) and scores overall (model quality; adaptive vs. fixed-hint vs. random policy on the same simulated people, with bootstrap CIs and a weighting sensitivity check). [`docs/evaluation_plan.md`](docs/evaluation_plan.md).
@@ -896,7 +900,7 @@ The memory graph and its RAG pipeline: the data-collector validates data and enf
 - Milestone 4 (frontend): remote collection through the deployed app (participants upload their own photos and voice notes, with the same consent questions and metadata stripping on the server); a family verification flow for unverified facts and duplicate candidates; the adaptive session as the main screen.
 - The pilot follow-up session ([`docs/collection/followup_session.md`](docs/collection/followup_session.md)): the first real recall attempts, as a check on the simulator and the model.
 - Confirm the post-hoc default (selection only, start at the open prompt) on fresh simulated people and on the pilot follow-up sessions, and decide whether a score that also rewards fewer failed attempts should bring back hint starts ([`docs/m3_results.md`](docs/m3_results.md)).
-- Model migration (M4): `gpt-5-mini-2025-08-07` shuts down on December 11, 2026. Move the processor's photo description and extraction (`VLM_MODEL`, `EXTRACTION_MODEL`) to a supported model, then re-warm the recorded-response cache (`make warm-cache`).
+- Model migration (done in M4, see [`docs/decisions_m4.md`](docs/decisions_m4.md)): `gpt-5-mini-2025-08-07` shuts down on December 11, 2026. Move the processor's photo description and extraction (`VLM_MODEL`, `EXTRACTION_MODEL`) to a supported model, then re-warm the recorded-response cache (`make warm-cache`).
 - Privacy: local `faster-whisper` so real voice notes never leave our infrastructure.
 - Linking in three bands (M4): auto-link when certain, ask the family in the middle band, keep separate below it.
 - Milestone 5: drift monitoring against the training distribution, Kubernetes with manual scaling, CI/CD on merge to `main`, and retraining gated on the same evaluation rule.

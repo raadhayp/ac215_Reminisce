@@ -85,9 +85,10 @@ test-system:  ## HTTP system tests against the running API (make run first)
 	SYSTEM_BASE_URL=http://localhost:$(API_HOST_PORT) uv run --project src/api-service --frozen \
 	  pytest -o addopts= tests/system
 
-lint:  ## Ruff for Python, ESLint for the frontend
+lint:  ## Ruff for Python, ESLint for the frontend, relative links in the docs
 	$(RUFF) check .
 	$(RUFF) format --check .
+	python3 scripts/check_links.py
 	@if [ -d src/frontend/node_modules ]; then cd src/frontend && npm run lint; \
 	else echo "skipping ESLint (run 'cd src/frontend && npm ci' first)"; fi
 

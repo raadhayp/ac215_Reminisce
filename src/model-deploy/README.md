@@ -1,5 +1,7 @@
 # model-deploy: recall-service
 
+This folder builds the `recall-service` image (the name used in compose, Cloud Run and the logs).
+
 Serves the selected recall model. api-service calls it to get, for every memory of a family,
 the probability that the person recalls it unaided right now. The adaptive policy uses that.
 

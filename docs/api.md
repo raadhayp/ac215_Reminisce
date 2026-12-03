@@ -45,19 +45,19 @@ curl -s localhost:8200/model
 ```json
 {
   "model_version": "mlp-sim-8567dcad-4da811-kn9ivuvw",
-  "family": "logistic",
-  "params": {"C": 0.001, "seed": 0},
+  "family": "mlp",
+  "params": {"hidden": [64], "alpha": 0.01, "seed": 0},
   "features": ["bias", "sqrt_unaided", "sqrt_hinted", "sqrt_missed", "memory_age_decades",
                "lp_childhood", "lp_young_adult", "lp_midlife", "lp_recent", "emotional_weight",
                "sqrt_verified_facts", "has_conflict", "n_people", "has_voice_note",
                "connectivity", "last_hint_level"],
   "required_inputs": ["connectivity", "delta_days", "emotional_weight", "..."],
-  "data_version": "sim-61252b2a-da44f9",
-  "git_commit": "ebc684d",
-  "trained_at": "2026-11-12T03:51:55+00:00",
-  "wandb_run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/2510ksjy",
-  "registry": {"source": "uri", "alias": null, "version": null},
-  "metrics": {"test/auc": 0.633, "test/log_loss": 0.667, "test/ece": 0.041, "...": "..."}
+  "data_version": "sim-8567dcad-4da811",
+  "git_commit": "dd77c42",
+  "trained_at": "2026-12-02T05:05:55+00:00",
+  "wandb_run_url": "https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/kn9ivuvw",
+  "registry": {"source": "uri", "alias": "production", "version": "v39"},
+  "metrics": {"val/auc": 0.664, "val/log_loss": 0.633, "val/ece": 0.011, "...": "..."}
 }
 ```
 
@@ -545,7 +545,7 @@ One memory's practice attempts over time and its predicted p of unaided recall n
      "resonance": "medium", "credit": 0.67, "response_latency_ms": 3000}
   ],
   "sessions_since_cued": 1, "overdue": false,
-  "p": 0.72, "model_version": "logistic-sim-…", "message": null
+  "p": 0.72, "model_version": "mlp-sim-…", "message": null
 }
 ```
 
@@ -594,7 +594,7 @@ curl -s localhost:8000/families/fam-a/schedule/suggested
      "sessions_since_cued": 2, "overdue": false, "p": 0.41,
      "reason": "predicted recall 0.41 is below 0.6", "…": "…"}
   ],
-  "model_available": true, "model_version": "logistic-sim-…",
+  "model_available": true, "model_version": "mlp-sim-…",
   "next_scheduled": null, "message": null
 }
 ```
