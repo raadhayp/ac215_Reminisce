@@ -305,7 +305,7 @@ def save_messages(conn, family_id: str, conversation_id: str, question: str, rep
 def chat(
     body: ChatRequest,
     family_id: str = Depends(require_family),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """Answer a question from this family's memories only, citing the memories used."""
     start = time.perf_counter()

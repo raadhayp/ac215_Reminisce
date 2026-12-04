@@ -112,7 +112,7 @@ BASELINE_LABEL = "Fixed-hint static-RAG baseline (no adaptivity)"
 def next_cue(
     session_id: str | None = Query(None, description="The running baseline session, if any"),
     family_id: str = Depends(require_family),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """Pick the next memory in a fixed seeded order and return its fixed hint ladder."""
     if session_id is not None:
@@ -131,7 +131,7 @@ def next_cue(
 def start_session(
     body: SessionCreate,
     family_id: str = Depends(require_family),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """Start a recall session for this family."""
     row = db.execute(
@@ -162,7 +162,7 @@ def record_attempt(
     session_id: str,
     body: AttemptCreate,
     family_id: str = Depends(require_family),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """Record one cue: which memory, how many hints, what happened, how it resonated."""
     session = _require_session(conn, family_id, session_id)
@@ -204,7 +204,7 @@ def end_session(
     session_id: str,
     body: SessionEnd,
     family_id: str = Depends(require_family),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """Mark a session as ended with a stop reason."""
     _require_session(conn, family_id, session_id)

@@ -70,7 +70,8 @@ def _same(field: str, a: str, b: str) -> bool:
 
 @router.get("/families/{family_id}/review")
 def review_queue(
-    family_id: str = Depends(require_family), conn: psycopg.Connection = Depends(get_conn)
+    family_id: str = Depends(require_family),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """Everything a family member can review: model facts, duplicate pairs, conflicts, people.
 
@@ -280,7 +281,7 @@ def review_fact(
     fact_id: str,
     body: FactReview,
     family_id: str = Depends(require_family),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """Record one family member's decision on a model fact and rebuild the event's chunk.
 
@@ -379,7 +380,7 @@ def undo_review(
     fact_id: str,
     body: Undo,
     family_id: str = Depends(require_family),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """Undo the latest decision on a model fact, if the same family member made it.
 
@@ -427,7 +428,7 @@ def undo_review(
 def confirm_person(
     person_id: str,
     family_id: str = Depends(require_family),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """Mark a person the pipeline created from a name mention as known to the family."""
     row = db.execute(
@@ -463,7 +464,7 @@ def merge_person(
     person_id: str,
     body: Merge,
     family_id: str = Depends(require_family),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """A family member says a person the pipeline could not identify is someone already known.
 

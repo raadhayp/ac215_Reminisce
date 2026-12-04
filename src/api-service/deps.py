@@ -16,12 +16,18 @@ PUBLIC_DEMO_MESSAGE = (
 
 
 def get_conn(request: Request) -> Iterator[psycopg.Connection]:
-    """One pooled connection per request (committed at the end, rolled back on error)."""
+    """One pooled connection per request (committed at the end, rolled back on error).
+
+    Routes take it with scope="function" so the commit happens before the response is sent;
+    FastAPI's default would commit after, and a client's next request could miss the write.
+    """
     with request.app.state.pool.connection() as conn:
         yield conn
 
 
-def require_family(family_id: str, conn: psycopg.Connection = Depends(get_conn)) -> str:
+def require_family(
+    family_id: str, conn: psycopg.Connection = Depends(get_conn, scope="function")
+) -> str:
     """404 unless the family exists. Used by every /families/{family_id}/... route."""
     if not queries.family_exists(conn, family_id):
         raise HTTPException(status_code=404, detail="family not found")

@@ -139,7 +139,8 @@ def predictions(conn, family_id: str, session_id: str | None = None) -> dict:
 
 @router.get("/families/{family_id}/recall-predictions")
 def recall_predictions(
-    family_id: str = Depends(require_family), conn: psycopg.Connection = Depends(get_conn)
+    family_id: str = Depends(require_family),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """p of unaided recall right now for every memory (503 if recall-service is down)."""
     try:
@@ -160,7 +161,7 @@ def recall_predictions(
 def adaptive_next_cue(
     session_id: str | None = Query(None, description="The running adaptive session, if any"),
     family_id: str = Depends(require_family),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """Next memory and start hint level from the recall model; baseline if it is unavailable."""
     if session_id is not None:

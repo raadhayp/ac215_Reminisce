@@ -93,7 +93,7 @@ def health():
 
 
 @app.get("/runs/latest", tags=["meta"])
-def runs_latest(conn: psycopg.Connection = Depends(get_conn)):
+def runs_latest(conn: psycopg.Connection = Depends(get_conn, scope="function")):
     """Data version, git commit and model versions of the latest pipeline run (UI footer)."""
     run = queries.latest_run(conn)
     if run is None:
@@ -102,18 +102,22 @@ def runs_latest(conn: psycopg.Connection = Depends(get_conn)):
 
 
 @app.get("/families", tags=["families"])
-def families(conn: psycopg.Connection = Depends(get_conn)):
+def families(conn: psycopg.Connection = Depends(get_conn, scope="function")):
     return queries.list_families(conn)
 
 
 @app.get("/families/{family_id}/people", tags=["families"])
-def people(family_id: str = Depends(require_family), conn: psycopg.Connection = Depends(get_conn)):
+def people(
+    family_id: str = Depends(require_family),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
+):
     return queries.list_people(conn, family_id)
 
 
 @app.get("/families/{family_id}/memories", tags=["memories"])
 def memories(
-    family_id: str = Depends(require_family), conn: psycopg.Connection = Depends(get_conn)
+    family_id: str = Depends(require_family),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """Every memory event with people, media and facts (verified / unverified / conflicts)."""
     return queries.memories(conn, family_id)
@@ -123,7 +127,7 @@ def memories(
 def memory(
     event_id: str,
     family_id: str = Depends(require_family),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """One memory event with its people, media and facts (404 if not this family's)."""
     found = queries.memories(conn, family_id, parse_uuid(event_id, "memory"))

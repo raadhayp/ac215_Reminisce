@@ -179,7 +179,8 @@ def predicted_p(conn, family_id: str, step: str) -> tuple[dict[str, float], str 
 
 @router.get("/families/{family_id}/progress")
 def progress(
-    family_id: str = Depends(require_family), conn: psycopg.Connection = Depends(get_conn)
+    family_id: str = Depends(require_family),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """Recall-support progress: a card per practice session, trends, and per-memory status."""
     return progress_report(conn, family_id)
@@ -189,7 +190,7 @@ def progress(
 def memory_history(
     event_id: str,
     family_id: str = Depends(require_family),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """One memory's practice attempts over time and its predicted p now (null if unavailable)."""
     event = db.fetch_one(

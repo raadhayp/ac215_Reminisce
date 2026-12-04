@@ -11,7 +11,7 @@ at the broken line; fewer, slower tests at the top check that the pieces work to
 
 | Layer | What it checks | Runs against | Count (now) |
 |---|---|---|---|
-| **Unit** | One function or component: parsers, the hint ladder, the recall features, the policy, the API client's error mapping, React components | Nothing external: pure Python / jsdom, models mocked | most of the 421 Python tests, all 125 frontend tests |
+| **Unit** | One function or component: parsers, the hint ladder, the recall features, the policy, the API client's error mapping, React components | Nothing external: pure Python / jsdom, models mocked | most of the 422 Python tests, all 125 frontend tests |
 | **Integration** | One service with its real dependencies: SQL against a real Postgres + pgvector, FastAPI routes through `TestClient`, the processor's full ingest of a seed family, a model trained and served | A throwaway Postgres (`REQUIRE_DB=1` makes these fail instead of skip) | the `integration`-marked Python tests |
 | **System / end to end** | The whole product as a user meets it: the compose stack (Postgres, collector, processor, recall-service, API, nginx + React) driven over HTTP and through a real browser | `docker compose up` in mock mode | 6 HTTP system tests, 11 browser flows x 2 devices, plus the generated-dataset ingest |
 
@@ -158,7 +158,7 @@ push and shows them on the run page.
 
 | Suite | Tests | Line coverage | M4 gate (50%) | M5 target (70%) |
 |---|---:|---:|---|---|
-| api-service | 100 | 98% | pass | meets |
+| api-service | 101 | 98% | pass | meets |
 | common | 80 | 89% | pass | meets |
 | data-collector | 57 | 92% | pass | meets |
 | data-processor | 52 | 93% | pass | meets |

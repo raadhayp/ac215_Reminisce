@@ -110,7 +110,7 @@ Figure: `m4_memories_desktop.png` beside `m4_memories_phone.png`; `m4_progress_d
 
 - Pyramid: unit → integration (real Postgres + pgvector, FastAPI `TestClient`) → system
   (the compose stack over HTTP and in a real browser).
-- 421 Python tests in 9 services; 125 Vitest tests; 11 Playwright flows × desktop + phone with
+- 422 Python tests in 9 services; 125 Vitest tests; 11 Playwright flows × desktop + phone with
   axe; 6 HTTP system tests.
 - Coverage: api-service 98%, backend services 69–99%, frontend 97.0%; gate 50% per service,
   70% shown as the M5 target.

@@ -55,6 +55,7 @@ One line each: decision; alternatives; why. Milestone 3 decisions are in
 - The API sends a Google ID token to the private processor on Cloud Run; alternative: make the processor public; uploads need it once `PUBLIC_DEMO=false`, and the processor should stay private.
 - The baseline order counts only the running session's attempts (`?session_id=` on the baseline next cue), so every session starts at memory 1; alternative: count the family's attempts; a new session could start at "Memory 5 of 8". Without a session id it still counts the family's attempts, as before.
 - The suggested date is today in the caller's time zone (`?tz=`, an IANA name the browser sends); alternatives: the family's stored time zone, the date computed in the browser; no schema change, and the spacing rule still runs on the server. Without `tz` it is the UTC date, as before.
+- Every route takes its database connection with `Depends(get_conn, scope="function")`, so the request's writes are committed before the response is sent; alternative: FastAPI's default `"request"` scope, which commits after the response; a client that started a session and recorded an attempt right away could get 404 for its own session (seen once in CI). `tests/test_deps.py` fails if a route uses the default.
 
 ## Acting on review decisions
 

@@ -56,7 +56,7 @@ WHERE c.family_id = %(family_id)s
 def list_candidates(
     status: Status | None = None,
     family_id: str = Depends(require_family),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """This family's candidate pairs, most similar first; optionally only one status."""
     return db.fetch_all(
@@ -77,7 +77,7 @@ def decide(
     candidate_id: str,
     body: Decision,
     family_id: str = Depends(require_family),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """Record a family member's decision on one pair (404 if it is not this family's)."""
     cid = parse_uuid(candidate_id, "candidate")

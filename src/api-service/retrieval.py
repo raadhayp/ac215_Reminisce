@@ -45,7 +45,7 @@ def search(conn: psycopg.Connection, family_id: str, query: str, k: int) -> list
 
 
 @router.post("/retrieve", response_model=RetrieveResponse)
-def retrieve(body: RetrieveRequest, conn: psycopg.Connection = Depends(get_conn)):
+def retrieve(body: RetrieveRequest, conn: psycopg.Connection = Depends(get_conn, scope="function")):
     """Semantic search over one family's memories."""
     if not queries.family_exists(conn, body.family_id):
         raise HTTPException(status_code=404, detail="family not found")

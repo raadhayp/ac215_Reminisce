@@ -61,7 +61,8 @@ def _out(row: dict) -> dict:
 
 @router.get("/families/{family_id}/schedule")
 def list_schedule(
-    family_id: str = Depends(require_family), conn: psycopg.Connection = Depends(get_conn)
+    family_id: str = Depends(require_family),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """Every planned session of the family (including done and cancelled), soonest first."""
     rows = db.fetch_all(
@@ -77,7 +78,7 @@ def list_schedule(
 def create_schedule(
     body: ScheduleCreate,
     family_id: str = Depends(require_family),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """Plan a practice session. In the public demo the free-text fields are dropped."""
     demo = get_settings().public_demo
@@ -99,7 +100,7 @@ def update_schedule(
     schedule_id: str,
     body: ScheduleUpdate,
     family_id: str = Depends(require_family),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """Cancel, mark done, or link the session that was run (it must be this family's)."""
     fields = body.model_fields_set
@@ -139,7 +140,7 @@ def _reason(memory: dict, p: float | None) -> str:
 def suggested(
     tz: str = Query("UTC", max_length=64, description="The family member's IANA time zone"),
     family_id: str = Depends(require_family),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """The next suggested practice date and the memories due then (rule in the module doc).
 

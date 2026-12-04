@@ -163,7 +163,7 @@ async def upload(
     audio: UploadFile | None = File(None, description="Optional voice note"),
     consent_store: bool = Form(False, description="Agree to store and process (required)"),
     consent_external_models: bool = Form(False, description="Allow external model APIs"),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """Save a photo (+ optional voice note) with the uploader's notes and start processing."""
     require_consent(consent_store)
@@ -230,7 +230,7 @@ async def upload(
 def get_media(
     media_id: str,
     family_id: str = Depends(require_family),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """Serve a photo or voice note — only to a request for the family that owns it."""
     item = queries.media_item(conn, family_id, parse_uuid(media_id, "media"))
@@ -255,7 +255,7 @@ def get_media(
 def media_status(
     media_id: str,
     family_id: str = Depends(require_family),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """Processing status of an upload; includes the event id once it is done."""
     item = queries.media_item(conn, family_id, parse_uuid(media_id, "media"))

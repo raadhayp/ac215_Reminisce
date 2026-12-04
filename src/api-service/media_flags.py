@@ -63,7 +63,7 @@ WHERE f.family_id = %(family_id)s
 def list_flags(
     status: Status | None = None,
     family_id: str = Depends(require_family),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """This family's flags, least similar first; optionally only one status."""
     return db.fetch_all(
@@ -83,7 +83,7 @@ def decide(
     flag_id: str,
     body: Decision,
     family_id: str = Depends(require_family),
-    conn: psycopg.Connection = Depends(get_conn),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """Record whether the voice note belongs to the photo and act on it (see above).
 
