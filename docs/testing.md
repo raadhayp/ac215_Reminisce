@@ -145,7 +145,7 @@ other workflow, branch or pull request can act as `reminisce-deploy`:
 
 CD is triggered by `workflow_run` and `workflow_dispatch`. GitHub runs both from the default
 branch, and their token's `ref` is the default branch (`workflow_run`) or the dispatched branch
-(`workflow_dispatch`), which is `refs/heads/milestone4` once `milestone4` is the default branch.
+(`workflow_dispatch`), which is `refs/heads/milestone4`, the default branch.
 The service account's `workloadIdentityUser` binding is also limited to the principal set of
 this repository's id. `cicd.sh` prints the exact condition before applying it.
 

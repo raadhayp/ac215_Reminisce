@@ -4,7 +4,7 @@ Reminisce is a memory companion for brain health. Family members upload photos a
 
 **Current state (end of Milestone 4):** a mobile-first web app with eight views for family contributors, session companions and caregivers (upload with consent, review of model suggestions, memories, Ask with citations, search, sessions, progress, scheduling), on the memory graph and recall model from Milestones 2–3; 421 Python and 125 frontend unit/integration tests, browser and HTTP system tests, CI with a coverage gate, and CD to Cloud Run. Everything runs locally with one command and no credentials.
 
-Harvard AC215 (Productionizing AI) · Milestone 4 · LLM track (RAG pipeline + grounded chat) · Raadhay Patel & Zani Xu
+Harvard AC215 (Productionizing AI) · Milestone 4 · LLM track (RAG pipeline + grounded chat) · Raadhay Patel & Zani Xu · Branch `milestone4` (the repository's default branch)
 
 **Start here:** the application design document, [`docs/design.md`](docs/design.md) (architecture, data flow, sequence diagrams, API contract, data, model selection, evaluation, code organization).
 
@@ -177,9 +177,9 @@ Running one service against your own database, and every suite in detail:
   service account; `make cicd-setup ARGS=--set-gh-vars` also sets the repository variables.
   It prints every IAM change, is safe to re-run, and `make cloud-teardown` removes it.
 - **The default branch.** GitHub runs `workflow_run` workflows from the repository's default
-  branch, so CD fires automatically only once `milestone4` is the default branch (it is
-  switched right after the final push; in Milestone 5 it moves to `main`). The push that
-  creates the branch is deployed once by hand with the `gh workflow run` command above.
+  branch, so `milestone4` is the default branch and CD fires automatically after every green
+  CI run on it (in Milestone 5 the default moves to `main`). The push that created the branch,
+  before it became the default, was deployed once by hand with the `gh workflow run` command above.
 - **Manual path** (same steps from a laptop): `make deploy STEP=build`, `make deploy STEP=migrate`,
   `make deploy STEP=services`, then `make smoke-cloud`.
 
