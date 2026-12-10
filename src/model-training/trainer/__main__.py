@@ -177,6 +177,8 @@ def cmd_report(args) -> int:
     With --compare label=DIR,label=DIR, write a side-by-side page of those folders instead.
     """
     if args.compare:
+        if not args.out:
+            raise SystemExit("report --compare needs --out (the page to write)")
         versions = dict(item.split("=", 1) for item in _csv(args.compare))
         out = report.compare(
             {k: Path(v) for k, v in versions.items()}, Path(args.out), args.note or ""
