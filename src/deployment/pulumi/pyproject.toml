@@ -1,0 +1,21 @@
+[project]
+name = "reminisce-deploy"
+version = "0.1.0"
+description = "Pulumi program: Reminisce on GKE"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pulumi==3.280.0",
+    "pulumi-gcp==10.6.0",
+    "pulumi-kubernetes==4.35.2",
+]
+
+[dependency-groups]
+dev = ["pytest>=9.1", "pytest-cov>=7.1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--cov=. --cov-report=term-missing --cov-report=xml"
+
+[tool.coverage.run]
+omit = ["tests/*", ".venv/*"]

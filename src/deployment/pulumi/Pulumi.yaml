@@ -1,0 +1,7 @@
+name: reminisce
+description: Reminisce on Google Kubernetes Engine (cluster, node pool, workloads)
+runtime:
+  name: python
+  options:
+    toolchain: uv
+    virtualenv: .venv

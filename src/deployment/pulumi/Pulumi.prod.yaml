@@ -1,0 +1,5 @@
+config:
+  gcp:project: reminisce-512220
+  gcp:region: us-east1
+  gcp:zone: us-east1-b
+  reminisce:bucket: reminisce-dvc-rmz

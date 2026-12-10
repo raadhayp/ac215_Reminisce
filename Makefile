@@ -37,7 +37,8 @@ REQUIRE_GCS := $(LOAD_ENV); if [ -z "$$GCS_BUCKET" ] || [ ! -f "$$GOOGLE_APPLICA
         intake data-pull data-push simulate simulate-to-db feature-parity train experiments \
         experiments-report gcp-bootstrap gcp-db deploy smoke-cloud cloud-pause cloud-resume \
         cloud-teardown train-iam train-image train-vertex pipeline-compile pipeline-run \
-        pipeline-local gcp-monitoring demo-warm demo-cold
+        pipeline-local gcp-monitoring demo-warm demo-cold k8s-setup k8s-preview k8s-up k8s-status \
+        k8s-scale-demo k8s-smoke k8s-down
 
 help:  ## Show available targets
 	@grep -E '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-16s %s\n", $$1, $$2}'
@@ -246,3 +247,24 @@ demo-cold:  ## Let those services scale back to zero
 
 cicd-setup:  ## One-time: Workload Identity Federation + reminisce-deploy SA for CD [ARGS=--set-gh-vars]
 	$(GCP_SCRIPTS)/cicd.sh $(ARGS)
+
+k8s-setup:  ## One-time GKE setup: APIs, node service account, Pulumi passphrase, CD roles
+	$(GCP_SCRIPTS)/gke_setup.sh
+
+k8s-preview:  ## pulumi preview: what k8s-up would change
+	$(GCP_SCRIPTS)/k8s.sh preview
+
+k8s-up:  ## pulumi up: GKE cluster, node pool and workloads at IMAGE_TAG (default: HEAD's images)
+	$(GCP_SCRIPTS)/k8s.sh up
+
+k8s-status:  ## Nodes, pods, services and the public URL on GKE
+	$(GCP_SCRIPTS)/k8s.sh status
+
+k8s-scale-demo:  ## Scale api-service up (autoscaler adds nodes) and back; log to docs/examples/ [REPLICAS=6]
+	$(GCP_SCRIPTS)/k8s.sh scale-demo
+
+k8s-smoke:  ## curl the GKE deployment through its public URL
+	$(GCP_SCRIPTS)/k8s.sh smoke
+
+k8s-down:  ## pulumi destroy: delete the cluster and everything on it (asks first)
+	$(GCP_SCRIPTS)/k8s.sh down
