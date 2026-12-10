@@ -1,26 +1,26 @@
-# CD: after CI passes on a push to milestone4, build and push the images, apply the database
-# migrations, redeploy the Cloud Run services, then smoke-test them. Also runs by hand
-# (Actions > cd > Run workflow, or `gh workflow run cd.yml --ref milestone4`).
+# CD: after CI passes on a push to main (a merged pull request or a direct push), build and push
+# the images, then `pulumi up` the GKE deployment at that commit and smoke-test it through the
+# public URL. Also runs by hand (Actions > cd > Run workflow, or `gh workflow run cd.yml`).
 #
 # GitHub runs workflow_run and workflow_dispatch workflows from the default branch, so this
-# file must be on the default branch (milestone4 for Milestone 4; main from Milestone 5, which
-# also moves the branch name below).
+# file must be on the default branch (main from Milestone 5).
 #
 # No key file: google-github-actions/auth exchanges the job's GitHub OIDC token for the
 # reminisce-deploy service account through Workload Identity Federation. The pool, provider,
-# service account and its roles come from `make cicd-setup` (src/deployment/scripts/cicd.sh),
-# which also prints the repository variables read below. Nothing here is secret.
+# service account and its roles come from `make cicd-setup` (src/deployment/scripts/cicd.sh) and
+# `make k8s-setup` (gke_setup.sh). The Pulumi state is in our bucket and its passphrase in
+# Secret Manager, so this workflow needs no secret at all.
 #
-# Only `deploy.sh build`, `migrate` and `services` run, never `all`: uploading data needs the
-# local DVC data, and re-running ingestion is a manual step. The same steps run from a laptop
-# with `make deploy STEP=build`, `STEP=migrate`, `STEP=services`, then `make smoke-cloud`.
+# `pulumi up` changes only what differs from the last deploy: normally the image tag of the four
+# Deployments (a rolling update, no downtime), plus the migration Job when db/ changed. The
+# Cloud Run deployment from Milestones 3-4 is left as it is (a fallback; `make deploy` updates it).
 name: cd
 
 on:
   workflow_run:
     workflows: [ci]
     types: [completed]
-    branches: [milestone4]
+    branches: [main]
   workflow_dispatch:
 
 permissions: {}
@@ -32,12 +32,12 @@ concurrency:
 
 jobs:
   deploy:
-    # A green CI run for a push to milestone4 (not a PR), or a manual run from milestone4.
+    # A green CI run for a push to main (not a PR), or a manual run from main.
     if: >-
       (github.event_name == 'workflow_run'
         && github.event.workflow_run.conclusion == 'success'
         && github.event.workflow_run.event == 'push')
-      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/milestone4')
+      || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-24.04
     permissions:
       id-token: write  # the OIDC token Workload Identity Federation exchanges
@@ -62,23 +62,38 @@ jobs:
           workload_identity_provider: ${{ vars.WIF_PROVIDER }}
           service_account: ${{ vars.DEPLOY_SA }}
       - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db  # v3.0.1
+        with:
+          install_components: gke-gcloud-auth-plugin,kubectl
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
+        with:
+          version: "0.13.4"
+      - uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551  # v7.2.0 (installs the CLI only)
+        with:
+          pulumi-version: 3.280.0
       - name: Build and push the images (tagged with the commit)
         run: bash src/deployment/scripts/deploy.sh build
-      - name: Apply database migrations (db-init job)
-        run: bash src/deployment/scripts/deploy.sh migrate
-      - name: Deploy the Cloud Run services
-        run: bash src/deployment/scripts/deploy.sh services | tee deploy.log
-      - name: Smoke test
-        run: bash src/deployment/scripts/smoke.sh | tee smoke.log
+      - name: pulumi up (GKE cluster, node pool, workloads at this commit)
+        run: bash src/deployment/scripts/k8s.sh up | tee deploy.log
+      - name: Smoke test through the public URL
+        run: bash src/deployment/scripts/k8s.sh smoke | tee smoke.log
+      - name: Cluster status
+        if: always()
+        run: bash src/deployment/scripts/k8s.sh status | tee status.log || true
       - name: Summary
         if: always()
         run: |
           {
-            echo "## Deploy of $(git rev-parse --short HEAD): ${{ job.status }}"
+            echo "## Deploy of $(git rev-parse --short HEAD) to GKE: ${{ job.status }}"
             echo
             echo '```'
-            sed -n '/== URLs/,$p' deploy.log 2>/dev/null || true
+            tail -n 30 deploy.log 2>/dev/null || true
             echo '```'
+            echo '<details><summary>Cluster status</summary>'
+            echo
+            echo '```'
+            cat status.log 2>/dev/null || true
+            echo '```'
+            echo '</details>'
             echo '<details><summary>Smoke test output</summary>'
             echo
             echo '```'

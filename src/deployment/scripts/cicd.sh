@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# make cicd-setup: let GitHub Actions deploy to Cloud Run without a key file.
+# make cicd-setup: let GitHub Actions deploy (GKE from Milestone 5, Cloud Run before) without a
+# key file.
 #
 #   cicd.sh [--set-gh-vars]
 #
@@ -8,12 +9,12 @@
 #     token issuer, and only a token that (all four must hold):
 #       * comes from this repository and its owner, by numeric id (repository_id,
 #         repository_owner_id; ids survive a rename and cannot be re-registered by someone else)
-#       * has a `ref` in $CD_REFS (default refs/heads/milestone4; add refs/heads/main for M5)
+#       * has a `ref` in $CD_REFS (default refs/heads/main, the default branch from M5)
 #       * was issued to the CD workflow itself: workflow_ref starts with
 #         <owner>/<repo>/.github/workflows/cd.yml@
 #     CD runs on workflow_run and workflow_dispatch. Their token's ref is the default branch
-#     (workflow_run) or the dispatched ref (workflow_dispatch); both are refs/heads/milestone4
-#     once milestone4 is the default branch. So ci.yml, a pull request, or a workflow on any
+#     (workflow_run) or the dispatched ref (workflow_dispatch); both are refs/heads/main
+#     once main is the default branch. So ci.yml, a pull request, or a workflow on any
 #     other branch cannot get a token for the deploy service account.
 #   - service account `$DEPLOY_SA` with only what .github/workflows/cd.yml needs:
 #       roles/run.admin                 project  deploy services + jobs, make them public, run db-init
@@ -24,6 +25,7 @@
 #       roles/storage.legacyBucketReader bucket  list object names (gcloud storage cp needs it)
 #   - roles/iam.workloadIdentityUser on that service account for the principal set of this
 #     repository's id (the provider's condition above is checked first)
+# The roles CD needs for the GKE deployment (pulumi up) are granted by gke_setup.sh.
 # Then prints the GitHub Actions variables cd.yml reads, and sets them with `gh variable set`
 # when run with --set-gh-vars. Every IAM change is printed before it is made. Safe to re-run.
 # `make cloud-teardown` removes these resources.
@@ -35,8 +37,8 @@ WIF_POOL="${WIF_POOL:-github}"
 WIF_PROVIDER_ID="${WIF_PROVIDER_ID:-reminisce-github}"
 DEPLOY_SA_NAME="${DEPLOY_SA_NAME:-reminisce-deploy}"
 DEPLOY_SA_EMAIL="$DEPLOY_SA_NAME@$GCP_PROJECT.iam.gserviceaccount.com"
-# Branches CD may deploy from (space-separated refs; M5 adds refs/heads/main).
-CD_REFS="${CD_REFS:-refs/heads/milestone4}"
+# Branches CD may deploy from (space-separated refs; milestone4 until M4, main from M5).
+CD_REFS="${CD_REFS:-refs/heads/main}"
 # owner/repo from the git remote (override with GITHUB_REPOSITORY), and its numeric ids
 REPO="${GITHUB_REPOSITORY:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}"
 [ -n "$REPO" ] || { echo "could not read the GitHub repository (gh auth login?)" >&2; exit 1; }
