@@ -37,7 +37,7 @@ REQUIRE_GCS := $(LOAD_ENV); if [ -z "$$GCS_BUCKET" ] || [ ! -f "$$GOOGLE_APPLICA
         intake data-pull data-push simulate simulate-to-db feature-parity train experiments \
         experiments-report gcp-bootstrap gcp-db deploy smoke-cloud cloud-pause cloud-resume \
         cloud-teardown train-iam train-image train-vertex pipeline-compile pipeline-run \
-        pipeline-local gcp-monitoring demo-warm demo-cold k8s-setup k8s-preview k8s-up k8s-status \
+        pipeline-local gcp-monitoring demo-warm demo-cold hooks k8s-setup k8s-preview k8s-up k8s-status \
         k8s-scale-demo k8s-smoke k8s-down
 
 help:  ## Show available targets
@@ -93,8 +93,11 @@ lint:  ## Ruff for Python, ESLint for the frontend, relative links in the docs
 	@if [ -d src/frontend/node_modules ]; then cd src/frontend && npm run lint; \
 	else echo "skipping ESLint (run 'cd src/frontend && npm ci' first)"; fi
 
+hooks:  ## Install the git pre-commit hooks (ruff, ESLint, unit tests of touched services)
+	uvx pre-commit@4.7.0 install
+
 lock:  ## Re-resolve every uv.lock after editing a pyproject.toml
-	@for s in $(SERVICES); do (cd src/$$s && uv lock) || exit 1; done
+	@for s in $(SERVICES) deployment/pulumi; do (cd src/$$s && uv lock) || exit 1; done
 
 demo:  ## Run one retrieval query per family against the running API
 	API_URL=http://localhost:$(API_HOST_PORT) uv run --script scripts/retrieval_demo.py
