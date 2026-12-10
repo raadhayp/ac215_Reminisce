@@ -1,5 +1,5 @@
-# CI: lint, test every Python service against a real Postgres + pgvector (models mocked) with a
-# 50% line-coverage gate per service, lint, unit-test and build the frontend, build every Docker
+# CI: lint, test every Python service against a real Postgres + pgvector (models mocked) with an
+# 80% line-coverage gate per service, test the Pulumi program (GKE) against mocks, lint, unit-test and build the frontend, build every Docker
 # image, check the committed Vertex AI pipeline.yaml matches the code, ingest a generated dataset
 # end to end, and run the browser (Playwright + axe) and HTTP system tests against the running
 # stack. The `summary` job writes one table of tests and coverage to the run page. Runs on every
@@ -72,9 +72,9 @@ jobs:
         with:
           path: .fastembed
           key: fastembed-bge-small-en-v1.5
-      - name: pytest (${{ matrix.service }}), fails below 50% line coverage
+      - name: pytest (${{ matrix.service }}), fails below 80% line coverage
         working-directory: src/${{ matrix.service }}
-        run: uv run --frozen pytest --junitxml=junit.xml --cov-fail-under=50
+        run: uv run --frozen pytest --junitxml=junit.xml --cov-fail-under=80
       - name: Upload test results and coverage report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -83,6 +83,30 @@ jobs:
           path: |
             src/${{ matrix.service }}/coverage.xml
             src/${{ matrix.service }}/junit.xml
+          if-no-files-found: ignore
+
+  deployment:
+    # The Pulumi program (GKE cluster + workloads) run against Pulumi's mocks: no cloud calls.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
+        with:
+          version: "0.13.4"
+          enable-cache: true
+      - name: pytest (deployment/pulumi), fails below 80% line coverage
+        working-directory: src/deployment/pulumi
+        run: uv run --frozen pytest --junitxml=junit.xml --cov-fail-under=80
+      - name: Upload test results and coverage report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: results-deployment
+          path: |
+            src/deployment/pulumi/coverage.xml
+            src/deployment/pulumi/junit.xml
           if-no-files-found: ignore
 
   pipeline:
@@ -212,7 +236,7 @@ jobs:
   # One table of tests passed/failed and line coverage per suite on the run page.
   summary:
     if: always()
-    needs: [test, frontend, e2e]
+    needs: [test, deployment, frontend, e2e]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1

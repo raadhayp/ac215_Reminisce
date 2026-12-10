@@ -11,8 +11,8 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-GATE = 50  # % line coverage each Python service must reach (M4); CI enforces it in pytest
-TARGET = 70  # % line coverage aimed for by Milestone 5
+GATE = 80  # % line coverage each Python suite must reach; CI enforces it in pytest
+SPEC = 70  # the Milestone 5 spec's minimum (our gate is our TF's stricter standard)
 
 
 def junit_counts(root: ET.Element) -> dict[str, int]:
@@ -46,10 +46,10 @@ def table(rows: list[dict]) -> str:
     lines = [
         "## Tests and coverage",
         "",
-        f"Line coverage gate: **{GATE}%** per Python service (Milestone 4). "
-        f"Target for Milestone 5: **{TARGET}%**.",
+        f"Line coverage gate: **{GATE}%** per Python suite (the Milestone 5 spec asks for "
+        f"{SPEC}%).",
         "",
-        "| Suite | Passed | Failed | Skipped | Line coverage | vs. M5 target |",
+        "| Suite | Passed | Failed | Skipped | Line coverage | vs. gate |",
         "|---|---:|---:|---:|---:|---|",
     ]
     for r in rows:
@@ -57,8 +57,8 @@ def table(rows: list[dict]) -> str:
             cov, mark = "n/a", ""
         else:
             cov = f"{r['coverage']:.1f}%"
-            short = TARGET - r["coverage"]
-            mark = f"meets {TARGET}%" if short <= 0 else f"{short:.1f} pts short"
+            short = GATE - r["coverage"]
+            mark = f"meets {GATE}%" if short <= 0 else f"{short:.1f} pts short"
         name = r["name"] + (" (FAILED)" if r["failed"] else "")
         counts = f"{r['passed']} | {r['failed']} | {r['skipped']}"
         lines.append(f"| {name} | {counts} | {cov} | {mark} |")
