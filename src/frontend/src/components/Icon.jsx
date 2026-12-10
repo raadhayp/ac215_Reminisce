@@ -44,6 +44,12 @@ const PATHS = {
       <path d="M15.5 14.2a4.5 4.5 0 0 1 5 4.8" />
     </>
   ),
+  user: (
+    <>
+      <circle cx="12" cy="8.5" r="3.5" />
+      <path d="M5 20a7 7 0 0 1 14 0" />
+    </>
+  ),
   close: <path d="m6 6 12 12M18 6 6 18" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   unverified: <circle cx="12" cy="12" r="6" strokeDasharray="3 2.6" />,

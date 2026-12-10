@@ -275,7 +275,7 @@ code {
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-areas:
     'brand family'
-    'meta meta'
+    'meta account'
     'role role';
   align-items: center;
   gap: var(--s-3) var(--s-4);
@@ -342,6 +342,26 @@ code {
 
 .role-switch {
   grid-area: role;
+}
+
+.account {
+  grid-area: account;
+  justify-self: end;
+}
+
+.account__families {
+  margin: var(--s-2) 0 0;
+  padding-left: var(--s-5);
+}
+
+.stack {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.form-error {
+  color: var(--danger);
+  font-weight: 600;
 }
 
 .nav {
@@ -422,7 +442,7 @@ code {
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
       'brand family role'
-      'meta meta meta';
+      'meta meta account';
   }
 
   .role-switch {

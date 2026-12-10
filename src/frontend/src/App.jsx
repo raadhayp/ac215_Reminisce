@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api.js";
 import { useApi } from "./useApi.js";
+import { AccountMenu } from "./components/AccountMenu.jsx";
 import Footer from "./components/Footer.jsx";
 import { Async } from "./components/States.jsx";
 import { Icon } from "./components/Icon.jsx";
@@ -16,7 +17,8 @@ import ProgressTab from "./tabs/ProgressTab.jsx";
 import ScheduleTab from "./tabs/ScheduleTab.jsx";
 import { familyLabels } from "./familyLabels";
 
-// The role switch is a view choice, not a login: both views read the same family's data.
+// The role switch is a view choice, not a permission: both views read the same family's data.
+// Who may see a family is decided by the API (signed-in members for private families).
 // Each role lists its tabs in order; the first one listed in `home` opens when you switch role.
 // A phone shows these as a bottom bar, so keep at most five per role.
 const ROLES = [
@@ -73,11 +75,20 @@ function FamilySwitcher({ families, activeFamily, onChange }) {
           value={activeFamily}
           onChange={(e) => onChange(e.target.value)}
         >
-          {families.data.map((f) => (
-            <option key={f.id} value={f.id}>
-              {labels[f.id]}
-            </option>
-          ))}
+          {[
+            ["Your families", families.data.filter((f) => f.mine)],
+            ["Sample families", families.data.filter((f) => !f.mine)],
+          ]
+            .filter(([, group]) => group.length)
+            .map(([label, group]) => (
+              <optgroup key={label} label={label}>
+                {group.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {labels[f.id]}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
         </select>
       </div>
       {current && (
@@ -93,6 +104,9 @@ function FamilySwitcher({ families, activeFamily, onChange }) {
 export default function App() {
   const loadFamilies = useCallback(() => api.families(), []);
   const families = useApi(loadFamilies);
+  // null data (a 401) means signed out; the sample families work either way.
+  const loadMe = useCallback(() => api.me(), []);
+  const me = useApi(loadMe);
   const [familyId, setFamilyId] = useState(() =>
     readStored("reminisce.family", ""),
   );
@@ -101,6 +115,17 @@ export default function App() {
     return roleOf(stored) ? stored : "graph";
   });
   const role = roleOf(tab);
+  // After sign in/out or a new family: reload both, and open the new family if there is one.
+  const { reload: reloadMe } = me;
+  const { reload: reloadFamilies } = families;
+  const accountChanged = useCallback(
+    (newFamilyId) => {
+      reloadMe();
+      reloadFamilies();
+      if (newFamilyId) setFamilyId(newFamilyId);
+    },
+    [reloadMe, reloadFamilies],
+  );
   // A session started from Schedule ("Start now"), handed to the Session view once.
   const [handoff, setHandoff] = useState(null);
   const takeHandoff = useCallback(() => setHandoff(null), [setHandoff]);
@@ -133,6 +158,11 @@ export default function App() {
             families={families}
             activeFamily={activeFamily}
             onChange={setFamilyId}
+          />
+          <AccountMenu
+            me={me}
+            activeFamily={activeFamily}
+            onChange={accountChanged}
           />
           <SegmentedControl
             className="role-switch"

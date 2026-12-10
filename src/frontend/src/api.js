@@ -29,6 +29,14 @@ const json = (body) => ({
 })
 
 export const api = {
+  // Accounts: the session is an HttpOnly cookie the browser sends with every /api request.
+  me: () => request('/auth/me'),
+  login: (email, password) => request('/auth/login', json({ email, password })),
+  signup: ({ email, password, display_name }) =>
+    request('/auth/signup', json({ email, password, display_name })),
+  logout: () => request('/auth/logout', { method: 'POST' }),
+  createFamily: ({ name, focal_person }) => request('/families', json({ name, focal_person })),
+  addMember: (familyId, email) => request(`/families/${familyId}/members`, json({ email })),
   families: () => request('/families'),
   people: (familyId) => request(`/families/${familyId}/people`),
   memories: (familyId) => request(`/families/${familyId}/memories`),
