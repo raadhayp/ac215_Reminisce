@@ -28,6 +28,14 @@ class FakeJob:
     def submit(self, service_account):
         self.service_account = service_account
 
+    wait_error = None  # set to a RuntimeError to fake a failed run
+
+    def wait(self):
+        self.waited = True
+        if FakeJob.wait_error:
+            raise FakeJob.wait_error
+        self.state = SimpleNamespace(name="PIPELINE_STATE_SUCCEEDED")
+
     def _dashboard_uri(self):
         return "https://console.example/run"
 
@@ -42,6 +50,7 @@ def vertex(monkeypatch):
     """Fake aiplatform.init and PipelineJob; return the init calls."""
     inits = []
     FakeJob.made = []
+    FakeJob.wait_error = None
     monkeypatch.setattr(aiplatform, "init", lambda **kw: inits.append(kw))
     monkeypatch.setattr(aiplatform, "PipelineJob", FakeJob)
     for key in ("GCP_PROJECT", "GCP_REGION", "GCS_BUCKET", "TRAIN_SA", "TRAINER_IMAGE"):
@@ -97,6 +106,28 @@ def test_submit_needs_a_project(vertex, monkeypatch):
     with pytest.raises(KeyError):
         run.main(["submit", "--inputs-uri", "i", "--models-root", "m"])
     assert FakeJob.made == []
+
+
+def test_submit_returns_at_once_without_wait(vertex):
+    """Without --wait the command only submits (the laptop path, make pipeline-run)."""
+    assert run.main(["submit", "--inputs-uri", "i", "--models-root", "m"]) == 0
+    (job,) = FakeJob.made
+    assert not hasattr(job, "waited")
+
+
+def test_submit_wait_blocks_and_reports_success(vertex, capsys):
+    """--wait blocks until the run ends and prints the final state."""
+    assert run.main(["submit", "--inputs-uri", "i", "--models-root", "m", "--wait"]) == 0
+    (job,) = FakeJob.made
+    assert job.waited
+    assert "finished: PIPELINE_STATE_SUCCEEDED" in capsys.readouterr().out
+
+
+def test_submit_wait_fails_when_the_run_fails(vertex, capsys):
+    """A failed run makes the command exit 1, so the retrain workflow stops before deploying."""
+    FakeJob.wait_error = RuntimeError("Job failed with: train step")
+    assert run.main(["submit", "--inputs-uri", "i", "--models-root", "m", "--wait"]) == 1
+    assert "run failed: Job failed with: train step" in capsys.readouterr().out
 
 
 def _job(state, *tasks):

@@ -10,8 +10,8 @@
 #       * comes from this repository and its owner, by numeric id (repository_id,
 #         repository_owner_id; ids survive a rename and cannot be re-registered by someone else)
 #       * has a `ref` in $CD_REFS (default refs/heads/main, the default branch from M5)
-#       * was issued to the CD workflow itself: workflow_ref starts with
-#         <owner>/<repo>/.github/workflows/cd.yml@
+#       * was issued to the CD workflow or the retrain workflow: workflow_ref starts with
+#         <owner>/<repo>/.github/workflows/cd.yml@ or .../retrain.yml@
 #     CD runs on workflow_run and workflow_dispatch. Their token's ref is the default branch
 #     (workflow_run) or the dispatched ref (workflow_dispatch); both are refs/heads/main
 #     once main is the default branch. So ci.yml, a pull request, or a workflow on any
@@ -23,6 +23,9 @@
 #       roles/storage.objectUser        bucket   upload db/migrations, read the production model pointer
 #                                                (condition: runtime/db/ and models/recall/ only)
 #       roles/storage.legacyBucketReader bucket  list object names (gcloud storage cp needs it)
+#       roles/aiplatform.user           project  submit the training pipeline (retrain.yml)
+#       roles/iam.serviceAccountUser    $TRAIN_SA run the pipeline's steps as reminisce-train
+#       roles/storage.objectViewer      bucket   datasets/sim-inputs/ only (the latest inputs)
 #   - roles/iam.workloadIdentityUser on that service account for the principal set of this
 #     repository's id (the provider's condition above is checked first)
 # The roles CD needs for the GKE deployment (pulumi up) are granted by gke_setup.sh.
@@ -46,7 +49,7 @@ REPO_ID="$(gh api "repos/$REPO" --jq .id)"
 OWNER_ID="$(gh api "repos/$REPO" --jq .owner.id)"
 # shellcheck disable=SC2086  # word splitting of CD_REFS is the point
 REF_LIST="$(printf "'%s'," $CD_REFS)"  # 'refs/heads/a','refs/heads/b',
-CONDITION="assertion.repository_id == '$REPO_ID' && assertion.repository_owner_id == '$OWNER_ID' && assertion.ref in [${REF_LIST%,}] && assertion.workflow_ref.startsWith('$REPO/.github/workflows/cd.yml@')"
+CONDITION="assertion.repository_id == '$REPO_ID' && assertion.repository_owner_id == '$OWNER_ID' && assertion.ref in [${REF_LIST%,}] && (assertion.workflow_ref.startsWith('$REPO/.github/workflows/cd.yml@') || assertion.workflow_ref.startsWith('$REPO/.github/workflows/retrain.yml@'))"
 PROJECT_NUMBER="$("${G[@]}" projects describe "$GCP_PROJECT" --format 'value(projectNumber)')"
 POOL_NAME="projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/$WIF_POOL"
 PROVIDER_NAME="$POOL_NAME/providers/$WIF_PROVIDER_ID"
@@ -111,7 +114,16 @@ iam "${G[@]}" storage buckets add-iam-policy-binding "gs://$GCS_BUCKET" --member
 iam "${G[@]}" storage buckets add-iam-policy-binding "gs://$GCS_BUCKET" --member "$MEMBER" \
   --role roles/storage.legacyBucketReader --condition None
 
-say "cd.yml in $REPO (id $REPO_ID) may act as $DEPLOY_SA_NAME"
+# retrain.yml: submit the Vertex AI pipeline as reminisce-train, on the recorded inputs.
+iam "${G[@]}" projects add-iam-policy-binding "$GCP_PROJECT" --member "$MEMBER" \
+  --role roles/aiplatform.user --condition None
+iam "${G[@]}" iam service-accounts add-iam-policy-binding "$TRAIN_SA_EMAIL" --member "$MEMBER" \
+  --role roles/iam.serviceAccountUser
+iam "${G[@]}" storage buckets add-iam-policy-binding "gs://$GCS_BUCKET" --member "$MEMBER" \
+  --role roles/storage.objectViewer \
+  --condition "title=retrain-inputs-only,description=retrain reads the recorded simulator inputs,expression=resource.name.startsWith(\"$PREFIX/datasets/sim-inputs/\")"
+
+say "cd.yml and retrain.yml in $REPO (id $REPO_ID) may act as $DEPLOY_SA_NAME"
 iam "${G[@]}" iam service-accounts add-iam-policy-binding "$DEPLOY_SA_EMAIL" \
   --member "$PRINCIPAL" --role roles/iam.workloadIdentityUser
 

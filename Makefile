@@ -126,7 +126,8 @@ synth-validate:  ## Re-run every check on a generated dataset and rewrite its re
 synth-push:  ## dvc add + dvc push the generated data, then print the git commands to record it
 	@$(REQUIRE_GCS); mkdir -p $(GENERATED_DIRS) && \
 	$(DVC) add $(GENERATED_DIRS) && $(DVC) push && \
-	echo "" && echo "Now record the pointers in git:" && \
+	UPLOAD_ONLY=1 bash src/ml-workflow/run_vertex.sh && \
+	echo "" && echo "Now record the pointers in git (on main this starts the retrain workflow):" && \
 	echo "  git add $(addsuffix .dvc,$(GENERATED_DIRS))   # the folders are already in .gitignore" && \
 	echo "  git commit -m 'Add generated dataset $(DATASET)'" && \
 	echo "  git tag data-vN   # next free number; data-vN.M if only reports/logs changed"
@@ -150,8 +151,8 @@ intake:  ## Add real memories with consent: make intake ARGS="status" (see docs/
 data-pull:  ## dvc pull every DVC-tracked dataset (real + generated) from GCS; skips without credentials
 	@$(REQUIRE_GCS); $(DVC) pull
 
-data-push:  ## dvc push every DVC-tracked dataset (real + generated) to GCS; skips without credentials
-	@$(REQUIRE_GCS); $(DVC) push
+data-push:  ## dvc push every DVC-tracked dataset (real + generated) to GCS, record the training inputs
+	@$(REQUIRE_GCS); $(DVC) push && UPLOAD_ONLY=1 bash src/ml-workflow/run_vertex.sh
 
 # Simulated sessions and the recall model
 

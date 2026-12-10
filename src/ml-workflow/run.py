@@ -1,13 +1,14 @@
 """Compile the pipeline, submit it to Vertex AI, or check a run.
 
     python run.py compile [--out pipeline.yaml]
-    python run.py submit  --inputs-uri gs://... --models-root gs://... [--data-version V]
+    python run.py submit  --inputs-uri gs://... --models-root gs://... [--data-version V] [--wait]
     python run.py status  JOB_NAME
 
 `submit` reads GCP_PROJECT, GCP_REGION and GCS_BUCKET from the environment (the Makefile loads
 .env), runs as the TRAIN_SA service account (default reminisce-train), puts the pipeline root
 in our bucket and labels the run app=reminisce. Caching is off so every submitted run really
-trains.
+trains. With --wait it blocks until the run ends and fails if the run failed (the retrain
+workflow, .github/workflows/retrain.yml, redeploys only after a finished run).
 """
 
 import argparse
@@ -57,6 +58,14 @@ def submit(args) -> int:
         job.submit(service_account=f"{train_sa}@{project}.iam.gserviceaccount.com")
     print(f"submitted: {job.resource_name}")
     print(f"console:   {job._dashboard_uri()}")
+    if not args.wait:
+        return 0
+    try:
+        job.wait()  # raises RuntimeError when the run failed or was cancelled
+    except RuntimeError as err:
+        print(f"run failed: {err}")
+        return 1
+    print(f"finished: {job.state.name}")
     return 0
 
 
@@ -84,6 +93,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--models-root", required=True)
     s.add_argument("--data-version", default="")
     s.add_argument("--generated", default="v2,v3")
+    s.add_argument("--wait", action="store_true", help="block until the run ends")
     st = sub.add_parser("status")
     st.add_argument("job", help="projects/.../pipelineJobs/... resource name")
     args = parser.parse_args(argv)
