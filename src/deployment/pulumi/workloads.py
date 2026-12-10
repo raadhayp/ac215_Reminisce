@@ -1,9 +1,11 @@
 """Reminisce's workloads on the cluster: the same four images that run on Cloud Run.
 
-    frontend (LoadBalancer, static IP) -> api-service -> recall-service
-                                                    \\-> data-processor
+    https://<ip>.sslip.io (Ingress + managed certificate)
+        -> frontend -> api-service -> recall-service
+                                   \\-> data-processor
     api-service, data-processor, db-migrate -> Cloud SQL (Auth Proxy sidecar on 127.0.0.1:5432)
     api-service, data-processor -> gs://<bucket>/runtime/{synthetic,cache} (FUSE, read-only)
+    api-service, data-processor -> gs://<bucket>/uploads/ (new uploads, Cloud Storage API)
 
 Every pod runs as the `reminisce` Kubernetes service account, which Workload Identity maps to
 the reminisce-run Google service account (Cloud SQL client, bucket reader, log writer), the
@@ -109,8 +111,11 @@ FUSE_ANNOTATIONS = {
 def settings_env(s: Settings) -> dict[str, str]:
     """Environment shared by the Python services (reminisce_common.config.Settings).
 
-    The same values as the Cloud Run deploy (deploy.sh settings_env), except the database
-    host: the proxy sidecar on localhost instead of the Cloud Run unix socket.
+    The same values as the Cloud Run deploy (deploy.sh settings_env), except:
+    - the database host: the proxy sidecar on localhost instead of the Cloud Run unix socket;
+    - uploads go to the bucket (STORAGE_BACKEND=gcs), because api-service and data-processor
+      run in different pods with no shared disk (members of a private family may upload);
+    - the session cookie is sent over HTTPS only (the Ingress serves HTTPS).
     """
     return {
         "POSTGRES_USER": s.db_user,
@@ -131,11 +136,12 @@ def settings_env(s: Settings) -> dict[str, str]:
         "UPLOAD_DIR": "/tmp/uploads",
         "LOG_DIR": "/tmp/logs",
         "LOG_LEVEL": "INFO",
-        "STORAGE_BACKEND": "local",
+        "STORAGE_BACKEND": "gcs",
         "GCS_BUCKET": s.bucket,
         "GIT_COMMIT": s.image_tag,
         "GCP_PROJECT": s.project,
         "PUBLIC_DEMO": str(s.public_demo).lower(),
+        "SESSION_COOKIE_SECURE": "true",
         "ADAPTIVE_START_LEVELS": s.adaptive_start_levels,
     }
 
@@ -176,6 +182,7 @@ def deployment(
     database: bool = False,
     data: bool = False,
     secret: k8s.core.v1.Secret | None = None,
+    service_annotations: dict | None = None,
     depends_on: list | None = None,
 ) -> tuple[k8s.apps.v1.Deployment, k8s.core.v1.Service]:
     """One service: a Deployment (rolling update, no downtime) and a ClusterIP Service on :80.
@@ -228,7 +235,12 @@ def deployment(
     )
     svc = k8s.core.v1.Service(
         name,
-        metadata={"name": name, "namespace": ns, "labels": labels},
+        metadata={
+            "name": name,
+            "namespace": ns,
+            "labels": labels,
+            "annotations": service_annotations or {},
+        },
         spec={"selector": labels, "ports": [{"port": 80, "target_port": "http"}]},
         opts=pulumi.ResourceOptions(provider=provider),
     )
@@ -388,27 +400,73 @@ def create_workloads(s: Settings, provider: k8s.Provider, cluster: gcp.container
         provider,
         ns=ns,
         health="/",
+        # Container-native load balancing: the Ingress sends traffic straight to the pods.
+        service_annotations={"cloud.google.com/neg": '{"ingress": true}'},
         depends_on=[api],
     )
 
-    # The public entry point: a regional static IP, so the URL (and the showcase QR code)
-    # survives redeploys, in front of a LoadBalancer Service for the frontend.
-    ip = gcp.compute.Address(
-        "frontend-ip", name="reminisce-frontend", region=s.region, address_type="EXTERNAL"
-    )
-    k8s.core.v1.Service(
-        "frontend-public",
-        metadata={"name": "frontend-public", "namespace": ns, "labels": {"app": "frontend"}},
-        spec={
-            "type": "LoadBalancer",
-            "load_balancer_ip": ip.address,
-            "selector": {"app": "frontend"},
-            "ports": [{"port": 80, "target_port": "http"}],
-        },
-        opts=pulumi.ResourceOptions(provider=provider, depends_on=[frontend]),
-    )
+    public = public_entry(s, provider, ns, frontend)
     return {
-        "frontend_url": ip.address.apply(lambda a: f"http://{a}"),
+        "frontend_url": public["url"],
+        "ip": public["ip"],
         "namespace": ns,
         "deployments": [d.metadata.name for d in (recall, processor, api, frontend)],
     }
+
+
+def sslip_host(address: str) -> str:
+    """A DNS name for a bare IP (sslip.io answers 1-2-3-4.sslip.io with 1.2.3.4).
+
+    A Google-managed certificate needs a domain name, and the project has none; with a real
+    domain, set `pulumi config set domain app.example.org` and point its A record at the IP.
+    """
+    return f"{address.replace('.', '-')}.sslip.io"
+
+
+def public_entry(
+    s: Settings, provider: k8s.Provider, ns: pulumi.Output, frontend: k8s.apps.v1.Deployment
+) -> dict:
+    """HTTPS in front of the frontend: a global static IP, a GKE Ingress (Google's external
+    Application Load Balancer), a Google-managed certificate and an HTTP->HTTPS redirect.
+
+    HTTPS matters beyond privacy: the session cookie is Secure, and browsers only allow the
+    microphone (voice notes) on secure pages. The static IP keeps the URL, and the showcase QR
+    code, the same across redeploys. The certificate takes 15-60 minutes to become active
+    after the first deploy.
+    """
+    opts = pulumi.ResourceOptions(provider=provider)
+    ip = gcp.compute.GlobalAddress("frontend-global-ip", name="reminisce-frontend")
+    domain = pulumi.Config().get("domain")
+    host = pulumi.Output.from_input(domain) if domain else ip.address.apply(sslip_host)
+    k8s.apiextensions.CustomResource(
+        "frontend-cert",
+        api_version="networking.gke.io/v1",
+        kind="ManagedCertificate",
+        metadata={"name": "frontend-cert", "namespace": ns},
+        spec={"domains": [host]},
+        opts=opts,
+    )
+    k8s.apiextensions.CustomResource(
+        "frontend-redirect",
+        api_version="networking.gke.io/v1beta1",
+        kind="FrontendConfig",
+        metadata={"name": "frontend-redirect", "namespace": ns},
+        spec={"redirectToHttps": {"enabled": True}},
+        opts=opts,
+    )
+    k8s.networking.v1.Ingress(
+        "frontend",
+        metadata={
+            "name": "frontend",
+            "namespace": ns,
+            "annotations": {
+                "kubernetes.io/ingress.class": "gce",
+                "kubernetes.io/ingress.global-static-ip-name": ip.name,
+                "networking.gke.io/managed-certificates": "frontend-cert",
+                "networking.gke.io/v1beta1.FrontendConfig": "frontend-redirect",
+            },
+        },
+        spec={"default_backend": {"service": {"name": "frontend", "port": {"number": 80}}}},
+        opts=pulumi.ResourceOptions(provider=provider, depends_on=[frontend]),
+    )
+    return {"url": host.apply(lambda h: f"https://{h}"), "ip": ip.address}

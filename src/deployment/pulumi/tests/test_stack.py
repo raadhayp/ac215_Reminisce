@@ -30,7 +30,7 @@ class Mocks(pulumi.runtime.Mocks):
         outputs = dict(args.inputs)
         if args.typ == "gcp:container/cluster:Cluster":
             outputs.update(endpoint="10.0.0.1", masterAuth={"clusterCaCertificate": "Q0E="})
-        if args.typ == "gcp:compute/address:Address":
+        if args.typ == "gcp:compute/globalAddress:GlobalAddress":
             outputs["address"] = "34.1.2.3"
         CREATED[f"{args.typ}::{args.name}"] = outputs
         return [f"{args.name}-id", outputs]
@@ -178,12 +178,12 @@ def test_service_wiring_inside_the_cluster():
         assert env("data-processor")["STARTUP_BATCH"] == "false"
         assert env("frontend")["API_UPSTREAM"] == "http://api-service"
         assert env("recall-service")["MODEL_URI"] == "gs://bkt/models/recall/mlp-x/"
-        # Only the public Service is a LoadBalancer, on the reserved address.
-        public = resource("kubernetes:core/v1:Service", "frontend-public")["spec"]
-        assert public["type"] == "LoadBalancer"
-        assert public["loadBalancerIP"] == "34.1.2.3"
-        internal = resource("kubernetes:core/v1:Service", "api-service")["spec"]
-        assert "type" not in internal  # ClusterIP
+        # Uploads go to the bucket (no shared disk between pods); cookies need HTTPS.
+        assert api["STORAGE_BACKEND"] == "gcs"
+        assert api["SESSION_COOKIE_SECURE"] == "true"
+        # Every Service is ClusterIP; only the Ingress is public.
+        for name in ("api-service", "frontend", "recall-service", "data-processor"):
+            assert "type" not in resource("kubernetes:core/v1:Service", name)["spec"]
 
     return pulumi.Output.all(*OUT["deployments"]).apply(check)
 
@@ -224,8 +224,30 @@ def test_content_hash_changes_with_the_sql():
 
 
 @pulumi.runtime.test
-def test_frontend_url_is_the_static_ip():
-    return OUT["frontend_url"].apply(lambda url: url == "http://34.1.2.3" or pytest.fail(url))
+def test_https_ingress_with_a_managed_certificate():
+    def check(url):
+        assert url == "https://34-1-2-3.sslip.io"
+        ingress = resource("kubernetes:networking.k8s.io/v1:Ingress", "frontend")
+        notes = ingress["metadata"]["annotations"]
+        assert notes["kubernetes.io/ingress.global-static-ip-name"] == "reminisce-frontend"
+        assert notes["networking.gke.io/managed-certificates"] == "frontend-cert"
+        assert notes["networking.gke.io/v1beta1.FrontendConfig"] == "frontend-redirect"
+        backend = ingress["spec"]["defaultBackend"]["service"]
+        assert backend == {"name": "frontend", "port": {"number": 80}}
+        cert = resource("kubernetes:networking.gke.io/v1:ManagedCertificate", "frontend-cert")
+        assert cert["spec"] == {"domains": ["34-1-2-3.sslip.io"]}
+        redirect = resource(
+            "kubernetes:networking.gke.io/v1beta1:FrontendConfig", "frontend-redirect"
+        )
+        assert redirect["spec"] == {"redirectToHttps": {"enabled": True}}
+        svc = resource("kubernetes:core/v1:Service", "frontend")["metadata"]["annotations"]
+        assert svc == {"cloud.google.com/neg": '{"ingress": true}'}
+
+    return OUT["frontend_url"].apply(check)
+
+
+def test_sslip_host():
+    assert workloads.sslip_host("136.108.1.2") == "136-108-1-2.sslip.io"
 
 
 def test_image_tag_falls_back_to_the_environment(monkeypatch):

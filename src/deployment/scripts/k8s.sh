@@ -4,7 +4,8 @@
 #   k8s.sh preview      show what `up` would change
 #   k8s.sh up           create or update the cluster, node pool and workloads (IMAGE_TAG or HEAD)
 #   k8s.sh creds        point kubectl at the cluster (gcloud container clusters get-credentials)
-#   k8s.sh status       nodes, pods, services and the public URL
+#   k8s.sh status       nodes, pods, services and the public URL (with the certificate's status)
+#   k8s.sh url          the public HTTPS URL
 #   k8s.sh scale-demo   scale api-service up so the autoscaler adds nodes, then back down;
 #                       the log goes to docs/examples/k8s_scaling.log
 #   k8s.sh smoke        curl the public URL: page, API health, one family's memories
@@ -35,9 +36,12 @@ creds() {
   "${G[@]}" container clusters get-credentials "$CLUSTER" --zone "$ZONE" >/dev/null
 }
 
+cert() {  # a field of the frontend's Google-managed certificate
+  kubectl -n "$NS" get managedcertificate frontend-cert -o jsonpath="{$1}" 2>/dev/null
+}
+
 public_url() {
-  echo "http://$(kubectl -n "$NS" get service frontend-public \
-    -o jsonpath='{.status.loadBalancer.ingress[0].ip}')"
+  echo "https://$(cert .spec.domains[0])"
 }
 
 status() {
@@ -46,7 +50,7 @@ status() {
   say "pods"; kubectl -n "$NS" get pods -o wide
   say "deployments"; kubectl -n "$NS" get deployments
   say "services"; kubectl -n "$NS" get services
-  say "URL"; public_url
+  say "URL"; echo "$(public_url)  (certificate: $(cert .status.certificateStatus))"
 }
 
 # Manual scaling, recorded: more api-service replicas than one node holds leaves pods Pending,
@@ -76,10 +80,20 @@ scale_demo() {
 
 # The same reads as smoke.sh (Cloud Run), through the public frontend: nginx -> api-service ->
 # recall-service and Cloud SQL. Exits non-zero on any failed call, so CD fails a broken deploy.
+# Until the managed certificate is active (only after the very first deploy), it goes through
+# a port-forward to the frontend Service instead of the public HTTPS URL.
 smoke() {
   creds
   local url family="${SMOKE_FAMILY:-fam-russo}"
-  url="$(public_url)"
+  if [ "$(cert .status.certificateStatus)" = Active ]; then
+    url="$(public_url)"
+  else
+    echo "certificate not active yet ($(cert .status.certificateStatus)): testing via port-forward"
+    kubectl -n "$NS" port-forward service/frontend 18080:80 >/dev/null 2>&1 &
+    trap 'kill $! 2>/dev/null' EXIT
+    sleep 3
+    url="http://127.0.0.1:18080"
+  fi
   echo; echo "\$ curl -s $url/  (the app shell)"
   curl -sS --fail --max-time 60 -o /dev/null -w 'HTTP %{http_code}\n' "$url/"
   for path in health "families/$family/adaptive/next-cue" "families/$family/review" \
@@ -92,10 +106,11 @@ smoke() {
 case "$CMD" in
   preview) pulumi_env; pulumi preview --stack "$STACK" --diff ;;
   up) pulumi_env; pulumi up --stack "$STACK" --yes --skip-preview; pulumi stack output frontend_url ;;
+  url) creds; public_url ;;
   creds) creds ;;
   status) status ;;
   scale-demo) scale_demo ;;
   smoke) smoke ;;
   down) pulumi_env; pulumi destroy --stack "$STACK" ;;
-  *) echo "usage: k8s.sh [preview|up|creds|status|scale-demo|smoke|down]"; exit 2 ;;
+  *) echo "usage: k8s.sh [preview|up|creds|status|url|scale-demo|smoke|down]"; exit 2 ;;
 esac

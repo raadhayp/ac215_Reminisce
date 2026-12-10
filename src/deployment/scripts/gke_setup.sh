@@ -9,6 +9,8 @@
 #     Engine account would have Editor on the project.
 #   - secret pulumi-passphrase: encrypts the secrets in the Pulumi state (the database
 #     password), kept in Secret Manager so neither a laptop nor GitHub holds a copy
+#   - roles/storage.objectUser for reminisce-run on the bucket's uploads/ only: on GKE, uploads
+#     by members of a private family are stored there (api-service writes, data-processor reads)
 #   - roles for reminisce-deploy, so CD (.github/workflows/cd.yml) can run `pulumi up`:
 #       roles/container.admin              project   create and update the cluster, node pool
 #                                                    and every Kubernetes object
@@ -46,6 +48,12 @@ done
 iam "${G[@]}" artifacts repositories add-iam-policy-binding "$AR_REPO" --location "$GCP_REGION" \
   --member "serviceAccount:$NODE_SA_EMAIL" --role roles/artifactregistry.reader
 
+say "uploads/ for $RUN_SA (private families upload through the GKE app)"
+PREFIX="projects/_/buckets/$GCS_BUCKET/objects"
+iam "${G[@]}" storage buckets add-iam-policy-binding "gs://$GCS_BUCKET" \
+  --member "serviceAccount:$RUN_SA_EMAIL" --role roles/storage.objectUser \
+  --condition "title=uploads-only,description=app uploads from signed-in families,expression=resource.name.startsWith(\"$PREFIX/uploads/\")"
+
 say "secret pulumi-passphrase"
 if ! "${G[@]}" secrets describe pulumi-passphrase >/dev/null 2>&1; then
   # Random, straight into Secret Manager; never printed or written to disk.
@@ -69,7 +77,6 @@ if "${G[@]}" iam service-accounts describe "$DEPLOY_SA_EMAIL" >/dev/null 2>&1; t
     iam "${G[@]}" secrets add-iam-policy-binding "$secret" --member "$MEMBER" \
       --role roles/secretmanager.secretAccessor
   done
-  PREFIX="projects/_/buckets/$GCS_BUCKET/objects"
   iam "${G[@]}" storage buckets add-iam-policy-binding "gs://$GCS_BUCKET" --member "$MEMBER" \
     --role roles/storage.objectUser \
     --condition "title=cd-pulumi-state,description=CD reads and writes the Pulumi state,expression=resource.name.startsWith(\"$PREFIX/pulumi/\")"
