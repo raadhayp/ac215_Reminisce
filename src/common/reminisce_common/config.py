@@ -83,6 +83,9 @@ class Settings(BaseSettings):
     # Public cloud demo: every family write (uploads, review, undo, person confirm/merge,
     # duplicate and media-flag decisions) is refused (403); sessions and Ask still work.
     public_demo: bool = False
+    # Session cookie only over HTTPS (true in the cloud, where the app is served over HTTPS;
+    # false for http://localhost).
+    session_cookie_secure: bool = False
 
     # Ask (grounded chat, api-service chat.py). Empty CHAT_MODEL: never call a model, only
     # replay recorded answers or use the template. The score floor was calibrated on the seed

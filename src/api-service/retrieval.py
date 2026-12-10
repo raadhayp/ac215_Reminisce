@@ -6,11 +6,10 @@ query text -> embed with EMBEDDING_MODEL (the same model as the chunks)
 """
 
 import psycopg
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pgvector import Vector
 
-import queries
-from deps import get_conn
+from deps import current_account, get_conn, require_family
 from reminisce_common import db
 from reminisce_common.config import get_settings
 from reminisce_common.embeddings import embed
@@ -45,10 +44,13 @@ def search(conn: psycopg.Connection, family_id: str, query: str, k: int) -> list
 
 
 @router.post("/retrieve", response_model=RetrieveResponse)
-def retrieve(body: RetrieveRequest, conn: psycopg.Connection = Depends(get_conn, scope="function")):
-    """Semantic search over one family's memories."""
-    if not queries.family_exists(conn, body.family_id):
-        raise HTTPException(status_code=404, detail="family not found")
+def retrieve(
+    body: RetrieveRequest,
+    account: dict | None = Depends(current_account),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
+):
+    """Semantic search over one family's memories (the same access check as /families/...)."""
+    require_family(body.family_id, account, conn)
     results = search(conn, body.family_id, body.query, body.k)
     return RetrieveResponse(
         family_id=body.family_id,

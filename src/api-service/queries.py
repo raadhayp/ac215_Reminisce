@@ -13,23 +13,53 @@ import psycopg
 from reminisce_common import db
 
 
-def family_exists(conn: psycopg.Connection, family_id: str) -> bool:
-    row = db.fetch_one(
-        conn, "SELECT 1 AS ok FROM families WHERE id = %(family_id)s", family_id=family_id
+def family_access(conn: psycopg.Connection, family_id: str, account_id: str | None) -> dict | None:
+    """None if the family does not exist; else whether it is private and the caller a member.
+
+    Private = has at least one member (an account created it); demo families have none.
+    """
+    return db.fetch_one(
+        conn,
+        """SELECT EXISTS (SELECT 1 FROM family_members m WHERE m.family_id = f.id) AS private,
+                  EXISTS (SELECT 1 FROM family_members m WHERE m.family_id = f.id
+                          AND m.account_id = %(account_id)s) AS member
+           FROM families f WHERE f.id = %(family_id)s""",
+        family_id=family_id,
+        account_id=account_id,
     )
-    return row is not None
 
 
-def list_families(conn: psycopg.Connection) -> list[dict]:
-    """All families with small counts (the family selector)."""
+def account_for_session(conn: psycopg.Connection, token_hash: str) -> dict | None:
+    """The account behind an unexpired session (accounts are not family data)."""
+    return db.fetch_one_global(
+        conn,
+        """SELECT a.id, a.email, a.display_name FROM login_sessions s
+           JOIN accounts a ON a.id = s.account_id
+           WHERE s.token_hash = %(h)s AND s.expires_at > now()""",
+        h=token_hash,
+    )
+
+
+def list_families(conn: psycopg.Connection, account_id: str | None = None) -> list[dict]:
+    """The families this caller may see, with small counts (the family selector).
+
+    Every demo family, plus the private families the account is a member of (`mine` true).
+    """
     return db.fetch_all_global(
         conn,
         """SELECT f.id, f.name,
                   (SELECT count(*) FROM memory_events e WHERE e.family_id = f.id) AS memories,
                   (SELECT count(*) FROM people p WHERE p.family_id = f.id) AS people,
                   (SELECT p.canonical_name FROM people p
-                   WHERE p.family_id = f.id AND p.is_focal LIMIT 1) AS focal_person
-           FROM families f ORDER BY f.name""",
+                   WHERE p.family_id = f.id AND p.is_focal LIMIT 1) AS focal_person,
+                  EXISTS (SELECT 1 FROM family_members m WHERE m.family_id = f.id
+                          AND m.account_id = %(account_id)s) AS mine
+           FROM families f
+           WHERE NOT EXISTS (SELECT 1 FROM family_members m WHERE m.family_id = f.id)
+              OR EXISTS (SELECT 1 FROM family_members m WHERE m.family_id = f.id
+                         AND m.account_id = %(account_id)s)
+           ORDER BY mine DESC, f.name""",
+        account_id=account_id,
     )
 
 

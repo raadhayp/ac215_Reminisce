@@ -13,6 +13,7 @@ from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 
 import adaptive
+import auth
 import chat
 import clinician
 import duplicates
@@ -23,7 +24,7 @@ import review
 import schedule
 import sessions
 import uploads
-from deps import get_conn, parse_uuid, require_family
+from deps import current_account, get_conn, parse_uuid, require_family
 from reminisce_common import db
 from reminisce_common.config import get_settings
 from reminisce_common.embeddings import embed
@@ -63,6 +64,7 @@ app = FastAPI(
 )
 # Logged after setup_logging configures it in lifespan; the handler is looked up per request.
 app.middleware("http")(request_logger(logging.getLogger(SERVICE)))
+app.include_router(auth.router)
 app.include_router(uploads.router)
 app.include_router(duplicates.router)
 app.include_router(retrieval.router)
@@ -102,8 +104,12 @@ def runs_latest(conn: psycopg.Connection = Depends(get_conn, scope="function")):
 
 
 @app.get("/families", tags=["families"])
-def families(conn: psycopg.Connection = Depends(get_conn, scope="function")):
-    return queries.list_families(conn)
+def families(
+    account: dict | None = Depends(current_account),
+    conn: psycopg.Connection = Depends(get_conn, scope="function"),
+):
+    """Demo families plus the caller's own private families (those first, `mine` true)."""
+    return queries.list_families(conn, account["id"] if account else None)
 
 
 @app.get("/families/{family_id}/people", tags=["families"])
