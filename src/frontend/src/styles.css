@@ -272,11 +272,11 @@ code {
 
 .shell__bar {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
-    'brand family'
-    'meta account'
-    'role role';
+    'brand family account'
+    'meta meta meta'
+    'role role role';
   align-items: center;
   gap: var(--s-3) var(--s-4);
   padding: max(var(--s-4), env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-right)) var(--s-4)
@@ -347,6 +347,18 @@ code {
 .account {
   grid-area: account;
   justify-self: end;
+}
+
+/* Phones: the account button is just its icon; the label stays for screen readers. */
+@media (max-width: 599px) {
+  .account__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 .account__families {

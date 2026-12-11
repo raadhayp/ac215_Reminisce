@@ -21,7 +21,7 @@ export function AccountMenu({ me, activeFamily, onChange }) {
   return (
     <div className="account">
       <Button variant="quiet" icon="user" onClick={() => setOpen(true)}>
-        {account ? account.display_name : 'Sign in'}
+        <span className="account__label">{account ? account.display_name : 'Sign in'}</span>
       </Button>
       {open && (
         <Sheet title={account ? 'Your account' : 'Sign in'} onClose={() => setOpen(false)}>
