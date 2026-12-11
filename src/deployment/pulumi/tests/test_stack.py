@@ -36,7 +36,7 @@ class Mocks(pulumi.runtime.Mocks):
         return [f"{args.name}-id", outputs]
 
     def call(self, args: pulumi.runtime.MockCallArgs):
-        if args.token == "gcp:secretmanager/getSecretVersion:getSecretVersion":
+        if args.token == "gcp:secretmanager/getSecretVersionAccess:getSecretVersionAccess":
             return {"secretData": "pw"}
         if args.token == "gcp:storage/getBucketObjectContent:getBucketObjectContent":
             return {"content": json.dumps({"model_uri": "gs://bkt/models/recall/mlp-x/"})}
@@ -256,3 +256,22 @@ def test_image_tag_falls_back_to_the_environment(monkeypatch):
     monkeypatch.delenv("IMAGE_TAG")
     with pytest.raises(ValueError, match="IMAGE_TAG"):
         settings._require_env("IMAGE_TAG")
+
+
+@pulumi.runtime.test
+def test_pods_run_unprivileged():
+    """Every app container is non-root with no capabilities; pods use RuntimeDefault seccomp."""
+
+    def check(names):
+        for name in names:
+            spec = pod(name)
+            assert spec["automountServiceAccountToken"] is False
+            assert spec["securityContext"] == {"seccompProfile": {"type": "RuntimeDefault"}}
+            ctx = spec["containers"][0]["securityContext"]
+            assert ctx["runAsNonRoot"] is True and ctx["capabilities"] == {"drop": ["ALL"]}
+            assert ctx["runAsUser"] == (101 if name == "frontend" else 1000)
+            assert ctx["allowPrivilegeEscalation"] is False
+        sidecar = pod("api-service")["initContainers"][0]
+        assert "@sha256:" in sidecar["image"]  # pinned by digest like every other image
+
+    return pulumi.Output.all(*OUT["deployments"]).apply(check)

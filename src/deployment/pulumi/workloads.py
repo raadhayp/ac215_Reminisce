@@ -30,7 +30,13 @@ PG_IMAGE = (
     "pgvector/pgvector:0.8.7-pg17-bookworm"
     "@sha256:7d0a41464797aeb9862dfdc0bbf1526b82cfd324cdd8036df19e3545f4a9ccb8"
 )
-PROXY_IMAGE = "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.28.2"
+PROXY_IMAGE = (
+    "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.28.2"
+    "@sha256:e2f76afa419dafa07229fdfe7dfaf5814f68c6e4b82658669ef187d90c9c55d0"
+)
+# The user each app image runs as (its Dockerfile's USER; nginx-unprivileged runs as 101).
+# Numeric, so Kubernetes can enforce runAsNonRoot.
+IMAGE_UID = {"frontend": 101, "api-service": 1000, "recall-service": 1000, "data-processor": 1000}
 # init.sql only on an empty database, then every migration (each is idempotent); the same
 # script as the Cloud Run db-init job.
 MIGRATE_SCRIPT = (
@@ -209,9 +215,22 @@ def deployment(
         "startup_probe": http_probe(health, 5, 60),
         "readiness_probe": http_probe(health, 10, 3),
         "liveness_probe": {"tcp_socket": {"port": PORT}, "period_seconds": 20},
-        "security_context": {"allow_privilege_escalation": False},
+        # No root, no Linux capabilities, no privilege escalation: the apps need none of them.
+        "security_context": {
+            "allow_privilege_escalation": False,
+            "run_as_non_root": True,
+            "run_as_user": IMAGE_UID[name],
+            "capabilities": {"drop": ["ALL"]},
+        },
     }
-    pod_spec: dict = {"service_account_name": KSA, "containers": [container]}
+    pod_spec: dict = {
+        "service_account_name": KSA,
+        # Workload Identity goes through the GKE metadata server, not a mounted token, and no
+        # app talks to the Kubernetes API.
+        "automount_service_account_token": False,
+        "security_context": {"seccomp_profile": {"type": "RuntimeDefault"}},
+        "containers": [container],
+    }
     annotations: dict = {}
     if database:
         pod_spec["init_containers"] = [proxy_sidecar(s)]
@@ -289,7 +308,9 @@ def create_workloads(s: Settings, provider: k8s.Provider, cluster: gcp.container
     )
 
     # The database password from Secret Manager (encrypted in the Pulumi state).
-    password = gcp.secretmanager.get_secret_version_output(secret="db-password").secret_data
+    # The access-only lookup: secretAccessor is enough (the metadata lookup would also need
+    # secretmanager.versions.get, which CD's service account does not have).
+    password = gcp.secretmanager.get_secret_version_access_output(secret="db-password").secret_data
     secret = k8s.core.v1.Secret(
         "db-password",
         metadata={"name": "db-password", "namespace": ns},
@@ -299,8 +320,12 @@ def create_workloads(s: Settings, provider: k8s.Provider, cluster: gcp.container
 
     # Schema migrations: a Job named after the SQL's hash runs once per change.
     files = migration_files()
+    # A fixed name, so a change is a delete-then-create (not create-then-delete, which clashes).
     sql = k8s.core.v1.ConfigMap(
-        "db-init", metadata={"name": "db-init", "namespace": ns}, data=files, opts=opts
+        "db-init",
+        metadata={"name": "db-init", "namespace": ns},
+        data=files,
+        opts=pulumi.ResourceOptions(provider=provider, delete_before_replace=True),
     )
     migrate = k8s.batch.v1.Job(
         "db-migrate",

@@ -4,7 +4,8 @@
 #
 #   deploy.sh [all|build|data|migrate|services|jobs|ingest]   (default: all)
 #
-# CD (.github/workflows/cd.yml) runs build, migrate, services, then smoke.sh. `migrate` re-runs
+# CD (.github/workflows/cd.yml) uses only `build` (then deploys GKE with k8s.sh); the other steps
+# are the manual path for the Cloud Run fallback. `migrate` re-runs
 # the db-init job, which applies db/migrations/*.sql; that job is created by `make gcp-db`, so
 # run `make gcp-db` once after pulling a new migration's job script (Milestone 4).
 # build refuses a working tree with uncommitted changes under src/ (images are tagged with the
@@ -97,6 +98,7 @@ GCS_BUCKET: "$GCS_BUCKET"
 GIT_COMMIT: "$TAG"
 GCP_PROJECT: "$GCP_PROJECT"
 PUBLIC_DEMO: "$PUBLIC_DEMO"
+SESSION_COOKIE_SECURE: "true"
 ADAPTIVE_START_LEVELS: "$ADAPTIVE_START_LEVELS"
 EOF
 }

@@ -3,14 +3,15 @@
 #
 # 1. push the model-training image (every step runs it)
 # 2. upload the simulator inputs: family.json files + hidden ground truth (no media) from data/
-#    to gs://$GCS_BUCKET/datasets/sim-inputs/<inputs hash>/, unless already there, and record
-#    them as the latest inputs (datasets/sim-inputs/latest.json)
+#    to gs://$GCS_BUCKET/datasets/sim-inputs/<inputs hash>/, unless already there
 # 3. compile with that image and submit (pipeline root and models in our bucket)
 #
 # INPUTS=latest skips step 2 and trains on the inputs recorded last (the retrain workflow:
 # CI has no DVC data, by design, because the DVC remote also holds the real pilot data).
-# UPLOAD_ONLY=1 stops after step 2 (make synth-push and make data-push: new data is uploaded
-# and recorded, and pushing its .dvc pointers to main starts the retrain workflow).
+# UPLOAD_ONLY=1 stops after step 2 and records those inputs as the latest
+# (datasets/sim-inputs/latest.json): make synth-push and make data-push do this, and pushing the
+# new .dvc pointers to main then starts the retrain workflow on them. Only this mode writes
+# latest.json, so a laptop run on a feature branch never changes what main retrains on.
 # WAIT=1 blocks until the run ends and fails if it failed.
 set -euo pipefail
 : "${GCP_PROJECT:?set GCP_PROJECT}" "${GCS_BUCKET:?set GCS_BUCKET}"
@@ -37,12 +38,14 @@ print(inputs_hash(Path('data/synthetic'), Path('data/ground_truth'), '$GENERATED
     rsync -a --include='*/' --include='*.json' --exclude='*' data/ground_truth/ "$STAGE/ground_truth/"
     gcloud storage rsync -r "$STAGE" "$INPUTS" --quiet
   fi
-  DATA_TAG="$(git describe --tags --match 'data-v*' --abbrev=0 2>/dev/null || echo none)"
-  DATA_VERSION="${DATA_TAG}+inputs-${HASH}"
-  printf '{"inputs_uri": "%s", "data_version": "%s", "generated": "%s"}\n' \
-    "$INPUTS" "$DATA_VERSION" "$GENERATED" | gcloud storage cp - "$LATEST" --quiet
-  echo "latest inputs recorded: $INPUTS ($DATA_VERSION)"
-  if [ "${UPLOAD_ONLY:-}" = 1 ]; then exit 0; fi
+  # The commit, not the latest data-v* tag: the new tag is created after this upload.
+  DATA_VERSION="commit-$(git rev-parse --short HEAD)+inputs-${HASH}"
+  if [ "${UPLOAD_ONLY:-}" = 1 ]; then
+    printf '{"inputs_uri": "%s", "data_version": "%s", "generated": "%s"}\n' \
+      "$INPUTS" "$DATA_VERSION" "$GENERATED" | gcloud storage cp - "$LATEST" --quiet
+    echo "latest inputs recorded: $INPUTS ($DATA_VERSION)"
+    exit 0
+  fi
 fi
 
 export TRAINER_IMAGE="$(bash src/model-training/vertex/push_image.sh | tail -1)"

@@ -1,6 +1,6 @@
 # Retrain: when the recall model's code or its training data changes on main, run the Vertex AI
 # pipeline (simulate -> featurize -> train -> evaluate -> register) and, if its gate promoted
-# the new model, redeploy recall-service on GKE so it serves it. Also runs by hand.
+# the new model, start CD so GKE serves it. Also runs by hand.
 #
 # Triggers (push to main, these paths):
 #   - code: the trainer, the simulator, the shared feature/scoring code, the pipeline itself
@@ -12,8 +12,8 @@
 #
 # Only a model that passes the register step's gate becomes production (it must beat the
 # per-memory baseline on validation AUC, have ECE <= 0.05, and beat the current production
-# model's log-loss on the same rows; docs/model_selection.md). The deploy step below only runs
-# when production.json changed, so a rejected model never reaches users.
+# model's log-loss on the same rows; docs/model_selection.md). The redeploy job only runs when
+# production.json changed, so a rejected model never reaches users.
 name: retrain
 
 on:
@@ -97,46 +97,18 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   redeploy:
-    # Only after a promotion; shares CD's concurrency group, so it never overlaps a CD deploy.
+    # Only after a promotion: start the CD workflow on main, which rebuilds the images at main's
+    # head and runs pulumi up; recall-service then reads the new production.json. Going through
+    # cd.yml keeps one deploy path and one queue: if GitHub replaces this pending run with a
+    # newer one, that newer deploy also reads the new production.json.
     needs: retrain
     if: needs.retrain.outputs.promoted == 'true'
     runs-on: ubuntu-24.04
-    concurrency:
-      group: cd
-      cancel-in-progress: false
     permissions:
-      id-token: write
-      contents: read
-    defaults:
-      run:
-        shell: bash
-    env:
-      GCP_PROJECT: ${{ vars.GCP_PROJECT }}
-      GCP_REGION: ${{ vars.GCP_REGION }}
-      GCS_BUCKET: ${{ vars.GCS_BUCKET }}
+      actions: write  # workflow_dispatch of cd.yml
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093  # v3.0.0
-        with:
-          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
-          service_account: ${{ vars.DEPLOY_SA }}
-      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db  # v3.0.1
-        with:
-          install_components: gke-gcloud-auth-plugin,kubectl
-      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
-        with:
-          version: "0.13.4"
-      - uses: pulumi/actions@0ce33695f880624d4f27bd6db25e680c7df4d551  # v7.2.0 (installs the CLI only)
-        with:
-          pulumi-version: 3.280.0
-      - name: pulumi up with the images already running (only recall-service's MODEL_URI changes)
-        run: |
-          bash src/deployment/scripts/k8s.sh creds
-          IMAGE_TAG="$(kubectl -n reminisce get deployment recall-service \
-            -o jsonpath='{.spec.template.spec.containers[0].image}' | sed 's/.*://')"
-          export IMAGE_TAG
-          bash src/deployment/scripts/k8s.sh up
-      - name: Smoke test
-        run: bash src/deployment/scripts/k8s.sh smoke
+      - name: Start CD on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run cd.yml --ref main

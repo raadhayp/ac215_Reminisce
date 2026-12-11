@@ -9,7 +9,7 @@
 #   k8s.sh scale-demo   scale api-service up so the autoscaler adds nodes, then back down;
 #                       the log goes to docs/examples/k8s_scaling.log
 #   k8s.sh smoke        curl the public URL: page, API health, one family's memories
-#   k8s.sh down         delete everything the program created (asks first)
+#   k8s.sh down         delete everything the program created (asks first; YES=1 skips that)
 #
 # The Pulumi state lives in our bucket (gs://$GCS_BUCKET/pulumi), not Pulumi Cloud, and is
 # encrypted with the passphrase in Secret Manager (pulumi-passphrase, from gke_setup.sh), so a
@@ -34,6 +34,18 @@ pulumi_env() {
 
 creds() {
   "${G[@]}" container clusters get-credentials "$CLUSTER" --zone "$ZONE" >/dev/null
+}
+
+# Fail fast if IMAGE_TAG was never built (make deploy STEP=build, or CD): otherwise the new pods
+# sit in ImagePullBackOff and pulumi up times out after ten minutes.
+require_images() {
+  local name
+  for name in frontend api-service recall-service data-processor; do
+    "${G[@]}" artifacts docker images describe "$REGISTRY/$name:$IMAGE_TAG" >/dev/null 2>&1 || {
+      echo "no image $REGISTRY/$name:$IMAGE_TAG: build it first (make deploy STEP=build)" >&2
+      exit 1
+    }
+  done
 }
 
 cert() {  # a field of the frontend's Google-managed certificate
@@ -105,12 +117,13 @@ smoke() {
 
 case "$CMD" in
   preview) pulumi_env; pulumi preview --stack "$STACK" --diff ;;
-  up) pulumi_env; pulumi up --stack "$STACK" --yes --skip-preview; pulumi stack output frontend_url ;;
+  up) require_images; pulumi_env; pulumi up --stack "$STACK" --yes --skip-preview
+      pulumi stack output frontend_url ;;
   url) creds; public_url ;;
   creds) creds ;;
   status) status ;;
   scale-demo) scale_demo ;;
   smoke) smoke ;;
-  down) pulumi_env; pulumi destroy --stack "$STACK" ;;
+  down) pulumi_env; pulumi destroy --stack "$STACK" ${YES:+--yes} ;;
   *) echo "usage: k8s.sh [preview|up|creds|status|url|scale-demo|smoke|down]"; exit 2 ;;
 esac
