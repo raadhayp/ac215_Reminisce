@@ -108,9 +108,19 @@ held-out (family, seed) units; [`examples/experiments.md`](examples/experiments.
 The pre-registered adaptive policy (start hint from p) moved away from both session targets:
 unaided rate 0.002 and hint cost 2.15 ([below](#result-the-pre-registered-policy-lost-and-what-we-changed)).
 
-The deploy gate built in Milestone 3 (`trainer register`, and later Milestone 5's retraining
-job) is the selection rule's: beat the per-memory rate on validation AUC and have validation
-ECE ≤ 0.05. The targets above are what we report against, not the gate.
+The deploy gate (`trainer register`, the pipeline's last step) has three conditions: beat the
+per-memory rate on validation AUC and have validation ECE ≤ 0.05 (the selection rule's, since
+Milestone 3), and beat the current production model's validation log-loss on the same rows
+(Milestone 4: the evaluate step re-scores production on the run's own validation families). A
+model that fails any of them is registered as `candidate`, not `production`. From Milestone 5,
+`.github/workflows/retrain.yml` runs the pipeline when the model's code or its data changes on
+`main`, so the gate is applied automatically, and the redeploy only starts when production
+changed (see [`model_selection.md`](model_selection.md#the-deploy-gate)). The targets above are
+what we report against, not the gate.
+
+One known weakness remains for future work: the split hashes and sorts families, so adding
+data moves the cut points and a family can change split between data versions; a fixed hash
+threshold per split would keep each family's split.
 
 ## Dataset sizes
 
@@ -126,6 +136,9 @@ ECE ≤ 0.05. The targets above are what we report against, not the gate.
 | Recall-model method check | Duolingo half-life regression dataset (public) | moved to M5 (below) |
 
 ## Moved to Milestone 5
+
+Neither item was built in Milestone 5, which went to deployment (GKE), accounts and automated
+retraining; both remain future work, with the designs below.
 
 - **LLM-from-history baseline:** moved to M5 because Milestone 4 focuses on the frontend and
   testing. Planned design: an LLM reads a session's history text and picks the next memory

@@ -140,7 +140,8 @@ v3's `family.json` files and ground truth; the app can ingest them with stub mod
 ```bash
 # generated
 make synth CONFIG=configs/synthetic/v2.yaml   # writes data/synthetic/generated/v2 + its truth
-make synth-push                               # dvc add the 3 generated folders, dvc push, print git commands
+make synth-push                               # dvc add the 3 generated folders, dvc push, record the
+                                              # simulator inputs, print git commands
 
 # real (see docs/real_data_protocol.md)
 make intake ARGS="add-item ..."               # consent, metadata stripping, validation
@@ -148,6 +149,37 @@ make intake ARGS="publish"                    # dvc add data/raw/real, dvc push,
 ```
 
 Then commit the updated `.dvc` files and tag `data-vN` (or `data-vN.M`, see above).
+`make data-push` pushes every DVC-tracked folder again and records the simulator inputs the
+same way.
+
+### New data retrains the model (Milestone 5)
+
+Adding data also records the recall model's training inputs. After `dvc push`,
+`make synth-push` and `make data-push` run `UPLOAD_ONLY=1 bash src/ml-workflow/run_vertex.sh`,
+which:
+
+1. uploads the simulator inputs (every `family.json` and the hidden ground truth, no media) to
+   `gs://$GCS_BUCKET/datasets/sim-inputs/<inputs hash>/`, unless that folder already exists;
+2. writes `gs://$GCS_BUCKET/datasets/sim-inputs/latest.json` with `inputs_uri`,
+   `data_version` and `generated` (the generated datasets used, default `v2,v3`).
+
+The data version of a training run is `commit-<short sha>+inputs-<hash>`: the commit, not the
+`data-v*` tag, because the tag is created after this upload. Only `UPLOAD_ONLY=1` writes
+`latest.json`, so a training run from a laptop on another branch never changes what `main`
+retrains on.
+
+Pushing the new `.dvc` pointers to `main` then starts
+[`.github/workflows/retrain.yml`](../.github/workflows/retrain.yml) (it runs on any change to
+`data/**/*.dvc`, as well as on model code changes). It trains on the inputs `latest.json`
+names (`INPUTS=latest`) and redeploys only if the gate promoted the new model
+([`src/ml-workflow/README.md`](../src/ml-workflow/README.md#automated-retraining)). The workflow
+is configured but has not run on GitHub yet.
+
+**CI never reads DVC data.** The DVC remote also holds the real pilot data, so no workflow pulls
+it: CI tests use the seed set in git and data generated at run time, and the retrain workflow
+reads only the recorded simulator inputs: its service account, `reminisce-deploy`, cannot read
+the files in the DVC remote (`gs://$GCS_BUCKET/dvc`) and may read only `datasets/sim-inputs/` of the
+training data.
 
 Credentials: `GOOGLE_APPLICATION_CREDENTIALS` in `.env` points to a service-account key
 stored **outside the repo** (e.g. `~/.config/reminisce/gcp-key.json`). The service account

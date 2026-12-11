@@ -30,16 +30,42 @@ All styling reads CSS custom properties; components never use raw colours.
 Mobile first, with breakpoints at 600px and 1000px.
 
 - **Under 1000px (phones, tablets):** a header holds the brand, the family switcher (a native
-  `<select>`, the most familiar control on a phone) and a one-line "Remembering with …"
-  summary. Below that is the **role switch**. A fixed **bottom tab bar** (at most 5 items, icon
+  `<select>`, the most familiar control on a phone), the account button and a one-line
+  "Remembering with …" summary. Under 600px the account button shows only its icon; the label
+  stays for screen readers. Below that is the **role switch**. A fixed **bottom tab bar** (at most 5 items, icon
   and label, 68px tall plus the safe-area inset) holds the current role's sections. At 600px
   and up, the header fits on one row.
 - **1000px and up (desktop):** the same header becomes a sticky 288px **side navigation**, and
   the nav turns into a vertical list. Content sits in a column up to 1120px wide. Memories adds
   a sticky people panel; Upload and Session use two columns.
 - **Role switch:** *Family* (Upload, Review, Memories, Ask, Search) and *Sessions* (Session,
-  Progress, Schedule). It is a choice of view, not a login (auth comes in M5). Search stays
-  under Family until Ask replaces it. The role, tab and family are kept in `localStorage`.
+  Progress, Schedule). It is a choice of view, not a permission: who may see a family is
+  decided by the API (sign-in and private families, below). Search stays under Family until
+  Ask replaces it. The role, tab and family are kept in `localStorage`.
+- **Family picker groups (M5):** the switcher lists the signed-in person's own families under
+  "Your families" and the open demo families under "Sample families" (native `<optgroup>`s,
+  from the `mine` flag of `GET /families`). A group with no families is left out, so a
+  signed-out visitor sees only the samples.
+
+## Account menu (Milestone 5)
+
+`AccountMenu` (`src/frontend/src/components/AccountMenu.jsx`) is a quiet button in the header
+that opens a `Sheet`:
+
+- **Signed out:** "Sign in". The sheet says the sample families are open to everyone, and a
+  `SegmentedControl` switches between *Sign in* and *Create account* (name, e-mail, password of
+  at least 8 characters, with the right `autocomplete` values for password managers).
+- **Signed in:** the person's name. The sheet lists their families with their role (owner or
+  member), a form to create a **private family** (its name and whose memories it holds), a form
+  to **add someone** by e-mail to the family on screen (shown only to its owner; the hint says
+  they need an account first, and the toast does not say whether they had one), and **Sign
+  out**.
+
+After signing in or out, or creating a family, the app reloads the account and the family list;
+a new family opens straight away, and signing out drops a private family from the screen.
+Errors appear inline under the form (`role="alert"`). The session itself is an HttpOnly cookie
+the page never reads; `GET /auth/me` answering 401 means signed out, and the sample families
+work either way.
 - `viewport-fit=cover` with `env(safe-area-inset-*)` padding everywhere, so content clears
   notches and the home indicator. There is no horizontal scroll at 360px (checked at 375, 768
   and 1440).
@@ -54,6 +80,7 @@ Mobile first, with breakpoints at 600px and 1000px.
 | `Badge`, `FactBadge` | status labels; `FactBadge` keeps the verified / unverified / conflict meaning, with a different icon shape for each (tick, dashed ring, warning) so colour is never the only signal |
 | `Field` | label + one control + hint + error, wired with `id`, `aria-describedby` and `aria-invalid` |
 | `SegmentedControl` | one-of-few choices on native radios (arrow keys work); `row` bar or `stack` of large options |
+| `AccountMenu` | sign in, create an account, create a private family, add a member, sign out (above) |
 | `Sheet` | detail on top of the page: a bottom sheet on phones, a right-hand panel on desktop. Native `<dialog>` (focus trap, Escape, inert background); focus returns to the opener |
 | `ToastProvider` / `useToast` | short confirmations ("Saved"), announced politely, gone after 5 seconds |
 | `Skeleton` | placeholder shapes while lists load, so the layout does not jump |
@@ -85,4 +112,5 @@ everything here, and keeps every line explainable.
 `public/manifest.webmanifest` (name, standalone display, theme `#2d5b48`), 192/512px PNG
 icons (the 512px one is also maskable), an SVG icon, an `apple-touch-icon` and a per-theme
 `theme-color`. Together these let "Add to Home Screen" work. There is no service worker or
-offline mode (M5, if wanted).
+offline mode (not built; it would need care so a private family's data is not left cached on a
+shared device).

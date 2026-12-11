@@ -7,7 +7,8 @@ http://localhost:8000/docs.
 
 | File | Role |
 |---|---|
-| `main.py` | App setup, `/health`, `/runs/latest`, families, people, memories. |
+| `main.py` | App setup, the Origin check on writes (403 for a POST/PATCH/DELETE from another host), `/health`, `/runs/latest`, families, people, memories. |
+| `auth.py` | Accounts and private families: `/auth/signup`, `/auth/login` (429 after 10 failures per e-mail in 15 min), `/auth/logout`, `/auth/me`, `POST /families`, `POST /families/{id}/members`. scrypt password hashes; server-side sessions (only the token's SHA-256 is stored). |
 | `queries.py` | Family-scoped read queries; groups facts into verified / unverified / conflicts. |
 | `retrieval.py` | `POST /retrieve`: embed the query, cosine search in `memory_chunks` for one family. |
 | `uploads.py` | `POST .../uploads` (type and size checks, `storage.save`, notify the processor) and media serving. |
@@ -21,10 +22,12 @@ http://localhost:8000/docs.
 | `clinician.py` | `GET .../progress` and `GET .../memories/{id}/history`: practice report cards scored with `reminisce_common.scoring`. |
 | `chat.py` | `POST .../chat` (Ask): grounded answers over the family's retrieved memories, with citations. |
 | `prompts/chat_v1.md` | The Ask system prompt. |
-| `deps.py` | Pooled connection per request and the family check every `/families/{id}/...` route uses. |
+| `deps.py` | Pooled connection per request; the session cookie and the logged-in account; `require_family`, the access check every `/families/{id}/...` route (and `/retrieve`) uses; `refuse_in_public_demo`, the public-demo write rule. |
 
-Every route under `/families/{family_id}/` returns 404 for a family that does not exist or a
-resource that belongs to another family.
+Every route under `/families/{family_id}/` returns 404 for a family that does not exist, a
+resource that belongs to another family, or a private family the caller is not a member of.
+Demo families (the seed and synthetic ones) are readable without logging in. Endpoints and
+examples: [`docs/api.md`](../../docs/api.md#accounts-and-private-families-milestone-5).
 
 Run alone (after the processor has built the graph):
 
@@ -50,7 +53,9 @@ docker compose up api-service      # http://localhost:8000/docs
 | `BASELINE_SEED` | seed of the baseline's fixed memory order |
 | `STORAGE_BACKEND`, `UPLOAD_DIR`, `GCS_BUCKET` | where uploads are saved |
 | `SYNTHETIC_DIR`, `GENERATED_DIR`, `REAL_DIR` | where media files may be served from |
-| `PUBLIC_DEMO` | `true` = uploads, fact review and undo, person confirm and merge, duplicate and media-flag decisions return 403 |
+| `PUBLIC_DEMO` | `true` (the cloud) = uploads, fact review and undo, person confirm and merge, duplicate and media-flag decisions return 403 on the demo families; members of a private family may make them on their own family (uploads: see the next row). Ask never calls a model and scheduling stores no free text |
+| `PUBLIC_DEMO_UPLOADS` | with `PUBLIC_DEMO=true`, uploads stay off (403) even for members unless this is `true` (default `false`) |
+| `SESSION_COOKIE_SECURE` | `true` = the session cookie is Secure and named `__Host-reminisce_session` (HTTPS, set on GKE); `false` (default) for http://localhost |
 | `LOG_DIR`, `LOG_LEVEL`, `GCP_PROJECT` | logs (the project fills the Cloud Trace field) |
 
 Defaults are in `.env.example`; docker compose passes them in.

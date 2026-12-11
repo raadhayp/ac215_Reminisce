@@ -327,7 +327,7 @@ One known source of change: the "recent" life period is relative to today, so a 
 
 ## Schema overview
 
-`db/init.sql`: plain relational tables form the graph. Every table with family data has a `family_id` and an index on it.
+`db/init.sql` creates the Milestone 2 schema; later changes are idempotent migrations in `db/migrations/` (`IF NOT EXISTS`), applied in order by compose, the test reset, the Cloud Run `db-init` job and the GKE migration Job. Plain relational tables form the graph. Every table with family data has a `family_id` and an index on it.
 
 - Graph: `families`, `people` (aliases, `needs_confirmation`), `memory_events`, `event_people`, `event_media`, `media_items` (family notes stored verbatim)
 - Provenance: `facts(field, value, source, verified, conflict_group)`. Only `family_upload` facts may be verified; a CHECK constraint enforces it.
@@ -335,6 +335,23 @@ One known source of change: the "recent" life period is relative to today, so a 
 - Retrieval: `memory_chunks(event_id, embedding vector(384))` with an HNSW cosine index
 - Sessions (training data for the recall model): `sessions`, `recall_attempts(hint_level, outcome, resonance)`
 - Lineage: `pipeline_runs(data_version, git_commit, models, counts)`
+
+Milestone 4 (`m4.sql`, `m4_a.sql`, `m4_b.sql`):
+
+- Review: `fact_reviews` (a family member's confirm / reject / unsure / undo on one model fact, the audit trail); `facts.retired_at`, `retired_reason` (a fact kept for the record but no longer counted)
+- Practice: `scheduled_sessions` (planned sessions), `recall_attempts.start_hint_level`
+- Ask: `chat_messages`
+- Photo/voice check: `media_flags`
+
+Milestone 5 (`m5.sql`), accounts and private families:
+
+- `families.is_private` (false for the seed and synthetic families, true for a family an account creates)
+- `accounts(email, display_name, password_hash)`: the e-mail is unique and lower-case; the hash is `scrypt$n$r$p$salt$hash`, never the password
+- `family_members(family_id, account_id, role)` with role `owner` or `member`
+- `login_sessions(token_hash, account_id, expires_at)`: only the SHA-256 of the session token
+- `login_failures(email, failed_at)`: failed logins, for throttling
+
+Accounts, sessions and failures are not family data, so they have no `family_id` and are read with the explicitly named `*_global` database helpers.
 
 ## Design decisions (Milestone 2)
 
@@ -367,10 +384,18 @@ Milestone 3 decisions are in [`decisions_m3.md`](decisions_m3.md).
 
 ### Security
 
-- Every host port (app 3000, API 8000, Postgres 5433, processor 8100) is published on `127.0.0.1` only. The app has no login yet, and the API would otherwise let anyone on the same network read every family's memories. To demo from another device, use an SSH tunnel rather than opening the ports.
-- Uploads must be JPG, PNG or WebP photos (≤ 15 MB) or MP3, M4A, WAV, WebM or OGG voice notes (≤ 25 MB), checked by extension and content type. Photo bytes must also decode as JPEG, PNG or WebP (no other Pillow decoder ever runs on family photos), and they are re-encoded from pixels only, so EXIF data such as GPS is never stored. Files are stored as `<family>/<sha256>.<ext>`, never under the uploaded file name.
+**Accounts and access (Milestone 5).** Code in `src/api-service/auth.py` and `deps.py`; endpoints in [`api.md`](api.md#accounts-and-private-families-milestone-5).
+
+- **Who sees a family.** A demo family (`families.is_private` false: the seed and synthetic families) is readable by anyone. A private family is readable only by its members; anyone else gets 404 on every `/families/{id}/...` route and on `POST /retrieve`, the same answer as for a family that does not exist, so its existence is not revealed. With `PUBLIC_DEMO=true`, only members may write, and only to their own private family.
+- **Login.** Passwords are hashed with scrypt (n=2^14, r=8, p=1, a random 16-byte salt; Python's `hashlib`, no new dependency) and compared in constant time. An unknown e-mail is checked against a dummy hash, so it takes as long as a wrong password, and both get the same 401. Adding a member answers 202 whether or not the e-mail has an account.
+- **Throttle.** After 10 failed logins for one e-mail within 15 minutes, that e-mail gets 429 until the window has passed. It is per e-mail, not per IP, so visitors behind one network (or the load balancer) never lock each other out.
+- **Sessions.** A random 256-bit token; only its SHA-256 is stored (`login_sessions`), so a database leak does not hand out live sessions, logout deletes the row, and every api-service replica can check a session without a shared signing key. Sessions last 14 days; logging in deletes the account's expired ones.
+- **Cookie.** HttpOnly (not readable from JavaScript), SameSite=Lax, Path=/. With `SESSION_COOKIE_SECURE=true` (GKE, served over HTTPS) it is also Secure and named `__Host-reminisce_session`, so the browser refuses it unless it is Secure and host-only, and a page on another `*.sslip.io` host cannot plant its own session cookie for this site.
+- **Origin check.** A middleware in `main.py` refuses (403) any POST, PATCH or DELETE whose `Origin` names another host. SameSite=Lax alone does not cover `*.sslip.io`, which is not a public suffix, so other sslip.io hosts count as same-site. nginx passes the browser's host as `X-Forwarded-Host`; requests without `Origin` (curl, tests) are allowed.
+- **Local ports.** Every host port (app 3000, API 8000, Postgres 5433, processor 8100, recall-service 8200) is published on `127.0.0.1` only. Locally `PUBLIC_DEMO=false`, so writes are open, and the families the collector loads (including any real pilot families) are demo families that need no login to read. To demo from another device, use an SSH tunnel rather than opening the ports.
+- Uploads must be JPG, PNG or WebP photos (≤ 15 MB) or MP3, M4A, WAV, WebM or OGG voice notes (≤ 25 MB), checked by extension and content type. Photo bytes must also decode as JPEG, PNG or WebP (no other Pillow decoder ever runs on family photos); a photo over 40 megapixels is refused from its header, before decoding, since a small compressed file can declare a canvas that would need gigabytes of memory. Photos are re-encoded from pixels only, so EXIF data such as GPS is never stored. Files are stored as `<family>/<sha256>.<ext>`, never under the uploaded file name.
 - Media is only read from the data folders (`UPLOAD_DIR`, `SYNTHETIC_DIR`, `GENERATED_DIR`, `REAL_DIR`) or our own bucket; any other stored path returns 404. The upload status endpoint reports "processing failed" without the processor's error text, which stays in the logs.
-- nginx hides its version and sends `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, a `Content-Security-Policy` (same-origin scripts, styles and API calls only; `blob:` for photo and voice previews) and a `Permissions-Policy` (microphone for this site only, no camera or location). `index.html` is sent with `Cache-Control: no-cache` so a new deploy is picked up; hashed `/assets/` files are cached for a year.
+- nginx hides its version and sends `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, a `Content-Security-Policy` (same-origin scripts, styles and API calls only; `blob:` for photo and voice previews), a `Permissions-Policy` (microphone for this site only, no camera or location) and `Strict-Transport-Security` (browsers ignore it over plain http locally, and keep to HTTPS on the cloud host). `index.html` is sent with `Cache-Control: no-cache` so a new deploy is picked up; hashed `/assets/` files are cached for a year.
 - Dependency audit (`pip-audit` on every `uv.lock`, `npm audit` on the frontend): the Python locks have no known vulnerabilities. `npm audit` reports 4 moderate issues, all in the ESLint toolchain (a ReDoS in `minimatch`). We leave them: ESLint runs only on our own source at build time and never ships in the nginx image, which serves static files, and the only fix npm offers is a major-version downgrade of ESLint.
 - Containers run as non-root: the Python services as uid 1000, nginx from the unprivileged image, and Postgres as its own `postgres` user.
-- In the cloud, `PUBLIC_DEMO=true` refuses every write to family data (403): uploads, fact review and undo, person confirm and merge, duplicate and photo/voice decisions. Sessions and Ask still work, and `data-processor` requires IAM. Details in [`deployment.md`](deployment.md).
+- In the cloud, `PUBLIC_DEMO=true` refuses every write to the demo families (403): uploads, fact review and undo, person confirm and merge, duplicate and photo/voice decisions. Members of a private family may make these writes on their own family, except uploads, which stay off unless `PUBLIC_DEMO_UPLOADS=true` (sign-up is open, so anyone could otherwise store photos of real people in the cloud). Sessions and Ask still work; scheduling and Ask store no free text, and a session's stop reason is kept only if it is one the app sends. On Cloud Run `data-processor` requires IAM; on GKE only the frontend is reachable from outside the cluster. Details in [`deployment.md`](deployment.md).

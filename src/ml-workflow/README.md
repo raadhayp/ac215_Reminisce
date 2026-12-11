@@ -14,8 +14,17 @@ simulate -> featurize -> train -> evaluate -> register
 | evaluate | `trainer evaluate` | `evaluation.json`: validation metrics, the per-memory baseline, the gate |
 | register | `trainer register --models-root gs://<bucket>/models/recall` | the model under `<version>/`; `production.json` and the W&B alias `production` only if the gate passed, else alias `candidate` with the reason |
 
-The gate is the one in `docs/model_selection.md`: the model must beat the per-memory baseline
-on validation AUC and have validation ECE ≤ 0.05.
+The gate (`docs/model_selection.md`, code in `src/model-training/trainer/pipeline_steps.py`):
+a new model becomes production only if it
+
+1. beats the per-memory baseline on validation AUC,
+2. has validation ECE ≤ 0.05, and
+3. has a lower validation log-loss than the current production model. The evaluate step
+   re-scores production on this run's validation rows, so the two are compared on the same
+   data; without that, register falls back to the log-loss recorded when production was
+   registered. With no `production.json` yet there is nothing to beat.
+
+Otherwise the model is registered as `candidate`, with the reason, and production is unchanged.
 
 The pipeline has no ML code of its own. Each step is a container step running one trainer
 subcommand (`src/model-training/trainer/pipeline_steps.py`), so `make pipeline-local` runs
@@ -40,6 +49,41 @@ its own output folder (`data/simulated/pipeline-local/`, gitignored).
 `uv run --project src/ml-workflow --frozen python src/ml-workflow/run.py status <resource name>`
 or in the console: Vertex AI → Pipelines.
 
+`run.py submit --wait` blocks until the run ends and exits 1 if it failed or was cancelled
+(`WAIT=1` passes it from `run_vertex.sh`).
+
+## Simulator inputs and `latest.json`
+
+`make pipeline-run` calls `run_vertex.sh`, which uploads the simulator inputs (every
+`family.json` and the hidden ground truth, no media) to
+`gs://$GCS_BUCKET/datasets/sim-inputs/<inputs hash>/` unless that folder already exists, and
+gives the run the data version `commit-<short sha>+inputs-<hash>`. Three switches:
+
+| Variable | Effect |
+|---|---|
+| `UPLOAD_ONLY=1` | upload the inputs, write `gs://$GCS_BUCKET/datasets/sim-inputs/latest.json` (`inputs_uri`, `data_version`, `generated`) and stop. `make synth-push` and `make data-push` run this. Only this mode writes `latest.json`, so a laptop run on another branch never changes what main retrains on |
+| `INPUTS=latest` | skip the upload and train on the inputs `latest.json` names (the retrain workflow) |
+| `WAIT=1` | wait for the run and fail if it failed |
+
+## Automated retraining
+
+[`.github/workflows/retrain.yml`](../../.github/workflows/retrain.yml) runs on a push to `main`
+that touches the model's code (the trainer and its configs, the simulator, the shared
+`features.py` and `scoring.py`, `pipeline.py`) or its data (any `data/**/*.dvc` pointer), and
+by hand. It signs in through Workload Identity Federation as `reminisce-deploy` (which may
+submit pipelines as `reminisce-train`; see `src/deployment/scripts/cicd.sh`), then:
+
+1. reads the generation of `models/recall/production.json`;
+2. runs `INPUTS=latest WAIT=1 bash src/ml-workflow/run_vertex.sh`;
+3. compares the generation again. Only if `production.json` changed (the gate promoted the
+   new model) does a second job start the CD workflow (`gh workflow run cd.yml --ref main`),
+   which redeploys GKE so recall-service loads the new model. A rejected model never reaches
+   users.
+
+CI never reads the DVC data (the remote also holds the real pilot data), which is why the
+workflow trains on the recorded inputs rather than pulling datasets. One retrain runs at a
+time; a newer push waits. The workflow is configured but has not run on GitHub yet.
+
 ## Environment variables
 
 | Variable | Read by | Use |
@@ -50,6 +94,7 @@ or in the console: Vertex AI → Pipelines.
 | `GCS_BUCKET`, `GCP_REGION` | `run.py`, `run_vertex.sh` | pipeline root, inputs and models; region default `us-east1` |
 | `TRAIN_SA` | `run.py` | service account the steps run as (default `reminisce-train`) |
 | `GENERATED` | `run_vertex.sh` | generated datasets the simulator uses (default `v2,v3`, what production was trained on) |
+| `UPLOAD_ONLY`, `INPUTS`, `WAIT` | `run_vertex.sh` | see [above](#simulator-inputs-and-latestjson) |
 | `PIPELINE_LOCAL_DIR`, `LOCAL_INPUTS` | `run_local.sh` | output folder (default `data/simulated/pipeline-local`); `mock` forces template inputs |
 
 `make pipeline-compile` unsets `GCP_PROJECT`, `TRAINER_IMAGE`, `WANDB_ENTITY` and

@@ -18,7 +18,8 @@ at a higher hint level carry no unaided label and are not training rows.
   test, stratified by forgetting rule, by sorting families on a hash of their id and cutting
   60/20/20. The same data gives the same split on every run, but adding families moves the
   cut points: from v2 to v2+v3, 8 of the 33 shared families changed split. A fixed hash
-  threshold per split (M5) would keep a family's split across data versions.
+  threshold per split would keep a family's split across data versions; it was planned for
+  M5 and is still future work.
 - All model choices use **validation** only. The test set is scored **once**, for the
   selected model only.
 
@@ -57,3 +58,28 @@ if no model beats the per-memory baseline, we say so.
 AUC ignores calibration, and the policy uses the probability itself, not only the ranking.
 Picking the best of many runs on one number also overfits the validation set; the
 simplicity tie-break and the single test evaluation limit that.
+
+## The deploy gate
+
+Selection picks a model family once; after that, every retraining run (the Vertex AI
+pipeline, `src/ml-workflow/`) decides on its own whether the new model may replace the one in
+production. The register step (`register` in `src/model-training/trainer/pipeline_steps.py`)
+promotes a model to `production` only if all three hold:
+
+1. it beats the per-memory rate on validation AUC (rule 5 above);
+2. its validation ECE is at most 0.05 (rule 2 above);
+3. its validation log-loss is lower than the current production model's, with production
+   re-scored on the same validation rows (`evaluate --models-root`, `production_val` in the
+   report), so the comparison is like for like. With no production model yet, there is
+   nothing to beat.
+
+Otherwise the model is registered as `candidate`, with the reasons. Only a promotion moves
+`production.json`, the pointer recall-service loads.
+
+From Milestone 5 this runs without a person in the loop: `.github/workflows/retrain.yml` starts
+the pipeline when the trainer, the simulator, the shared feature or scoring code, the pipeline
+or a dataset's DVC pointer changes on `main`. It trains on the simulator inputs recorded in
+`gs://<bucket>/datasets/sim-inputs/latest.json`, never on the DVC remote, which also holds the
+real pilot data. If, and only if, the gate promoted the new model, it starts `cd.yml` to
+redeploy. The workflow has not run on GitHub yet (see [`deployment.md`](deployment.md)).
+

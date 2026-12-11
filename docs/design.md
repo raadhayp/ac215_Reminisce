@@ -1,7 +1,7 @@
-# Reminisce: application design (Milestone 4)
+# Reminisce: application design (Milestone 5)
 
 This is the design document for the whole application as it stands at the end of
-Milestone 4. It grows out of the Milestone 1 architecture slide
+Milestone 5. It grows out of the Milestone 1 architecture slide
 ([`mockups/m1_architecture.png`](mockups/m1_architecture.png)) and gathers in one place what
 was spread across the README, [`architecture.md`](architecture.md), [`api.md`](api.md) and
 the milestone result pages. Deeper detail is linked, not repeated.
@@ -20,7 +20,7 @@ Contents:
 [11. Evaluation](#11-evaluation) ·
 [12. Privacy, consent and safety](#12-privacy-consent-and-safety) ·
 [13. Code organization](#13-code-organization) ·
-[14. Limits and Milestone 5](#14-limits-and-the-milestone-5-plan)
+[14. Limits and future work](#14-limits-and-future-work)
 
 ---
 
@@ -64,8 +64,13 @@ recall support ("remembered on their own", "with hint 2"), and the UI footer say
 | **Person + companion** in a session | tablet or laptop at a table | *Sessions*: Session | the companion shows a photo, reveals hints only if wanted, and records how it went |
 | **Caregiver or clinician** reviewing practice | laptop | *Sessions*: Progress, Schedule | see recall support over sessions and per memory; plan the next session on a suggested date |
 
-The role switch (Family / Sessions) is a choice of view, not a login; accounts and
-permissions come with authentication in Milestone 5.
+The role switch (Family / Sessions) is a choice of view, not a permission: both roles read
+the same family's data. Who may see a family is decided by the API. The sample (demo)
+families are open to anyone without signing in. From Milestone 5 a visitor can create an
+account (the account menu in the header), create a **private family** and add relatives' accounts
+as members; a private family is visible only to its members, and only they can review, plan and run
+sessions on it. Owner and member are the only account roles; they
+decide who may see and change a family, not which views are shown.
 
 ### Wireframes: from Milestone 1 to Milestone 4
 
@@ -112,8 +117,10 @@ screens of the original mock-up, plus Ask, Progress and Schedule (design system 
 
 ## 3. Solution architecture
 
-The same containers run locally under Docker Compose (`make run`) and on Google Cloud (Cloud
-Run, Cloud SQL, Vertex AI). The browser talks only to the API, through nginx.
+The same containers run locally under Docker Compose (`make run`) and on Google Cloud: from
+Milestone 5 on a GKE cluster created by Pulumi, behind an HTTPS Ingress, with Cloud SQL, GCS
+and Vertex AI (the Milestone 3-4 Cloud Run deployment is kept as a manual fallback). The
+browser talks only to the API, through nginx.
 
 ```mermaid
 flowchart LR
@@ -153,7 +160,7 @@ flowchart LR
 | Component | Responsibility | Talks to |
 |---|---|---|
 | frontend | eight views in two roles; every data view has loading, error and empty states | api-service only (`/api` proxy) |
-| api-service | the product's REST API: memories, uploads, review, retrieval, Ask, sessions, adaptive next-cue, progress, schedule | Postgres, data-processor, recall-service, the chat model |
+| api-service | the product's REST API: accounts and login, memories, uploads, review, retrieval, Ask, sessions, adaptive next-cue, progress, schedule; decides who may see and write each family | Postgres, data-processor, recall-service, the chat model |
 | data-collector | validates seed, generated and real data, enforces consent, registers uploads, computes the data version | Postgres |
 | data-processor | turns a photo + voice note into events, facts, people, links, conflicts, flags and one retrieval chunk | Postgres, model adapters |
 | recall-service | serves the selected recall model: `POST /predict` returns p(unaided recall) | nothing (model files) |
@@ -177,9 +184,16 @@ flowchart LR
 | Synthetic writers | OpenAI `gpt-6-luna`, Anthropic `claude-haiku-5-5`, Google `gemini-3.8-flash` on Vertex AI | three providers so the text is not one model's voice |
 | Recall model | scikit-learn: logistic regression served (M3); an MLP selected on the 10× data and served (M4); LightGBM and HLR compared | selected by a pre-registered rule; calibrated |
 | Experiments | Weights & Biases (runs, artifacts, registry aliases) | every run records config, data version, commit and the model |
-| Packaging | one Dockerfile + `pyproject.toml` + `uv.lock` per Python service; `package-lock.json` for the frontend | pinned, reproducible builds; the same images locally and on Cloud Run |
-| Cloud | Cloud Run (services + jobs), Cloud SQL, GCS, Secret Manager, Artifact Registry, Vertex AI, Cloud Logging/Monitoring | serverless, scales to zero, no servers to manage |
-| CI/CD | GitHub Actions; Workload Identity Federation for deploys | no key files; pinned action SHAs |
+| Accounts | server-side sessions in Postgres, scrypt from Python's `hashlib` | no JWT library or new dependency; logout really ends a session; any replica can check it ([`decisions_m5.md`](decisions_m5.md)) |
+| Packaging | one Dockerfile + `pyproject.toml` + `uv.lock` per Python service; `package-lock.json` for the frontend | pinned, reproducible builds; the same images locally, on GKE and on Cloud Run |
+| Kubernetes (M5) | GKE Standard, one zonal cluster, a node pool autoscaling 1-3 `e2-standard-2` nodes; Cloud SQL Auth Proxy as a native sidecar; Cloud Storage FUSE for runtime data | a node-scaling demo we control; the free tier covers one zonal cluster's management fee |
+| Infrastructure as code (M5) | Pulumi in Python (`src/deployment/pulumi`), state in GCS, passphrase in Secret Manager | the cluster and every Kubernetes object in one program, in the language the rest of the code uses, testable with mocks |
+| Public entry (M5) | GKE Ingress (external Application Load Balancer), a global static IP, a Google-managed certificate on `<ip>.sslip.io`, HTTP to HTTPS redirect | HTTPS without owning a domain; needed for the Secure session cookie and for the microphone |
+| Identity (M5) | Workload Identity: pods act as `reminisce-run`; nodes as `reminisce-gke-node` | no key files in the cluster; the same Google identity as Cloud Run |
+| Cloud | Cloud SQL, GCS, Secret Manager, Artifact Registry, Vertex AI, Cloud Logging/Monitoring (used by both deployments); Cloud Run services + jobs (M3-M4, now a manual fallback, `make deploy`) | managed services, no database or registry to run ourselves; Cloud Run scales to zero |
+| CI/CD | GitHub Actions; Workload Identity Federation for deploys; CD from `main` runs `pulumi up` | no key files; pinned action SHAs |
+| Retraining (M5) | `retrain.yml` runs the Vertex AI pipeline when model code or data changes on `main`; redeploys through `cd.yml` only after the gate promotes | a rejected model never reaches users; one deploy path |
+| Quality gates (M5) | pre-commit hooks (ruff, ESLint, Vitest related tests, the touched services' unit tests, safety checks); 80% line coverage per Python suite, the Pulumi tests and the frontend, enforced in CI | problems are caught before a commit and again in CI |
 | Tests | pytest, Vitest + Testing Library, Playwright + axe | unit to browser, all in mock mode ([`testing.md`](testing.md)) |
 
 ### Patterns
@@ -206,14 +220,16 @@ flowchart LR
   builds the retrieval chunk in the processor and in the API (after a review). One
   definition each, with parity tests.
 - **Family scoping by construction.** `reminisce_common.db` refuses family-scoped SQL without
-  a `family_id` parameter; every route resolves the family first and returns 404 for
-  another family's ids.
+  a `family_id` parameter; every route resolves the family first (`require_family` in
+  `deps.py`) and returns 404 for another family's ids, and, from M5, for a private family the
+  caller is not a member of.
 - **Configuration from the environment.** Hosts, ports, models, thresholds and buckets come
   from env vars (`.env.example` documents every one), so the same images run locally, on
-  Cloud Run and later on Kubernetes.
+  GKE and on Cloud Run.
 - **Idempotent schema migrations.** `db/init.sql` plus `db/migrations/*.sql`
-  (`CREATE … IF NOT EXISTS`), applied by compose, by the test reset and by the cloud
-  `db-init` job.
+  (`CREATE … IF NOT EXISTS`), applied by compose, by the test reset, by the Cloud Run
+  `db-init` job and on GKE by a migration Job named after the SQL files' hash, so it runs
+  once per change.
 
 ---
 
@@ -369,7 +385,7 @@ sequenceDiagram
     FE-->>U: answer with citation chips that open the memory
 ```
 
-### 6d. CD deploy
+### 6d. CD deploy to GKE (Milestone 5)
 
 ```mermaid
 sequenceDiagram
@@ -380,20 +396,26 @@ sequenceDiagram
     participant CD as cd.yml
     participant WIF as Workload Identity
     participant AR as Artifact Registry
-    participant CR as Cloud Run
-    Dev->>GH: push to milestone4
-    GH->>CI: lint, tests with 50% gate, frontend, docker, browser and system tests
+    participant PU as pulumi up
+    participant GKE as GKE cluster
+    Dev->>GH: merge or push to main
+    GH->>CI: lint, tests with 80% coverage gate, Pulumi tests, frontend, docker, browser and system tests
     CI-->>GH: success
-    GH->>CD: workflow_run on success, or workflow_dispatch
+    GH->>CD: workflow_run on success (push to main), or workflow_dispatch on main
     CD->>WIF: GitHub OIDC token
-    WIF->>WIF: repo id, owner id, ref milestone4, workflow cd.yml?
+    WIF->>WIF: repo id, owner id, ref main, workflow cd.yml or retrain.yml?
     WIF-->>CD: short-lived reminisce-deploy credentials
     CD->>AR: deploy.sh build, images tagged with the commit
-    CD->>CR: deploy.sh migrate, db-init job applies migrations
-    CD->>CR: deploy.sh services
-    CD->>CR: smoke.sh calls recall-service, api-service, frontend
-    CD-->>GH: run summary with URLs and smoke output
+    CD->>PU: k8s.sh up, state in GCS, passphrase from Secret Manager
+    PU->>GKE: migration Job if db/ changed, then rolling update of the four Deployments
+    CD->>GKE: k8s.sh smoke through the public HTTPS URL
+    CD-->>GH: run summary with deploy log, cluster status and smoke output
 ```
+
+`retrain.yml` ends the same way: when its gate promotes a new model it starts `cd.yml` on
+`main`, so a model reaches users only through this path. Neither CD nor retraining has run on
+GitHub yet (see [`deployment.md`](deployment.md)); the Milestone 4 Cloud Run CD run is in
+[`screenshots/`](screenshots/README.md).
 
 ---
 
@@ -401,17 +423,25 @@ sequenceDiagram
 
 Interactive OpenAPI docs: http://localhost:8000/docs (api-service) and
 http://localhost:8200/docs (recall-service). Request and response examples:
-[`api.md`](api.md). All `/families/{id}/…` routes return 404 for an unknown family or
-another family's id; `PUBLIC_DEMO=true` makes the marked writes 403.
+[`api.md`](api.md). All `/families/{id}/…` routes (and `POST /retrieve`) return 404 for an
+unknown family, another family's id, or a private family the caller is not a member of;
+`PUBLIC_DEMO=true` makes the marked writes 403 on the demo families (members may still write
+to their own private family).
 
 | Method | Route | Request | Response | Since |
 |---|---|---|---|---|
 | GET | `/`, `/health` | | service name and links; `{status, database}` (503 if Postgres is down) | M2/M3 |
 | GET | `/runs/latest` | | data version, commit, model IDs (footer) | M2 |
-| GET | `/families` | | `[{id, name, memories, people, focal_person}]` | M2 |
+| POST | `/auth/signup` | `{email, password (8-200), display_name}` | 201 the account + session cookie; 409 e-mail taken; 422 invalid | M5 |
+| POST | `/auth/login` | `{email, password}` | 200 the account and its families; 401 (same for unknown e-mail and wrong password); 429 after 10 failures in 15 min | M5 |
+| POST | `/auth/logout` | | 204; the session is deleted on the server | M5 |
+| GET | `/auth/me` | | `{id, email, display_name, families: [{id, name, role}]}`; 401 if not logged in | M5 |
+| POST | `/families` | `{name, focal_person}` | 201 `{id, name, role: owner}`; a private family; 401 if not logged in | M5 |
+| POST | `/families/{id}/members` | `{email}` | 202 whether or not the account exists; 403 unless the caller is the owner | M5 |
+| GET | `/families` | | `[{id, name, memories, people, focal_person, mine}]`: demo families plus the caller's private ones | M2, `mine` M5 |
 | GET | `/families/{id}/people` | | people with aliases, `needs_confirmation` | M2 |
 | GET | `/families/{id}/memories[/{event_id}]` | | events with people, media, facts (verified / unverified / conflicts) | M2 |
-| POST | `/families/{id}/uploads` (demo 403) | multipart: `photo`, `notes`, `uploader_name`, optional audio, caption, date, place, people, weight, **`consent_store` (required)**, `consent_external_models` | 202 `{media_item_id, audio_item_id, status, duplicate}`; 400 without consent | M2, consent M4 |
+| POST | `/families/{id}/uploads` (demo 403; off on the public demo unless `PUBLIC_DEMO_UPLOADS=true`) | multipart: `photo`, `notes`, `uploader_name`, optional audio, caption, date, place, people, weight, **`consent_store` (required)**, `consent_external_models` | 202 `{media_item_id, audio_item_id, status, duplicate}`; 400 without consent | M2, consent M4 |
 | GET | `/families/{id}/media/{mid}[/status]` | | the file; `{status, error}` | M2 |
 | POST | `/retrieve` | `{family_id, query, k}` | `{results: [{event_id, title, score, chunk_text}]}` | M2 |
 | GET | `/families/{id}/duplicate-candidates` | `?status` | candidate pairs | M3 |
@@ -612,17 +642,18 @@ numbers again (AUC 0.664, log-loss 0.633, ECE 0.011), so the result reproduced. 
 gate also requires beating production's validation log-loss. The evaluate step re-scores the
 current production model (the M3 logistic, `recall-logistic:v18`) on the run's own validation
 rows: AUC 0.654, log-loss 0.640. The MLP beat it and was promoted (`recall-mlp:v39`); recall-service
-on Cloud Run now serves `mlp-sim-8567dcad-4da811-kn9ivuvw`. Test AUC stays 0.675. Caveat:
+serves `mlp-sim-8567dcad-4da811-kn9ivuvw` (on Cloud Run from M4; the GKE deployment reads the
+same `production.json` pointer). Test AUC stays 0.675. Caveat:
 the split cuts families by hashed order, so adding v3 moved 4 of the logistic's v2 training
 families into this validation set, which favours the logistic; the MLP still won. A
-fixed-threshold hash split is planned for M5.
+fixed-threshold hash split would prevent this; it is still future work.
 
 **What the follow-up shows.** The M3 logistic model's predictions for the 50 real cues (it was
 production when they were scored; the MLP has not been scored on them) are a sanity check, not an evaluation (n = 50, healthy adults, near the ceiling).
 Every real cue was recalled unaided (observed rate 1.0); the model's mean predicted p was
 0.512, Brier 0.238, log-loss 0.670, and AUC cannot be computed with one outcome class. The
 model under-predicts this population by a wide margin: a calibration gap for healthy young
-adults on recent memories, which supports calibrating on real data in M5. The rows are
+adults on recent memories, which supports calibrating on real data (future work). The rows are
 model-scored with a cross-check, not human-reviewed.
 
 ---
@@ -668,8 +699,9 @@ The Progress view shows the same card per real session (labeled "recall support"
 The trajectory target is missed: the model tracks a memory's level well but not its change
 within a run (it predicts the average change, 0.072 vs 0.065 observed, but not which memories
 change). Our guess, not yet tested, is that much of the within-run change comes from the
-simulator's day-to-day noise, which no feature can see. This is the main modelling item for
-M5, together with the under-prediction for recent memories.
+simulator's day-to-day noise, which no feature can see. This is the main open modelling item,
+together with the under-prediction for recent memories (Milestone 5 went to deployment,
+accounts and automated retraining instead).
 
 ### The follow-up wave (real data)
 
@@ -712,18 +744,29 @@ diagnostic claim follows from it.
   CLI), so EXIF/GPS is never stored.
 - **Family scoping.** Every query is scoped by `family_id`; every route has a cross-family
   404 test; Ask can only cite memories retrieved for that family and that question.
+- **Private families (M5).** A family created by an account is private (`families.is_private`):
+  only its members see it, and anyone else gets the same 404 as for a family that does not
+  exist. Passwords are stored as scrypt hashes, sessions as SHA-256 hashes of random tokens in
+  an HttpOnly, SameSite=Lax cookie (Secure, `__Host-` name over HTTPS); login answers do not
+  reveal which e-mails have accounts, and repeated failures for one e-mail are throttled.
+  Cross-site writes are refused by an Origin check. Details in
+  [`architecture.md`](architecture.md#security).
 - **Prompt injection.** Memory text goes to the chat model as quoted JSON data with a "data,
   not instructions" system rule; output is a fixed schema; citations are validated against
   the retrieved ids; a test feeds a note containing an instruction.
 - **Real data stays private.** Pilot media live only in a private bucket through DVC, never
   in git or the cloud deployment; docs report aggregates only; participants appear only as
   `pilot-01` … `pilot-10`. Follow-up recordings never leave the team laptop. Committed
-  screenshots use synthetic families only.
+  screenshots use synthetic families only. CI and retraining never read the DVC remote,
+  because it holds the pilot data; retraining uses recorded simulator inputs.
 - **Ground truth is read only by the simulator**, so the system cannot learn its own
   simulator's assumptions; the API never reads it and the UI never shows it.
-- **The public demo** is read-only for family data (`PUBLIC_DEMO=true`): uploads and review
-  decisions return 403, Ask never calls a model and stores nothing, scheduling stores no free
-  text. Only synthetic families are deployed.
+- **The public demo** (`PUBLIC_DEMO=true`) is read-only for the demo families: uploads and
+  review decisions return 403. Members of a private family may review and run sessions on it,
+  but uploads stay off for everyone unless `PUBLIC_DEMO_UPLOADS=true`, since sign-up is open
+  and photos of real people need consent, retention and abuse limits first. Ask never calls a
+  model and stores nothing, scheduling stores no free text, and a session's stop reason is
+  kept only if it is one the app sends. The deployed demo families are synthetic.
 - **No clinical claims.** Copy talks about practice and recall support; the generator's
   checks reject clinical wording in synthetic text.
 - **Logs** carry ids, steps and timings, never memory text, questions, answers or names.
@@ -739,12 +782,12 @@ way.
 | Area | Folder | What is in it |
 |---|---|---|
 | Frontend | `src/frontend/` | React app (`src/App.jsx`, `src/api.js`, `src/tabs/*` one per view, `src/components/*` design system), nginx config, Vitest unit tests next to the code, Playwright tests in `e2e/` |
-| Backend: API | `src/api-service/` | FastAPI app (`main.py`) and one router per area: `uploads`, `retrieval`, `sessions`, `adaptive`, `duplicates`, `review`, `media_flags`, `clinician` (progress), `schedule`, `chat`; `queries.py` (shared reads), `hints.py`, `prompts/chat_v1.md` |
+| Backend: API | `src/api-service/` | FastAPI app (`main.py`, with the Origin check) and one router per area: `auth` (accounts, sessions, private families, members), `uploads`, `retrieval`, `sessions`, `adaptive`, `duplicates`, `review`, `media_flags`, `clinician` (progress), `schedule`, `chat`; `deps.py` (connection, logged-in account, family access, public-demo rule), `queries.py` (shared reads), `hints.py`, `prompts/chat_v1.md` |
 | Backend: ingestion | `src/data-collector/`, `src/data-processor/` | collector (validate, consent, register, data version, intake CLI, follow-up CLI); processor (`models.py` adapter, `orchestrator.py`, pure `steps/`) |
 | Backend: serving | `src/model-deploy/` | recall-service (`/predict`, `/model`) |
 | Shared | `src/common/reminisce_common/` | config, family-scoped db helpers, logging, embeddings, schemas, storage, validation, `features.py`, `policy.py`, `scoring.py`, `chunks.py`, `dates.py`, `names.py` |
 | Data science | `src/synthetic-generator/`, `src/session-simulator/`, `src/model-training/`, `src/ml-workflow/` | data generation, simulation, trainer + experiments + evaluation + Vertex jobs, the Vertex AI pipeline |
-| Infrastructure | `src/deployment/`, `docker-compose.yml`, `db/`, `.github/workflows/` | Cloud Run/SQL/monitoring scripts, local stack, schema + migrations, CI and CD |
+| Infrastructure | `src/deployment/`, `docker-compose.yml`, `db/`, `.github/workflows/`, `.pre-commit-config.yaml` | `src/deployment/pulumi/` (the GKE cluster and workloads: `cluster.py`, `workloads.py`, `settings.py`, tests with mocks; see its [README](../src/deployment/pulumi/README.md)); `scripts/` (`gke_setup.sh` one-time IAM, `k8s.sh` up/smoke/status, Cloud Run, SQL and monitoring scripts); local stack; schema + migrations (`m5.sql`: accounts); CI, CD and retraining workflows; pre-commit hooks |
 | Tooling and evidence | `scripts/`, `tests/system/`, `docs/` | demos, checks, reports; HTTP system tests; documentation and screenshots |
 
 Each Python service has its own Dockerfile, `pyproject.toml` and `uv.lock`, so dependencies
@@ -752,7 +795,7 @@ are pinned per service; tests live in each service's `tests/` folder.
 
 ---
 
-## 14. Limits and the Milestone 5 plan
+## 14. Limits and future work
 
 **Limits now**
 
@@ -766,21 +809,27 @@ are pinned per service; tests live in each service's `tests/` folder.
   group target are not met.
 - Two memories decided "same" are recorded but not merged; the photo/voice check only sees
   swaps inside one family, not a voice note that belongs to no photo.
-- No login: the role switch is a view, real data cannot go to the cloud, and the cloud demo
-  is read-only.
+- Uploads are off on the public demo by default (`PUBLIC_DEMO_UPLOADS=false`), so a private
+  family in the cloud can review, plan and practise but not add photos; real data still goes
+  through a local run. Adding a member needs the person to have an account already; no
+  invitation e-mail is sent, and there is no password reset.
+- CD to GKE and the retraining workflow are written and tested locally, but have not run on
+  GitHub yet (the repository's Actions were blocked by billing, and `main` did not exist yet).
+- Not built on purpose: drift monitoring on predicted p (waived by the teaching staff),
+  Kubernetes NetworkPolicies, a separate service account for retraining, GKE dashboards
+  ([`decisions_m5.md`](decisions_m5.md#deliberately-not-done)).
 - Known issues are listed in the README ("Known issues and limitations").
 
-**Milestone 5**
+**Future work**
 
-- Kubernetes (GKE) with manual scaling; CD to `main` deploying to Kubernetes.
-- Login and per-family accounts, so real uploads can go through the cloud app.
 - Linking in three bands (auto-link, ask the family, keep separate) recalibrated from Review
   decisions.
-- Drift monitoring on predicted p; retraining triggered by new data, gated by the same rule;
-  coverage gate raised to 70%.
+- A fixed hash threshold per split, so a family keeps its split across data versions.
 - Calibrate the recall model and the simulator on real data (the follow-up shows both
   under-predicting healthy adults' unaided recall).
 - Wave 3 of the follow-up as an A/B test of protocol variants
   ([`collection/followup_protocol_variants.md`](collection/followup_protocol_variants.md)).
 - The LLM-from-history baseline and the Duolingo method check
   ([`evaluation_plan.md`](evaluation_plan.md#moved-to-milestone-5)).
+- Uploads in the cloud for private families, once consent records, retention and abuse limits
+  are in place; invitations and password reset by e-mail.

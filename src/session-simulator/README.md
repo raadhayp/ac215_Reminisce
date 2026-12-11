@@ -58,7 +58,15 @@ so it needs the `POSTGRES_*` variables and the other required settings; `make si
 loads them from `.env.example` and `.env` and points `POSTGRES_HOST`/`POSTGRES_PORT` at the
 host port.
 
-Tests: `uv run --frozen pytest` from this folder (no database), or `make test`.
+Tests: `uv run --frozen pytest` from this folder, or `make test`. Most tests need nothing
+(the recall rules, sessions, the CLI and input checks, on a tiny fake family written to a temp
+folder). `tests/test_to_db.py` writes simulated sessions into a throwaway Postgres and checks
+they land only for families that were ingested; it skips without a database unless
+`REQUIRE_DB=1` (set by `make test` and CI):
+
+```bash
+REQUIRE_DB=1 POSTGRES_PORT=5433 uv run --frozen pytest
+```
 
 Output columns match the `sessions` and `recall_attempts` tables, plus `start_hint_level`,
 `day`, `policy`, `seed` and `true_p` (the true probability, kept for evaluation only and never

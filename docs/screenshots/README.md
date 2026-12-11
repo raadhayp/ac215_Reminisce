@@ -3,6 +3,21 @@
 Every command runs from the repo root. Only synthetic families are shown (`fam-marsh`,
 `fam-okafor`, `fam-russo`); real participants' photos and words are never in git.
 
+## Milestone 5 evidence (to be added)
+
+Not captured yet. Each will be added here with its run id or commit once it exists:
+
+| Planned file | Will show | How to capture |
+|---|---|---|
+| `m5_gke_workloads.png` | The GKE cluster after a deploy: the node pool, the four Deployments and their pods, the Ingress with its managed certificate | Console: Kubernetes Engine > Workloads and Gateways, Services & Ingress; or `make k8s-status` |
+| `m5_cd_run.png` | A CD run on `main`: build and push, `pulumi up`, smoke test through the HTTPS URL, cluster status | `gh run view <id> -v` after the first run of `cd.yml` |
+| `m5_retrain_run.png` | A retrain run: the Vertex AI pipeline, whether the gate promoted, and the CD run it started (if any) | `gh run view <id> -v` after the first run of `retrain.yml` |
+| `m5_login_desktop.png`, `m5_login_phone.png`, `m5_account_desktop.png` | The account menu: sign in / create account, and the signed-in sheet (create a private family, add a member, sign out); the family picker's "Your families" and "Sample families" groups | `make run`, then the account button in the header |
+
+The CD and retrain workflows have not run on GitHub yet, so there is no run to show. The GKE
+node-scaling demo is recorded as text in
+[`docs/examples/k8s_scaling.log`](../examples/k8s_scaling.log).
+
 ## Milestone 4
 
 Taken at commit `42e60e7` from a fresh clone's `make run` in mock mode (no API key; data version
@@ -41,9 +56,9 @@ The W&B project is private, so the v2-vs-v3 comparison is committed as tables an
 
 | File | Shows | How to reproduce |
 |---|---|---|
-| [`m3_wandb_run.png`](m3_wandb_run.png) | W&B run `45xet5bd` overview: the Vertex AI pipeline's training run (the model now in `production`), its command and hardware | Open https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/45xet5bd (the same URL is `wandb_run_url` in `curl -s https://recall-service-xrfclq4icq-ue.a.run.app/model`) |
+| [`m3_wandb_run.png`](m3_wandb_run.png) | W&B run `45xet5bd` overview: the Vertex AI pipeline's training run (the model in `production` during M3, `recall-logistic:v18`; production is now `recall-mlp:v39`, from M4), its command and hardware | Open https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall/runs/45xet5bd (in M3 this was the `wandb_run_url` that recall-service's `/model` reported) |
 | [`m3_wandb_experiments.png`](m3_wandb_experiments.png) | The W&B project run table: 77 runs grouped E1–E5, final, train | Open https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall and group runs by "Group" |
-| [`m3_curl_cloud.png`](m3_curl_cloud.png) | Terminal output of the smoke test against Cloud Run: `/health`, `/model` with `production` v18, `/predict`, and the adaptive next-cue | `make smoke-cloud` |
+| [`m3_curl_cloud.png`](m3_curl_cloud.png) | Terminal output of the smoke test against Cloud Run: `/health`, `/model` with `production` v18 (M3; production is now `recall-mlp:v39`), `/predict`, and the adaptive next-cue | `make smoke-cloud` |
 
 ## Milestone 2
 

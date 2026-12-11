@@ -1,12 +1,19 @@
 # Monitoring
 
-Every Reminisce service and job writes one JSON object per log line to stdout. Cloud Run
-sends stdout to **Cloud Logging**, which reads `severity` and `message` natively, so levels
-and summaries show up as such in the Logs Explorer. Locally the same lines go to
+Every Reminisce service and job writes one JSON object per log line to stdout. Cloud Run and
+GKE both send stdout to **Cloud Logging**, which reads `severity` and `message` natively, so
+levels and summaries show up as such in the Logs Explorer. Locally the same lines go to
 `logs/<service>.jsonl`.
 
 Set up with one command (safe to re-run): `make gcp-monitoring`. Config files are in
 [`src/deployment/monitoring/`](../src/deployment/monitoring/).
+
+**GKE is not covered yet.** The log-based metrics, the dashboard and the alert below all filter
+on Cloud Run resources (`resource.type="cloud_run_revision"` or `"cloud_run_job"`), and they were
+built for the Cloud Run deployment of Milestones 3-4. The GKE deployment, primary from Milestone
+5, writes the same log lines, but none of those metrics count them and the 5xx alert does not
+fire for it. Until that is extended, watch GKE with the Logs Explorer queries and the commands
+in [GKE](#gke) below.
 
 ## What each log line carries
 
@@ -103,12 +110,78 @@ gcloud logging read 'resource.labels.service_name="recall-service" AND jsonPaylo
   --project reminisce-512220 --limit 5 --format json
 ```
 
-## What we would add in Milestone 5
+## GKE
 
+On GKE every container's lines are under `resource.type="k8s_container"`, labelled with the
+namespace, pod and container. The app container has the service's name; the Cloud SQL Auth
+Proxy sidecar is `cloud-sql-proxy`.
+
+All lines from api-service on GKE:
+
+```
+resource.type="k8s_container"
+resource.labels.namespace_name="reminisce"
+resource.labels.container_name="api-service"
+```
+
+Errors from any Reminisce container on GKE:
+
+```
+resource.type="k8s_container"
+resource.labels.namespace_name="reminisce"
+severity>=ERROR
+```
+
+Every prediction, with p and latency:
+
+```
+resource.type="k8s_container"
+resource.labels.namespace_name="reminisce"
+resource.labels.container_name="recall-service"
+jsonPayload.step="predict"
+```
+
+The other Cloud Run queries above work the same way with these three lines in place of the
+`cloud_run_revision` ones. The database migration Job's container is `psql`.
+
+From the terminal:
+
+```bash
+make k8s-status                                      # nodes, pods, deployments, services, URL + certificate
+gcloud container clusters get-credentials reminisce --zone us-east1-b   # once (k8s.sh does this too)
+kubectl -n reminisce get pods -o wide                # restarts, Pending pods, which node
+kubectl -n reminisce get events --sort-by=.lastTimestamp   # scheduling, probes, image pulls
+kubectl -n reminisce logs deployment/api-service -c api-service --tail 50
+kubectl -n reminisce logs deployment/api-service -c cloud-sql-proxy --tail 50
+kubectl -n reminisce describe managedcertificate frontend-cert   # HTTPS certificate status
+make k8s-smoke                                       # the same reads CD runs after a deploy
+```
+
+GKE's built-in dashboards (Kubernetes Engine → Workloads, and the cluster's Observability tab)
+show CPU, memory and restarts per Deployment without any setup.
+
+## Milestone 5: done and still open
+
+Done:
+
+- **Code- and data-triggered retraining with the gate**:
+  [`.github/workflows/retrain.yml`](../.github/workflows/retrain.yml) runs the Vertex AI
+  pipeline when the model's code or a `.dvc` data pointer changes on `main`. A new model is
+  promoted only if it beats the per-memory baseline on AUC, has ECE ≤ 0.05 and beats the current
+  production model's log-loss on the same validation rows; only then is GKE redeployed
+  ([`src/ml-workflow/README.md`](../src/ml-workflow/README.md#automated-retraining)). Configured;
+  it has not run on GitHub yet.
+
+Still open:
+
+- **Monitoring for GKE**: the log-based metrics, dashboard and 5xx alert cover Cloud Run only.
+  Extending each filter to `resource.type="k8s_container"` (namespace `reminisce`) is the next
+  step.
 - **Data drift against training**: compare the live feature distributions (memory age, history
   counts, days since last cue) and the predicted-p distribution with the training set's, with
   a population stability index per feature, computed by a daily job. The p histogram above is
   the first piece.
 - **Outcome monitoring**: once real sessions exist, the calibration of predictions against
-  logged outcomes, by week. That is the signal for the performance-gated retraining job.
-- **Uptime checks** on the frontend and API URLs.
+  logged outcomes, by week. That would let retraining be triggered by performance, not only by
+  code and data changes.
+- **Uptime checks** on the public URL.

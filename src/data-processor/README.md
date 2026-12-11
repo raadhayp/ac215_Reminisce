@@ -18,6 +18,7 @@ Turns pending uploads into the family-verified memory graph. On startup it proce
 | `steps/resolve.py` | Rule-based entity resolution (aliases, honorifics, nickname map) | `people`, `event_people` |
 | `steps/link.py` | Link to an existing event (people overlap + cosine ≥ `EVENT_MATCH_THRESHOLD` (0.94) + dates within 1 year, or the same photo + compatible dates), flag conflicts, log borderline pairs | `event_media`, `facts.conflict_group`, `duplicate_candidates` |
 | `steps/photo_hash.py` | Perceptual hash (pHash) of each photo, to spot the same picture re-uploaded | `media_items.phash` |
+| `steps/media_check.py` | Does a voice note describe its photo? Within one family, two photos are a suspected swap when their voice notes fit each other's photos better than their own, by `MEDIA_MISMATCH_MARGIN`. A flag decides nothing: the photo goes on the family's review list | `media_flags` |
 | `steps/chunk.py` | One event = one chunk, deterministic template, then embed | `memory_chunks` |
 
 `models.py` holds every model call (`transcribe`, `describe_photo`, `extract_event`) with
@@ -43,10 +44,12 @@ docker compose up data-processor          # batch, then serves on :8100
 | `TRANSCRIBE_MODEL`, `VLM_MODEL`, `EXTRACTION_MODEL` | model IDs (also part of the cache key) |
 | `EMBEDDING_MODEL` | chunk embeddings (must match `vector(384)`) |
 | `EVENT_MATCH_THRESHOLD`, `DUPLICATE_CANDIDATE_MIN`, `PHASH_MAX_DISTANCE` | linking and duplicate rules |
+| `MEDIA_MISMATCH_MARGIN` | how much better the swapped pairing must fit before a photo is flagged (default 0.02) |
 | `CACHE_DIR` | recorded model responses |
 | `SYNTHETIC_DIR`, `GENERATED_DIR`, `REAL_DIR`, `UPLOAD_DIR`, `STORAGE_BACKEND`, `GCS_BUCKET` | where media files may be read from |
 | `PROCESSOR_PORT` | HTTP port (container start command) |
 | `PROCESSOR_MODE` | `serve` (default) or `batch` |
+| `STARTUP_BATCH` | `true` (default): drain pending uploads before serving. The cloud services set `false`: on Cloud Run the `data-processor-batch` job drains the backlog; new uploads are processed one by one through `POST /process` |
 | `LOG_DIR`, `LOG_LEVEL` | logs |
 
 Defaults are in `.env.example`; docker compose passes them in.

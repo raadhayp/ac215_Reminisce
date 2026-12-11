@@ -1,4 +1,4 @@
-# API reference (Milestone 3 and 4 additions)
+# API reference (Milestone 3, 4 and 5 additions)
 
 Two services expose HTTP APIs:
 
@@ -8,11 +8,14 @@ Two services expose HTTP APIs:
 | recall-service | http://localhost:8200 | Serves the recall model: p of unaided recall for a memory. OpenAPI docs at `/docs` |
 
 The browser talks only to api-service (through nginx at `/api`). api-service calls
-recall-service. On Cloud Run, replace the hosts with the service URLs that `make deploy`
-prints. The examples below are real responses from a local run.
+recall-service. On GKE only the frontend is public, so the API is reached at
+`https://<ip>.sslip.io/api/...`; on the Cloud Run fallback, replace the hosts with the service
+URLs that `make deploy` prints. The examples below are real responses from a local run.
 
 All family routes are scoped: a family id that does not exist, or a session or memory that
-belongs to another family, returns 404.
+belongs to another family, returns 404. From Milestone 5 a private family is also a 404 for
+anyone who is not one of its members (see
+[Accounts and private families](#accounts-and-private-families-milestone-5)).
 
 ## recall-service
 
@@ -198,8 +201,11 @@ curl -s localhost:8000/families/fam-russo/sessions/6f0c…/end -H 'content-type:
 
 ## Public demo mode
 
-With `PUBLIC_DEMO=true` (set on Cloud Run, off locally), the routes that write family data
-return 403 with a message saying the demo is read-only:
+With `PUBLIC_DEMO=true` (set in the cloud, on GKE and Cloud Run; off locally), the routes that
+write family data return 403 for the demo families (the seed and synthetic families,
+`families.is_private` false), with the message "This is the public demo: the sample families
+are read-only. Sign up and create your own family to upload, or run Reminisce locally (make
+run)." The routes are:
 
 - `POST /families/{id}/uploads`
 - `POST /families/{id}/duplicate-candidates/{candidate_id}/decision`
@@ -209,9 +215,16 @@ return 403 with a message saying the demo is read-only:
   `POST /families/{id}/people/{person_id}/merge` and
   `POST /families/{id}/media-flags/{flag_id}/decision`
 
+From Milestone 5, the members of a private family may use these routes on their own family
+(anyone else is refused: 403 for a demo family, 404 for a private one). Uploads are the
+exception: they stay off on the public demo, even for members, unless `PUBLIC_DEMO_UPLOADS=true`
+(403 "Uploading is switched off on the public demo..."), because sign-up is open to anyone.
+
 Sessions, attempts and every read route keep working, so the adaptive demo can be used on the
 synthetic families. Scheduling and Ask also stay on, without storing free text (see
-[Milestone 4](#milestone-4)).
+[Milestone 4](#milestone-4)), and a session's `stop_reason` is kept only if it is one the app
+sends (`completed`, `page closed`, `left the session view`); anything else is stored as
+`other`.
 
 ## Request logs
 
@@ -226,8 +239,9 @@ Milestone 4 adds the routes behind the Review, Ask, Progress and Schedule views,
 uploads, the photo/voice check and the start hint level of a recall attempt. Every new route
 is scoped by family: an unknown family, or an id that belongs to another family, returns 404,
 and each route has a cross-family test in `src/api-service/tests/`. With `PUBLIC_DEMO=true`,
-the review, media-flag and upload writes return 403; scheduling and Ask stay on without
-storing free text (details below).
+the review, media-flag and upload writes return 403 on the demo families; scheduling and Ask
+stay on without storing free text (details below; Milestone 5 changes are in
+[Public demo mode](#public-demo-mode)).
 
 | Method | Route | Module | What it does |
 |---|---|---|---|
@@ -303,7 +317,7 @@ or `wrong`.
 
 Routes in `src/api-service/review.py`, plus the consent fields on uploads. Every route is
 scoped by family: an unknown family, or a fact or person that belongs to another family,
-returns 404. Writes return 403 when `PUBLIC_DEMO=true`. The examples use the synthetic test
+returns 404. Writes return 403 on the demo families when `PUBLIC_DEMO=true`. The examples use the synthetic test
 fixture (ids shortened).
 
 #### `GET /families/{id}/review`
@@ -556,7 +570,7 @@ returns 200. A memory never practised has `attempts: []` and `message: "Not prac
 
 #### Scheduling
 
-Planned practice sessions. No reminders are sent (e-mail/SMS is planned for Milestone 5).
+Planned practice sessions. No reminders are sent (e-mail/SMS reminders were not built).
 
 | Route | Body | Result |
 |---|---|---|
@@ -613,8 +627,9 @@ curl -s localhost:8000/families/fam-a/schedule/suggested
 ##### Public demo mode
 
 With `PUBLIC_DEMO=true`, scheduling stays on, like recall sessions (the "Start now" flow links
-a plan to a new session, and the cloud holds synthetic families only). The free-text fields
-`created_by` and `note` are not stored there, so visitors cannot leave text on the demo.
+a plan to a new session). The free-text fields `created_by` and `note` are not stored there,
+on any family, so visitors cannot leave text in the cloud database (which, from Milestone 5,
+holds the demo families and the private families that accounts create).
 
 ### Ask: grounded questions with citations
 
@@ -742,3 +757,155 @@ The floor 0.62 keeps every memory question and drops 29 of 30 unrelated ones. Th
 wording to a real memory, so the model gets that memory and is told to say it does not answer
 the question (in mock mode the template lists the road trip). The margin is small (0.630 vs
 0.611); recalibrate if the embedding model or the chunk template changes.
+
+## Accounts and private families (Milestone 5)
+
+Milestone 5 adds accounts, so a family can keep its memories private. Routes in
+`src/api-service/auth.py`; the access rule is in `deps.py`; tests in
+`src/api-service/tests/test_auth.py`.
+
+| Method | Route | What it does |
+|---|---|---|
+| POST | `/auth/signup` | create an account and log in |
+| POST | `/auth/login` | log in (sets the session cookie) |
+| POST | `/auth/logout` | end the session (deletes it on the server) |
+| GET | `/auth/me` | the logged-in account and its families |
+| POST | `/families` | create a private family; the caller becomes its owner |
+| POST | `/families/{id}/members` | the owner adds another account by e-mail |
+| GET | `/families` | changed: demo families plus the caller's private families |
+
+### The access rule
+
+- A **demo family** (`families.is_private` false: the seed and synthetic families the
+  collector loads) can be read by anyone, logged in or not.
+- A **private family** (created through `POST /families`) can be read only by its members.
+  Anyone else gets **404** on every `/families/{id}/...` route and on `POST /retrieve` (the
+  family id is in the body), the same answer as for a family that does not exist, so a private
+  family's existence is never revealed.
+- Writes follow [Public demo mode](#public-demo-mode): locally every visible family can be
+  written; with `PUBLIC_DEMO=true` only members may write, and only to their own private family.
+
+Privacy is a column, not "has members": a private family stays private if its last member's
+account is deleted.
+
+### Sessions and the cookie
+
+A login session is a random 256-bit token (`secrets.token_urlsafe(32)`) in an HttpOnly,
+SameSite=Lax cookie that lasts 14 days. Only its SHA-256 is stored (`login_sessions`), so
+logout really ends it and every api-service replica can check it without a shared secret.
+With `SESSION_COOKIE_SECURE=true` (set on GKE, which serves HTTPS) the cookie is `Secure` and
+named `__Host-reminisce_session`; locally (plain http) it is `reminisce_session`. An unknown,
+expired or garbage cookie is treated as not logged in. Logging in deletes the account's
+expired sessions.
+
+Every POST, PATCH and DELETE whose `Origin` header names another host is refused with 403
+("cross-site request refused"). nginx passes the browser's host as `X-Forwarded-Host` for that
+comparison. Requests without `Origin` (curl, tests) are allowed.
+
+The examples keep the cookie in a file: `-c cookies.txt` saves it, `-b cookies.txt` sends it.
+
+### `POST /auth/signup`
+
+Body: `{"email", "password", "display_name"}`. The e-mail is trimmed and lower-cased; the
+password is 8 to 200 characters; the display name 1 to 100.
+
+```bash
+curl -s -c cookies.txt localhost:8000/auth/signup -H 'content-type: application/json' \
+  -d '{"email": "ana@example.org", "password": "correct horse", "display_name": "Ana"}'
+```
+```json
+{"id": "158dbb9f-96c4-4ff7-b0e8-7b211e5989cc", "email": "ana@example.org", "display_name": "Ana", "families": []}
+```
+
+- 201 with the account (the same body as `/auth/me`) and the session cookie.
+- 409 if an account with this e-mail exists; 422 for an invalid e-mail, a short password or a
+  missing name.
+
+### `POST /auth/login`
+
+Body: `{"email", "password"}`.
+
+```bash
+curl -s -c cookies.txt localhost:8000/auth/login -H 'content-type: application/json' \
+  -d '{"email": "ana@example.org", "password": "correct horse"}'
+```
+
+- 200 with the account and its families, and a new session cookie.
+- 401 "wrong e-mail or password", the same for an unknown e-mail and a wrong password. An
+  unknown e-mail is checked against a dummy hash, so it takes as long as a wrong password.
+- 429 after 10 failed logins for that e-mail within 15 minutes, until the window has passed. A
+  successful login clears the e-mail's failures.
+- 422 for a body that fails validation (for example a password shorter than 8 characters).
+
+Passwords are hashed with scrypt (n=2^14, r=8, p=1, a random 16-byte salt, Python's
+`hashlib`) and compared in constant time.
+
+### `POST /auth/logout`
+
+```bash
+curl -s -b cookies.txt -c cookies.txt -X POST localhost:8000/auth/logout -o /dev/null -w '%{http_code}\n'
+```
+
+204. Deletes the session row and clears the cookie; fine to call when not logged in. The old
+token no longer works, even if a copy of the cookie was kept.
+
+### `GET /auth/me`
+
+```bash
+curl -s -b cookies.txt localhost:8000/auth/me
+```
+```json
+{"id": "158dbb9f-96c4-4ff7-b0e8-7b211e5989cc", "email": "ana@example.org", "display_name": "Ana",
+ "families": [{"id": "fam-the-silvas-ac3e0e", "name": "The Silvas", "role": "owner"}]}
+```
+
+401 "not logged in" without a valid session. The frontend reads a 401 as "signed out".
+
+### `POST /families`
+
+Body: `{"name", "focal_person"}` (each 1 to 100 characters). `focal_person` is whose memories
+the family collects; it becomes the family's focal person (`people.is_focal`).
+
+```bash
+curl -s -b cookies.txt localhost:8000/families -H 'content-type: application/json' \
+  -d '{"name": "The Silvas", "focal_person": "Rosa Silva"}'
+```
+```json
+{"id": "fam-the-silvas-ac3e0e", "name": "The Silvas", "role": "owner"}
+```
+
+- 201. The id is `fam-<name slug>-<6 random hex>`. The family is private (`is_private` true),
+  the caller is its `owner`, and external model APIs stay off for it
+  (`allow_external_models` false), as for every new family.
+- 401 when not logged in.
+
+### `POST /families/{id}/members`
+
+Body: `{"email"}`. Only the family's owner may add members; a new member gets the role
+`member`.
+
+```bash
+curl -s -b cookies.txt localhost:8000/families/fam-the-silvas-ac3e0e/members \
+  -H 'content-type: application/json' -d '{"email": "ben@example.org"}'
+```
+```json
+{"family_id": "fam-the-silvas-ac3e0e", "email": "ben@example.org"}
+```
+
+- 202 whether or not an account with that e-mail exists, so the route cannot be used to find
+  out who has signed up. Nothing is sent to that address: the person must already have an
+  account, so if they sign up later the owner adds them again.
+- 403 if the caller can see the family but is not its owner (a member, or anyone on a demo
+  family); 404 if the family is not visible to the caller.
+
+### `GET /families`
+
+```bash
+curl -s -b cookies.txt localhost:8000/families
+```
+
+Every demo family, plus the private families the caller is a member of. Each row has
+`id, name, memories, people, focal_person` and `mine` (true for the caller's own families,
+which come first). Without a cookie only the demo families are listed, each with
+`mine: false`. The frontend's family picker groups them as "Your families" and
+"Sample families".
