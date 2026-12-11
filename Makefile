@@ -37,7 +37,7 @@ REQUIRE_GCS := $(LOAD_ENV); if [ -z "$$GCS_BUCKET" ] || [ ! -f "$$GOOGLE_APPLICA
         intake data-pull data-push simulate simulate-to-db feature-parity train experiments \
         experiments-report gcp-bootstrap gcp-db deploy smoke-cloud cloud-pause cloud-resume \
         cloud-teardown train-iam train-image train-vertex pipeline-compile pipeline-run \
-        pipeline-local gcp-monitoring demo-warm demo-cold hooks k8s-setup k8s-preview k8s-up k8s-status \
+        pipeline-local gcp-monitoring demo-warm demo-cold hooks qr k8s-setup k8s-preview k8s-up k8s-status \
         k8s-scale-demo k8s-smoke k8s-down
 
 help:  ## Show available targets
@@ -269,6 +269,10 @@ k8s-scale-demo:  ## Scale api-service up (autoscaler adds nodes) and back; log t
 
 k8s-smoke:  ## curl the GKE deployment through its public URL
 	$(GCP_SCRIPTS)/k8s.sh smoke
+
+qr:  ## QR code for the app (showcase) -> docs/screenshots/m5_qr.png [URL=..., default: the GKE HTTPS URL]
+	@url="$${URL:-$$(bash src/deployment/scripts/k8s.sh url)}"; \
+	uvx --from 'qrcode[pil]==8.2' qr "$$url" > docs/screenshots/m5_qr.png && echo "QR code for $$url -> docs/screenshots/m5_qr.png"
 
 k8s-down:  ## pulumi destroy: delete the cluster and everything on it (asks first)
 	$(GCP_SCRIPTS)/k8s.sh down
