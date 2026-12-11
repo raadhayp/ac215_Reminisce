@@ -1,7 +1,7 @@
 # Checks that run on `git commit` (install once: `make hooks`). CI runs the same tools on every
 # push and pull request, so a commit made without the hooks is still checked there.
 #   - ruff: lint + format check, the same version as `make lint`
-#   - ESLint on frontend changes
+#   - ESLint on frontend changes, and the Vitest tests related to the changed files
 #   - the unit tests of every Python service the commit touches (scripts/precommit_tests.sh)
 #   - safety: no private keys, no large files, valid YAML/TOML, no merge markers
 repos:
@@ -31,6 +31,11 @@ repos:
         language: system
         files: ^src/frontend/.*\.(js|jsx)$
         pass_filenames: false
+      - id: vitest
+        name: vitest (frontend tests related to the change)
+        entry: bash -c 'cd src/frontend && { [ -d node_modules ] || npm ci --no-audit --no-fund; } && npx vitest related --run --passWithNoTests "${@#src/frontend/}"' --
+        language: system
+        files: ^src/frontend/src/.*\.(js|jsx)$
       - id: unit-tests
         name: unit tests (touched Python services)
         entry: scripts/precommit_tests.sh

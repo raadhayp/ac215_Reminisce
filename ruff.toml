@@ -6,7 +6,7 @@ extend-exclude = ["src/frontend"]
 src = [
     "src/common", "src/data-collector", "src/data-processor", "src/api-service",
     "src/synthetic-generator", "src/session-simulator", "src/model-training", "scripts",
-    "src/deployment/pulumi",
+    "src/deployment/pulumi", "src/model-deploy", "src/ml-workflow",
 ]
 
 [lint]

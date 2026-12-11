@@ -67,9 +67,9 @@ clean:  ## Stop all services and delete the database volume
 logs:  ## Follow logs from all services
 	docker compose logs -f
 
-test:  ## Run pytest for every Python service (models mocked; starts Postgres in Docker)
+test:  ## Run pytest for every Python service and the Pulumi program (models mocked; Postgres in Docker)
 	docker compose up -d --wait postgres
-	@set -e; for s in $(SERVICES); do \
+	@set -e; for s in $(SERVICES) deployment/pulumi; do \
 	  echo "=== $$s ==="; \
 	  REQUIRE_DB=1 POSTGRES_PORT=$(PG_HOST_PORT) uv run --directory src/$$s --frozen pytest; \
 	done

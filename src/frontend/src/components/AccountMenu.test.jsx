@@ -119,7 +119,9 @@ describe('AccountMenu', () => {
     await userEvent.click(await accountButton('Ann'))
     await userEvent.type(within(sheet()).getByLabelText('Their e-mail'), 'bob@example.com')
     await userEvent.click(within(sheet()).getByRole('button', { name: 'Add member' }))
-    expect(await screen.findByText('bob@example.com can now see Our Family.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('If bob@example.com has an account, they can now see Our Family.'),
+    ).toBeInTheDocument()
   })
 
   it('offers no member form for a sample family', async () => {
@@ -131,11 +133,16 @@ describe('AccountMenu', () => {
     expect(within(sheet()).getByText('Our Family')).toBeInTheDocument() // listed under Your families
   })
 
-  it('signs out and goes back to the sign-in button', async () => {
-    fakeBackend({ signedIn: true })
+  it('signs out, drops the private family and goes back to the sign-in button', async () => {
+    localStorage.setItem('reminisce.family', OURS.id)
+    const { state } = fakeBackend({ signedIn: true, ownsOurs: true })
     render(<App />)
     await userEvent.click(await accountButton('Ann'))
+    state.families = state.families.filter((f) => !f.mine) // what the API lists when signed out
     await userEvent.click(within(sheet()).getByRole('button', { name: 'Sign out' }))
     expect(await accountButton('Sign in')).toBeInTheDocument()
+    await screen.findByRole('option', { name: 'The Test family' })
+    expect(screen.queryByRole('option', { name: 'Our Family' })).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Family' })).toHaveValue('fam-a')
   })
 })

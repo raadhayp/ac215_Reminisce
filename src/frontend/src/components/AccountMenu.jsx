@@ -153,14 +153,14 @@ function AccountPanel({ account, activeFamily, onChange, onDone }) {
     e.preventDefault()
     const added = await member.run(() => api.addMember(activeFamily, email))
     if (added) {
-      toast(`${added.email} can now see ${owned.name}.`)
+      toast(`If ${added.email} has an account, they can now see ${owned.name}.`)
       setEmail('')
     }
   }
 
   async function signOut() {
     await signout.run(() => api.logout())
-    onChange()
+    onChange('') // back to the first family the app can show; private ones are gone
     onDone()
   }
 

@@ -87,8 +87,9 @@ def test_every_family_loads(tmp_path, monkeypatch, one_row):
 
 
 def test_loads_production_alias_from_wandb(tmp_path, monkeypatch):
-    import loader
     import wandb
+
+    import loader
 
     path = saved_model(tmp_path, "logistic")
     asked = {}

@@ -16,6 +16,8 @@ export default defineConfig({
       include: ['src/**/*.{js,jsx}'],
       exclude: ['src/**/*.test.{js,jsx}', 'src/main.jsx', 'src/test/**'],
       reporter: ['text', 'cobertura'],
+      // The same 80% line gate as every Python suite in CI.
+      thresholds: { lines: 80 },
     },
   },
 })

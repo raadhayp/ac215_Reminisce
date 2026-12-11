@@ -16,11 +16,11 @@ import time
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-import loader
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
+import loader
 from reminisce_common.features import DELTA
 from reminisce_common.http_logging import request_logger
 from reminisce_common.logging import log, setup_logging

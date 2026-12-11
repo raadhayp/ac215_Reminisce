@@ -115,14 +115,15 @@ export default function App() {
     return roleOf(stored) ? stored : "graph";
   });
   const role = roleOf(tab);
-  // After sign in/out or a new family: reload both, and open the new family if there is one.
+  // After sign in/out or a new family: reload both. A family id opens that family; '' (sign
+  // out) drops the current one, so a private family is not left selected.
   const { reload: reloadMe } = me;
   const { reload: reloadFamilies } = families;
   const accountChanged = useCallback(
     (newFamilyId) => {
       reloadMe();
       reloadFamilies();
-      if (newFamilyId) setFamilyId(newFamilyId);
+      if (newFamilyId !== undefined) setFamilyId(newFamilyId);
     },
     [reloadMe, reloadFamilies],
   );
