@@ -58,9 +58,6 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
-      - ./db/migrations/m4.sql:/docker-entrypoint-initdb.d/02-m4.sql:ro
-      - ./db/migrations/m4_a.sql:/docker-entrypoint-initdb.d/03-m4_a.sql:ro
-      - ./db/migrations/m4_b.sql:/docker-entrypoint-initdb.d/04-m4_b.sql:ro
     ports:
       - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
     healthcheck:
@@ -69,8 +66,8 @@ services:
       timeout: 3s
       retries: 30
 
-  # Applies db/migrations/*.sql (idempotent) on every start, so a database created before
-  # Milestone 4 gets the new tables too; a fresh one already has them from the init folder.
+  # Applies db/migrations/*.sql (idempotent) on every start, on a fresh database (init.sql only)
+  # and on an older one alike, the same way the cloud's migration job does.
   db-migrate:
     image: pgvector/pgvector:0.8.7-pg17-bookworm@sha256:7d0a41464797aeb9862dfdc0bbf1526b82cfd324cdd8036df19e3545f4a9ccb8
     environment:
@@ -143,6 +140,8 @@ services:
       RECALL_TIMEOUT_S: ${RECALL_TIMEOUT_S:-2.0}
       ADAPTIVE_START_LEVELS: ${ADAPTIVE_START_LEVELS:-zero}
       PUBLIC_DEMO: ${PUBLIC_DEMO:-false}
+      PUBLIC_DEMO_UPLOADS: ${PUBLIC_DEMO_UPLOADS:-false}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
       PROCESSOR_AUDIENCE: ${PROCESSOR_AUDIENCE:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}  # Ask answers in real mode (families that allow external models)
       CHAT_MODEL: ${CHAT_MODEL:-gpt-6.1-terra}
@@ -160,7 +159,7 @@ services:
       - ./data/cache:/data/cache:ro  # recorded Ask answers replayed in mock mode
       - ./logs:/logs
     ports:
-      - "127.0.0.1:${API_PORT:-8000}:${API_PORT:-8000}"  # no login yet: localhost only
+      - "127.0.0.1:${API_PORT:-8000}:${API_PORT:-8000}"  # writes are open locally (PUBLIC_DEMO=false): localhost only
     depends_on:
       data-processor:
         condition: service_healthy
@@ -211,7 +210,7 @@ services:
     build:
       context: ./src/frontend
     ports:
-      - "127.0.0.1:${FRONTEND_PORT:-3000}:8080"  # no login yet: localhost only
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:8080"  # writes are open locally (PUBLIC_DEMO=false): localhost only
     depends_on:
       api-service:
         condition: service_healthy

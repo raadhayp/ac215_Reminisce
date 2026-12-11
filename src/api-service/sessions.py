@@ -199,6 +199,11 @@ def record_attempt(
     return {k: str(v) if k in ("id", "session_id", "event_id") else v for k, v in row.items()}
 
 
+# What the app sends; on the public demo anything else is stored as "other", so strangers cannot
+# leave free text in the shared database (as for scheduled sessions' notes).
+STOP_REASONS = {"completed", "page closed", "left the session view"}
+
+
 @router.post("/families/{family_id}/sessions/{session_id}/end")
 def end_session(
     session_id: str,
@@ -216,6 +221,8 @@ def end_session(
            RETURNING id, ended_at, stop_reason""",
         family_id=family_id,
         id=session_id,
-        reason=body.stop_reason,
+        reason=body.stop_reason
+        if not get_settings().public_demo or body.stop_reason in STOP_REASONS
+        else "other",
     )
     return {**row, "id": str(row["id"])}

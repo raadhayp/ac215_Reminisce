@@ -16,6 +16,9 @@ from PIL import Image, ImageOps
 
 ALLOWED_FORMATS = ("JPEG", "PNG", "WEBP")
 MAX_EDGE = 1600  # longest side of a stored photo, in pixels
+# Refused before decoding: a small, highly compressible file can declare a huge canvas (a 13000 x
+# 13000 PNG of 0.5 MB decodes to ~1.3 GB). 40 MP covers every phone and camera photo.
+MAX_PIXELS = 40_000_000
 
 
 class NotAPhoto(ValueError):
@@ -26,7 +29,9 @@ def open_photo(source: Path | bytes, formats: tuple[str, ...] = ALLOWED_FORMATS)
     """Open an image, trying only the allowed decoders; raises NotAPhoto otherwise."""
     fp = io.BytesIO(source) if isinstance(source, bytes) else source
     try:
-        image = Image.open(fp, formats=list(formats))
+        image = Image.open(fp, formats=list(formats))  # reads the header only
+        if image.width * image.height > MAX_PIXELS:
+            raise NotAPhoto(f"image too large: {image.width} x {image.height} pixels")
         image.load()  # decode now, so a broken file fails here and not later
     except (OSError, ValueError, Image.DecompressionBombError) as exc:
         raise NotAPhoto(f"not a {', '.join(formats)} image: {exc}") from exc

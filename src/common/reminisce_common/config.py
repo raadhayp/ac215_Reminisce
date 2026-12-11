@@ -80,9 +80,13 @@ class Settings(BaseSettings):
     # model only picks the memory) or "spec" (start level from predicted p). "zero" is the
     # default since the policy comparison (post-hoc; see docs/decisions_m3.md).
     adaptive_start_levels: Literal["spec", "zero"] = "zero"
-    # Public cloud demo: every family write (uploads, review, undo, person confirm/merge,
-    # duplicate and media-flag decisions) is refused (403); sessions and Ask still work.
+    # Public cloud demo: writes to the demo (seed and synthetic) families are refused (403);
+    # sessions and Ask still work. Members of a private family may write to it (deps.py).
     public_demo: bool = False
+    # With PUBLIC_DEMO=true, uploads are refused even for members of a private family unless
+    # this is true: signup is open, so a stranger could otherwise store real people's photos
+    # in the cloud (api-service uploads.py).
+    public_demo_uploads: bool = False
     # Session cookie only over HTTPS (true in the cloud, where the app is served over HTTPS;
     # false for http://localhost).
     session_cookie_secure: bool = False

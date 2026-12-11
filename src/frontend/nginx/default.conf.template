@@ -9,6 +9,7 @@ server {
     client_max_body_size 40m;  # photo + voice note uploads
 
     # Don't advertise the nginx version; basic browser protections for every response.
+    # HSTS: browsers ignore it over plain http (local), and keep to HTTPS on the cloud host.
     # (add_header in a location block replaces these, so /assets/ and / repeat them.)
     # CSP: everything comes from this origin (fonts are bundled); blob: is the local photo
     # and voice-note preview, data: the select arrow drawn in styles.css.
@@ -18,6 +19,7 @@ server {
     add_header Referrer-Policy "same-origin" always;
     add_header Content-Security-Policy "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" always;
     add_header Permissions-Policy "microphone=(self), camera=(), geolocation=()" always;
+    add_header Strict-Transport-Security "max-age=31536000" always;
 
     location /api/ {
         proxy_pass ${API_UPSTREAM}/;
@@ -26,6 +28,8 @@ server {
         proxy_set_header Host $proxy_host;
         proxy_ssl_server_name on;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        # The host the browser asked for (with its port): the API compares it with Origin.
+        proxy_set_header X-Forwarded-Host $http_host;
         proxy_read_timeout 120s;
     }
 
@@ -36,6 +40,7 @@ server {
         add_header Referrer-Policy "same-origin" always;
         add_header Content-Security-Policy "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" always;
         add_header Permissions-Policy "microphone=(self), camera=(), geolocation=()" always;
+    add_header Strict-Transport-Security "max-age=31536000" always;
         try_files $uri =404;
     }
 
@@ -47,6 +52,7 @@ server {
         add_header Referrer-Policy "same-origin" always;
         add_header Content-Security-Policy "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" always;
         add_header Permissions-Policy "microphone=(self), camera=(), geolocation=()" always;
+    add_header Strict-Transport-Security "max-age=31536000" always;
         try_files $uri /index.html;
     }
 }

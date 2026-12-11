@@ -47,3 +47,12 @@ def test_clean_photo_drops_exif_and_is_deterministic():
     assert b"PhoneMaker" not in cleaned
     with Image.open(io.BytesIO(cleaned)) as out:
         assert out.format == "JPEG" and not out.getexif() and out.size == (1600, 533)
+
+
+def test_huge_canvas_is_refused_before_decoding(monkeypatch):
+    """A small file that declares too many pixels is refused from its header (no decode)."""
+    from reminisce_common import images
+
+    monkeypatch.setattr(images, "MAX_PIXELS", 63)  # an 8 x 8 image has 64
+    with pytest.raises(NotAPhoto, match="too large"):
+        open_photo(image_bytes("PNG"))

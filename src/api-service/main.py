@@ -7,9 +7,10 @@ asks the data-processor to process them. Interactive docs at /docs.
 
 import logging
 from contextlib import asynccontextmanager
+from urllib.parse import urlsplit
 
 import psycopg
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 import adaptive
@@ -64,6 +65,26 @@ app = FastAPI(
 )
 # Logged after setup_logging configures it in lifespan; the handler is looked up per request.
 app.middleware("http")(request_logger(logging.getLogger(SERVICE)))
+
+SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+@app.middleware("http")
+async def same_origin_writes(request: Request, call_next):
+    """Refuse a write sent by a page on another host (cross-site request forgery).
+
+    Browsers send Origin with every POST/PATCH/DELETE. SameSite=Lax alone does not cover
+    *.sslip.io (not a public suffix, so other sslip.io hosts count as same-site). nginx passes
+    the browser's host as X-Forwarded-Host; requests without Origin (curl, tests) are allowed.
+    """
+    origin = request.headers.get("origin")
+    if request.method not in SAFE_METHODS and origin:
+        host = request.headers.get("x-forwarded-host") or request.headers.get("host")
+        if urlsplit(origin).netloc != host:
+            return JSONResponse(status_code=403, content={"detail": "cross-site request refused"})
+    return await call_next(request)
+
+
 app.include_router(auth.router)
 app.include_router(uploads.router)
 app.include_router(duplicates.router)

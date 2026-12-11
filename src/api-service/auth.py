@@ -26,13 +26,17 @@ import psycopg
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, field_validator
 
-from deps import SESSION_COOKIE, current_account, get_conn, require_family, token_hash
+from deps import current_account, get_conn, require_family, session_cookie, token_hash
 from reminisce_common import db
 from reminisce_common.config import get_settings
 
 router = APIRouter(tags=["accounts"])
 
 SESSION_DAYS = 14
+# Password guessing: after this many failed logins for one e-mail within the window, that e-mail
+# gets 429 until the window has passed. Per e-mail, not per IP, so visitors behind one network
+# (a showcase, the load balancer) never lock each other out.
+MAX_FAILURES, FAILURE_WINDOW = 10, timedelta(minutes=15)
 # scrypt cost: n=2**14, r=8, p=1 uses 16 MiB and ~50 ms per hash (OWASP's minimum for scrypt).
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**14, 8, 1
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -95,7 +99,12 @@ class NewMember(BaseModel):
 
 
 def start_session(conn: psycopg.Connection, account_id: str, response: Response) -> None:
-    """Store a new session and set its cookie on the response."""
+    """Store a new session and set its cookie on the response; drop this account's expired ones."""
+    db.execute_global(
+        conn,
+        "DELETE FROM login_sessions WHERE account_id = %(a)s AND expires_at <= now()",
+        a=account_id,
+    )
     token = secrets.token_urlsafe(32)
     expires = datetime.now(UTC) + timedelta(days=SESSION_DAYS)
     db.execute_global(
@@ -107,7 +116,7 @@ def start_session(conn: psycopg.Connection, account_id: str, response: Response)
         e=expires,
     )
     response.set_cookie(
-        SESSION_COOKIE,
+        session_cookie(),
         token,
         max_age=SESSION_DAYS * 86400,
         httponly=True,  # not readable from JavaScript
@@ -161,7 +170,18 @@ def login(
     response: Response,
     conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
-    """Log in; the same 401 for an unknown e-mail and a wrong password."""
+    """Log in; the same 401 for an unknown e-mail and a wrong password; 429 after too many."""
+    since = datetime.now(UTC) - FAILURE_WINDOW
+    recent = db.fetch_one_global(
+        conn,
+        "SELECT count(*) AS n FROM login_failures WHERE email = %(e)s AND failed_at > %(since)s",
+        e=body.email,
+        since=since,
+    )
+    if recent["n"] >= MAX_FAILURES:
+        raise HTTPException(
+            status_code=429, detail="too many failed attempts; try again in 15 minutes"
+        )
     row = db.fetch_one_global(
         conn,
         "SELECT id, email, display_name, password_hash FROM accounts WHERE email = %(email)s",
@@ -169,7 +189,13 @@ def login(
     )
     stored = row["password_hash"] if row else DUMMY_HASH
     if not verify_password(body.password, stored) or row is None:
+        db.execute_global(conn, "INSERT INTO login_failures (email) VALUES (%(e)s)", e=body.email)
+        db.execute_global(  # keep the table small: older failures no longer count
+            conn, "DELETE FROM login_failures WHERE failed_at <= %(since)s", since=since
+        )
+        conn.commit()  # kept even though the 401 below rolls the request back
         raise HTTPException(status_code=401, detail="wrong e-mail or password")
+    db.execute_global(conn, "DELETE FROM login_failures WHERE email = %(e)s", e=body.email)
     start_session(conn, row["id"], response)
     return account_view(conn, row)
 
@@ -181,12 +207,12 @@ def logout(
     conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
     """Delete this session and clear the cookie (fine to call when not logged in)."""
-    token = request.cookies.get(SESSION_COOKIE)
+    token = request.cookies.get(session_cookie())
     if token:
         db.execute_global(
             conn, "DELETE FROM login_sessions WHERE token_hash = %(h)s", h=token_hash(token)
         )
-    response.delete_cookie(SESSION_COOKIE, path="/")
+    response.delete_cookie(session_cookie(), path="/", secure=get_settings().session_cookie_secure)
 
 
 @router.get("/auth/me")
@@ -221,7 +247,7 @@ def create_family(
     family_id = new_family_id(body.name)
     db.execute_global(
         conn,
-        "INSERT INTO families (id, name) VALUES (%(id)s, %(name)s)",
+        "INSERT INTO families (id, name, is_private) VALUES (%(id)s, %(name)s, true)",
         id=family_id,
         name=body.name.strip(),
     )
@@ -242,14 +268,18 @@ def create_family(
     return {"id": family_id, "name": body.name.strip(), "role": "owner"}
 
 
-@router.post("/families/{family_id}/members", status_code=201, tags=["families"])
+@router.post("/families/{family_id}/members", status_code=202, tags=["families"])
 def add_member(
     body: NewMember,
     family_id: str = Depends(require_family),
     account: dict | None = Depends(current_account),
     conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
-    """The family's owner adds an existing account (by e-mail) as a member."""
+    """The family's owner adds an existing account (by e-mail) as a member.
+
+    The answer is the same whether or not the e-mail has an account (202), so this cannot be
+    used to find out who has signed up.
+    """
     owner = account and db.fetch_one(
         conn,
         """SELECT 1 AS ok FROM family_members WHERE family_id = %(family_id)s
@@ -262,13 +292,12 @@ def add_member(
     other = db.fetch_one_global(
         conn, "SELECT id FROM accounts WHERE email = %(e)s", e=body.email.strip().lower()
     )
-    if other is None:
-        raise HTTPException(status_code=404, detail="no account with this e-mail")
-    db.execute(
-        conn,
-        """INSERT INTO family_members (family_id, account_id, role)
-           VALUES (%(family_id)s, %(account)s, 'member') ON CONFLICT DO NOTHING""",
-        family_id=family_id,
-        account=other["id"],
-    )
-    return {"family_id": family_id, "email": body.email.strip().lower(), "role": "member"}
+    if other is not None:
+        db.execute(
+            conn,
+            """INSERT INTO family_members (family_id, account_id, role)
+               VALUES (%(family_id)s, %(account)s, 'member') ON CONFLICT DO NOTHING""",
+            family_id=family_id,
+            account=other["id"],
+        )
+    return {"family_id": family_id, "email": body.email.strip().lower()}

@@ -66,6 +66,7 @@ def test_signup_logs_in_and_me_returns_the_account(client):
     assert r.status_code == 201
     assert r.json()["email"] == "ann@example.com"  # normalised
     cookie = r.headers["set-cookie"]
+    assert cookie.startswith("reminisce_session=")  # plain name over http (local)
     assert "reminisce_session=" in cookie and "HttpOnly" in cookie and "SameSite=lax" in cookie
     me = client.get("/auth/me").json()
     assert me["display_name"] == "Ann" and me["families"] == []
@@ -177,9 +178,12 @@ def test_owner_adds_a_member_who_then_sees_the_family(client, other):
     signup(other, email="bob@example.com", name="Bob")
     url = f"/families/{fam}/members"
     assert other.post(url, json={"email": "ann@example.com"}).status_code == 404  # not visible
-    assert client.post(url, json={"email": "nobody@example.com"}).status_code == 404
-    assert client.post(url, json={"email": "Bob@Example.com"}).status_code == 201
-    assert client.post(url, json={"email": "bob@example.com"}).status_code == 201  # idempotent
+    # The same answer with or without an account behind the e-mail (no account probing).
+    nobody = client.post(url, json={"email": "nobody@example.com"})
+    bob = client.post(url, json={"email": "Bob@Example.com"})
+    assert nobody.status_code == bob.status_code == 202
+    assert nobody.json().keys() == bob.json().keys()
+    assert client.post(url, json={"email": "bob@example.com"}).status_code == 202  # idempotent
     assert other.get(f"/families/{fam}/people").status_code == 200
     assert other.post(url, json={"email": "ann@example.com"}).status_code == 403  # not owner
     demo_family = client.post("/families/fam-a/members", json={"email": "bob@example.com"})
@@ -189,17 +193,25 @@ def test_owner_adds_a_member_who_then_sees_the_family(client, other):
 # --- the public demo ---------------------------------------------------------------------------
 
 
-def test_public_demo_lets_members_write_to_their_own_family(client, other, demo):
-    """In the cloud demo a member can upload to a private family; demo families stay read-only."""
+def test_public_demo_lets_members_write_to_their_own_family(client, other, demo, monkeypatch):
+    """In the cloud demo a member can write to a private family; demo families stay read-only.
+
+    Uploads are refused there even for members unless PUBLIC_DEMO_UPLOADS=true.
+    """
     files = {"photo": ("a.jpg", photo_bytes(), "image/jpeg")}
     form = {"notes": "At the lake", "uploader_name": "Ann", "consent_store": "true"}
+    plan = {"scheduled_for": "2027-01-05T10:00:00Z", "kind": "adaptive"}
     signup(client)
     fam = make_family(client)
+    assert client.post(f"/families/{fam}/uploads", data=form, files=files).status_code == 403
+    monkeypatch.setenv("PUBLIC_DEMO_UPLOADS", "true")
+    get_settings.cache_clear()
     r = client.post(f"/families/{fam}/uploads", data=form, files=files)
-    assert r.status_code in (201, 202), r.text
+    assert r.status_code == 202, r.text
     assert client.post("/families/fam-a/uploads", data=form, files=files).status_code == 403
     signup(other, email="eve@example.com", name="Eve")
     assert other.post(f"/families/{fam}/uploads", data=form, files=files).status_code == 404
+    assert other.post(f"/families/{fam}/schedule", json=plan).status_code == 404
 
 
 def test_every_family_route_checks_access(client):
@@ -218,3 +230,87 @@ def test_every_family_route_checks_access(client):
         if "{family_id}" in r.path and not uses(r.dependant)
     ]
     assert unchecked == []
+
+
+def test_secure_cookie_uses_the_host_prefix(client, monkeypatch):
+    """Over HTTPS the cookie is __Host-…, Secure: another *.sslip.io site cannot plant one."""
+    monkeypatch.setenv("SESSION_COOKIE_SECURE", "true")
+    get_settings.cache_clear()
+    try:
+        cookie = signup(client).headers["set-cookie"]
+        assert cookie.startswith("__Host-reminisce_session=")
+        assert "Secure" in cookie and "Path=/" in cookie and "Domain" not in cookie
+    finally:
+        get_settings.cache_clear()
+
+
+def test_a_family_stays_private_without_members(client, other, settings):
+    """Privacy is a column: deleting the owner's account does not make the family public."""
+    signup(client)
+    fam = make_family(client)
+    with db.connect(settings) as conn:
+        db.execute_global(conn, "DELETE FROM accounts WHERE email = 'ann@example.com'")
+    assert other.get(f"/families/{fam}/people").status_code == 404
+    assert fam not in {f["id"] for f in other.get("/families").json()}
+
+
+def test_expired_sessions_are_purged_at_login(client, settings):
+    """Logging in removes the account's expired sessions, so the table does not grow forever."""
+    signup(client)
+    with db.connect(settings) as conn:
+        db.execute_global(conn, "UPDATE login_sessions SET expires_at = now() - interval '1 s'")
+    client.post("/auth/login", json={"email": "ann@example.com", "password": PASSWORD})
+    with db.connect(settings) as conn:
+        rows = db.fetch_all_global(conn, "SELECT expires_at > now() AS live FROM login_sessions")
+    assert [r["live"] for r in rows] == [True]
+
+
+def test_cross_site_writes_are_refused(client):
+    """A POST whose Origin is another host is refused; same host or no Origin is fine."""
+    body = {"email": "ann@example.com", "password": PASSWORD, "display_name": "Ann"}
+    evil = client.post("/auth/signup", json=body, headers={"Origin": "http://1-2-3-4.sslip.io"})
+    assert evil.status_code == 403
+    same = client.post(
+        "/auth/signup",
+        json=body,
+        headers={"Origin": "https://app.example", "X-Forwarded-Host": "app.example"},
+    )
+    assert same.status_code == 201
+    assert client.get("/families", headers={"Origin": "http://elsewhere"}).status_code == 200
+
+
+def test_public_demo_keeps_only_known_stop_reasons(client, demo):
+    """Strangers cannot store free text through a session's stop reason on the demo."""
+    session = client.post("/families/fam-a/sessions", json={"kind": "baseline"}).json()
+    url = f"/families/fam-a/sessions/{session['id']}/end"
+    ended = client.post(url, json={"stop_reason": "visit evil.example"}).json()
+    assert ended["stop_reason"] == "other"
+
+
+def test_repeated_wrong_passwords_are_throttled_per_email(client, other):
+    """After 10 failures in 15 minutes the e-mail gets 429; other e-mails are unaffected."""
+    import auth
+
+    signup(client)
+    wrong = {"email": "ann@example.com", "password": "wrong-password"}
+    for _ in range(auth.MAX_FAILURES):
+        assert other.post("/auth/login", json=wrong).status_code == 401
+    assert other.post("/auth/login", json=wrong).status_code == 429
+    right = {"email": "ann@example.com", "password": PASSWORD}
+    assert other.post("/auth/login", json=right).status_code == 429  # even the right one
+    signup(other, email="bob@example.com", name="Bob")
+    bob = {"email": "bob@example.com", "password": PASSWORD}
+    assert other.post("/auth/login", json=bob).status_code == 200
+
+
+def test_a_successful_login_clears_the_failures(client, other, settings):
+    """Failures below the limit are forgotten after a successful login."""
+    signup(client)
+    wrong = {"email": "ann@example.com", "password": "wrong-password"}
+    for _ in range(3):
+        other.post("/auth/login", json=wrong)
+    right = {"email": "ann@example.com", "password": PASSWORD}
+    assert other.post("/auth/login", json=right).status_code == 200
+    with db.connect(settings) as conn:
+        left = db.fetch_one_global(conn, "SELECT count(*) AS n FROM login_failures")
+    assert left["n"] == 0

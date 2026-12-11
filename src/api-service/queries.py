@@ -16,11 +16,12 @@ from reminisce_common import db
 def family_access(conn: psycopg.Connection, family_id: str, account_id: str | None) -> dict | None:
     """None if the family does not exist; else whether it is private and the caller a member.
 
-    Private = has at least one member (an account created it); demo families have none.
+    Privacy is stored on the family (families.is_private), not inferred from its members, so a
+    private family can never become public by losing its last member.
     """
     return db.fetch_one(
         conn,
-        """SELECT EXISTS (SELECT 1 FROM family_members m WHERE m.family_id = f.id) AS private,
+        """SELECT f.is_private AS private,
                   EXISTS (SELECT 1 FROM family_members m WHERE m.family_id = f.id
                           AND m.account_id = %(account_id)s) AS member
            FROM families f WHERE f.id = %(family_id)s""",
@@ -55,7 +56,7 @@ def list_families(conn: psycopg.Connection, account_id: str | None = None) -> li
                   EXISTS (SELECT 1 FROM family_members m WHERE m.family_id = f.id
                           AND m.account_id = %(account_id)s) AS mine
            FROM families f
-           WHERE NOT EXISTS (SELECT 1 FROM family_members m WHERE m.family_id = f.id)
+           WHERE NOT f.is_private
               OR EXISTS (SELECT 1 FROM family_members m WHERE m.family_id = f.id
                          AND m.account_id = %(account_id)s)
            ORDER BY mine DESC, f.name""",

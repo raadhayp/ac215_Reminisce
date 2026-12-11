@@ -1,9 +1,11 @@
 -- Milestone 5, accounts and private families. Idempotent: runs after init.sql and the m4
 -- migrations on a fresh database, and on an existing one (Cloud SQL) without touching data.
 --
--- A family with no rows in family_members is a demo family (the seed and synthetic families the
--- collector loads): anyone may read it, and the cloud demo refuses writes to it. A family with
--- members is private: only its members can read it or write to it (api-service deps.py).
+-- A demo family (is_private false: the seed and synthetic families the collector loads) can be
+-- read by anyone, and the cloud demo refuses writes to it. A private family (created by an
+-- account) can be read and written only by its members (api-service deps.py). Privacy is a
+-- column, not "has members", so a family never turns public when its last member goes.
+ALTER TABLE families ADD COLUMN IF NOT EXISTS is_private boolean NOT NULL DEFAULT false;
 
 CREATE TABLE IF NOT EXISTS accounts (
     id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -33,3 +35,11 @@ CREATE TABLE IF NOT EXISTS login_sessions (
     expires_at  timestamptz NOT NULL
 );
 CREATE INDEX IF NOT EXISTS login_sessions_account_idx ON login_sessions (account_id);
+
+-- Failed logins per e-mail, for throttling password guessing (api-service auth.py): after 10
+-- failures in 15 minutes that e-mail cannot log in for a while. Cleared on a successful login.
+CREATE TABLE IF NOT EXISTS login_failures (
+    email      text NOT NULL,
+    failed_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS login_failures_email_idx ON login_failures (email, failed_at);

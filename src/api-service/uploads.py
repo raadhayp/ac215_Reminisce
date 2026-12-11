@@ -43,7 +43,7 @@ AUDIO_TYPES = {
 MEDIA_TYPES = PHOTO_TYPES | AUDIO_TYPES
 
 
-async def _read(upload: UploadFile, kind: str, limit: int) -> tuple[bytes, str]:
+def _read(upload: UploadFile, kind: str, limit: int) -> tuple[bytes, str]:
     """Read an uploaded image or audio file after checking its type and size.
 
     The extension must be on the allow-list and the declared content type must match the
@@ -56,12 +56,28 @@ async def _read(upload: UploadFile, kind: str, limit: int) -> tuple[bytes, str]:
         raise HTTPException(
             status_code=422, detail=f"{kind} must be one of: {', '.join(sorted(allowed))}"
         )
-    data = await upload.read(limit + 1)
+    data = upload.file.read(limit + 1)
     if not data:
         raise HTTPException(status_code=422, detail=f"empty {kind} file")
     if len(data) > limit:
         raise HTTPException(status_code=413, detail=f"{kind} file is too large")
     return data, ext
+
+
+def refuse_uploads_in_public_demo() -> None:
+    """403 for uploads on the public cloud demo unless PUBLIC_DEMO_UPLOADS=true.
+
+    Signing up is open, so anyone could otherwise store photos of real people in the cloud.
+    Members of a private family can still review, plan and run sessions there; turning uploads
+    on is a deliberate choice (consent, retention and abuse limits first).
+    """
+    s = get_settings()
+    if s.public_demo and not s.public_demo_uploads:
+        raise HTTPException(
+            status_code=403,
+            detail="Uploading is switched off on the public demo. Run Reminisce locally "
+            "(make run) to add memories.",
+        )
 
 
 def _register(conn, family_id, kind, uri, sha, notes_json, parent_id=None) -> tuple[str, str]:
@@ -149,7 +165,7 @@ def notify_processor(media_id: str) -> bool:
     status_code=202,
     dependencies=[Depends(refuse_in_public_demo)],
 )
-async def upload(
+def upload(
     family_id: str = Depends(require_family),
     photo: UploadFile = File(..., description="The photo (required)"),
     notes: str = Form(..., min_length=1, max_length=5000),
@@ -165,7 +181,12 @@ async def upload(
     consent_external_models: bool = Form(False, description="Allow external model APIs"),
     conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
-    """Save a photo (+ optional voice note) with the uploader's notes and start processing."""
+    """Save a photo (+ optional voice note) with the uploader's notes and start processing.
+
+    A plain `def`, so FastAPI runs it in a worker thread: decoding the photo, writing to storage
+    and calling the processor never block other requests.
+    """
+    refuse_uploads_in_public_demo()
     require_consent(consent_store)
     try:
         parse_year(approx_date.strip() or None)  # the same rule the collector applies
@@ -184,7 +205,7 @@ async def upload(
         consent_external_models=consent_external_models,
     )
     notes_json = json.dumps(family_notes.model_dump(mode="json"))
-    raw_photo, _ = await _read(photo, "image", MAX_PHOTO_BYTES)
+    raw_photo, _ = _read(photo, "image", MAX_PHOTO_BYTES)
     try:
         # Decode (JPEG, PNG or WebP only) and keep just the pixels: EXIF such as GPS is dropped
         # before anything is stored or hashed, so the same photo always dedups to one file.
@@ -193,7 +214,7 @@ async def upload(
         raise HTTPException(
             status_code=422, detail="photo must be a JPEG, PNG or WebP image"
         ) from exc
-    voice = await _read(audio, "audio", MAX_AUDIO_BYTES) if audio and audio.filename else None
+    voice = _read(audio, "audio", MAX_AUDIO_BYTES) if audio and audio.filename else None
 
     uri = storage.save(photo_bytes, family_id=family_id, filename="photo.jpg")  # cleaned to JPEG
     photo_id, status = _register(

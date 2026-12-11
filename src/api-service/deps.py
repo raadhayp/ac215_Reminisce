@@ -1,7 +1,7 @@
 """Shared FastAPI dependencies: a pooled DB connection, the logged-in account, family access.
 
 Access to a family (require_family, on every /families/{family_id}/... route):
-- a demo family (no rows in family_members: the seed and synthetic families) is readable by
+- a demo family (families.is_private false: the seed and synthetic families) is readable by
   anyone, logged in or not;
 - a private family (created by an account, auth.py) is visible only to its members; anyone
   else gets 404, the same as for a family that does not exist, so its existence is not leaked.
@@ -23,7 +23,14 @@ PUBLIC_DEMO_MESSAGE = (
     "This is the public demo: the sample families are read-only. Sign up and create your own "
     "family to upload, or run Reminisce locally (make run)."
 )
-SESSION_COOKIE = "reminisce_session"
+
+
+def session_cookie() -> str:
+    """The session cookie's name. Over HTTPS it carries the __Host- prefix, so browsers refuse
+    it unless it is Secure, host-only and Path=/: a page on another *.sslip.io host cannot
+    plant its own session cookie for this site (sslip.io is not a public suffix)."""
+    secure = get_settings().session_cookie_secure
+    return "__Host-reminisce_session" if secure else "reminisce_session"
 
 
 def get_conn(request: Request) -> Iterator[psycopg.Connection]:
@@ -45,7 +52,7 @@ def current_account(
     request: Request, conn: psycopg.Connection = Depends(get_conn, scope="function")
 ) -> dict | None:
     """The account of this request's session cookie, or None (not logged in or expired)."""
-    token = request.cookies.get(SESSION_COOKIE)
+    token = request.cookies.get(session_cookie())
     if not token:
         return None
     return queries.account_for_session(conn, token_hash(token))
