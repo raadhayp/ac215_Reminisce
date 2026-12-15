@@ -1,6 +1,6 @@
 # Milestone 5 video script (6 minutes)
 
-The final video: 6:00 at a calm 140 words a minute. **Spoken text: 797 words** (only the
+The final video: 6:00 at a calm 140 words a minute. **Spoken text: 801 words** (only the
 `>` quoted lines; counted with the command at the end). Each part says exactly what is on
 screen. The shot-by-shot recording plan, with pre-flight and fallbacks, is in
 [`m5_demo_checklist.md`](m5_demo_checklist.md).
@@ -13,15 +13,12 @@ fit, and what our evaluation found, including where it failed.
 the system, box by box → a demo that proves *guess vs. confirmed* and *recall scheduling* →
 what evaluation found → challenges and next steps.
 
-**Honesty rules for this video.** Our Google Cloud billing is suspended this week, so the
-cluster and Cloud SQL are down. The demo runs the same containers locally
-(`FRONTEND_PORT=3001 make run`, `http://localhost:3001`), and the script says so. The GKE
-deployment is shown only through evidence already in the repo (the recorded scaling log, the
-Pulumi program, the Milestone 4 CI screenshot). CD to GKE and `retrain.yml` are configured but
-have not run on GitHub (Actions was blocked by billing,
-[`README.md`](../README.md#known-issues-and-limitations)), so the script never says CD deployed
-the cluster: it says Pulumi builds it, and the CI screenshot is captioned as the Milestone 4
-run. The app runs in mock mode, so Ask replays recorded model answers; the answer's fine print
+**Honesty rules for this video.** The app is live on GKE at
+<https://34-117-222-47.sslip.io>, deployed by CD, and the video shows it there for a few seconds. The
+demo itself runs the same containers locally (`FRONTEND_PORT=3001 make run`,
+`http://localhost:3001`), because `make demo-reset` can restore the local families between
+takes; the script says so. `retrain.yml` is configured but has not run on GitHub
+([`README.md`](../README.md#known-issues-and-limitations)), so the script never says it has. The app runs in mock mode, so Ask replays recorded model answers; the answer's fine print
 says so on screen, and we do not hide it.
 
 Every number spoken has its source in an HTML comment next to it.
@@ -114,14 +111,15 @@ box: synthetic-generator → session-simulator → model-training → W&B → re
 **Deployment (2:50–3:08), the Milestone 5 work, kept to about 15 seconds.** Zoom into zones ② and ⑥ of
 [`figures/architecture.png`](figures/architecture.png) (GKE serving, CI/CD), then a terminal scrolling
 [`examples/k8s_scaling.log`](examples/k8s_scaling.log) (pause on the four `Pending` pods,
-then on the three `Ready` nodes). Corner insets: [`screenshots/m4_ci_run.png`](screenshots/m4_ci_run.png)
-captioned "CI, Milestone 4 run" and [`src/deployment/pulumi/workloads.py`](../src/deployment/pulumi/workloads.py)
+then on the three `Ready` nodes). End on the live app in the browser with the address bar
+visible (<https://34-117-222-47.sslip.io>). Corner insets: [`screenshots/m5_cd_run.png`](screenshots/m5_cd_run.png)
+(the CD run that deployed it) and [`src/deployment/pulumi/workloads.py`](../src/deployment/pulumi/workloads.py)
 in an editor.
 
-> Over 650 tests guard it, every suite above 80% coverage. A Pulumi program builds our GKE <!-- 509 + 14 + 138 + 24 + 6 = 691 tests; 89-99% per suite: README.md "Testing" table -->
+> Over 650 tests guard it, every suite above 80% coverage. A Pulumi program builds our GKE <!-- 511 + 14 + 139 + 24 + 6 = 694 tests; 89-99% per suite: README.md "Testing" table -->
 > cluster; here, six API replicas forced two new nodes, then <!-- 6 replicas, 1 -> 3 nodes and back: docs/deployment.md "Scaling", docs/examples/k8s_scaling.log -->
-> scaled back. Our cloud billing is paused this week, so the demo runs these containers
-> locally.
+> scaled back. It's live at this address, and GitHub redeploys it on every merge. I'll demo the
+> same containers locally.
 
 ## 4. Demo, running locally (3:08–4:58)
 
@@ -213,8 +211,8 @@ private families, pilot data out of the cloud app.
 ## 6. Close (5:52–6:00)
 
 **On screen:** the Okafor *Memories* view behind a title card: "Reminisce · Raadhay Patel
-and Zani Xu · github.com/raadhayp/ac215_Reminisce". No QR code: the public URL is down while
-billing is suspended.
+and Zani Xu · github.com/raadhayp/ac215_Reminisce". With the QR code of the live app
+([`screenshots/m5_qr.png`](screenshots/m5_qr.png)).
 
 > Reminisce: families keep their memories in their own words, and practise them together.
 > Thank you.
@@ -223,7 +221,7 @@ billing is suspended.
 
 ## Word count
 
-797 spoken words (5:41 at 140 wpm; the rest is click time in the demo). Recount after any
+801 spoken words (5:43 at 140 wpm; the rest is click time in the demo). Recount after any
 edit (strips the citation comments):
 
 ```bash

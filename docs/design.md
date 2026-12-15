@@ -826,8 +826,8 @@ are pinned per service; tests live in each service's `tests/` folder.
   family in the cloud can review, plan and practise but not add photos; real data still goes
   through a local run. Adding a member needs the person to have an account already; no
   invitation e-mail is sent, and there is no password reset.
-- CD to GKE and the retraining workflow are written and tested locally, but have not run on
-  GitHub yet (the repository's Actions were blocked by billing, and `main` did not exist yet).
+- The retraining workflow is written and its steps were run from a laptop, but it has not run on
+  GitHub yet.
 - Not built on purpose: drift monitoring on predicted p (waived by the teaching staff),
   Kubernetes NetworkPolicies, a separate service account for retraining, GKE dashboards
   ([`decisions_m5.md`](decisions_m5.md#deliberately-not-done)).

@@ -4,10 +4,10 @@ Reminisce is a memory companion for brain health. Family members upload photos a
 
 **Current state (end of Milestone 5):**
 - **The app:** eight views for family contributors, session companions and caregivers, on the memory graph and recall model from Milestones 2–3, now with accounts and private families. It runs locally with one command and no credentials.
-- **Deployment:** a Pulumi program deploys it to Kubernetes (GKE) behind HTTPS; CD and automated, gated retraining are configured in GitHub Actions but have not run on GitHub yet. The cloud copy is offline since Dec 15 ([Live deployment](#live-deployment)).
-- **Tests:** 509 Python tests in 9 services plus 14 for the Pulumi program, 138 frontend tests, 24 browser tests and 6 HTTP system tests; every Python suite is gated at 80% line coverage.
+- **Deployment:** a Pulumi program deploys it to Kubernetes (GKE) behind HTTPS; live at **https://34-117-222-47.sslip.io**, redeployed by CD on every green push to `main` ([Live deployment](#live-deployment)). Automated, gated retraining is configured in GitHub Actions but has not run on GitHub yet.
+- **Tests:** 511 Python tests in 9 services plus 14 for the Pulumi program, 139 frontend tests, 24 browser tests and 6 HTTP system tests; every Python suite is gated at 80% line coverage.
 
-Harvard AC215 (Productionizing AI) · Milestone 5 · LLM track (RAG pipeline + grounded chat) · Raadhay Patel & Zani Xu · Branch `milestone5`, submitted as `main`
+Harvard AC215 (Productionizing AI) · Milestone 5 · LLM track (RAG pipeline + grounded chat) · Raadhay Patel & Zani Xu · Branch `main`
 
 **Start here:** the application design document, [`docs/design.md`](docs/design.md) (architecture, data flow, sequence diagrams, API contract, data, model selection, evaluation, code organization). Milestone 5 decisions: [`docs/decisions_m5.md`](docs/decisions_m5.md).
 
@@ -17,13 +17,13 @@ Harvard AC215 (Productionizing AI) · Milestone 5 · LLM track (RAG pipeline + g
 
 - **Kubernetes on GKE, written in Pulumi** (Python): a zonal cluster with an autoscaling node pool (1–3 nodes), the four app services as Deployments, HTTPS through an Ingress with a Google-managed certificate: [Deploying to Kubernetes](#deploying-to-kubernetes-gke), [`src/deployment/pulumi/`](src/deployment/pulumi/README.md).
 - **Scaling, recorded**: `kubectl scale` to 6 api-service replicas left 4 pods Pending on one node; the cluster autoscaler added 2 nodes, all 6 ran; scaling back to 1 let it remove the idle nodes: [`docs/examples/k8s_scaling.log`](docs/examples/k8s_scaling.log).
-- **CD to Kubernetes** (configured; not yet run on GitHub): after CI passes on a push to `main`, `cd.yml` builds the images at that commit, runs `pulumi up` (a rolling update) and smoke-tests the public URL: [CI/CD and automated retraining](#cicd-and-automated-retraining).
+- **CD to Kubernetes** ([first run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49628608372)): after CI passes on a push to `main`, `cd.yml` builds the images at that commit, runs `pulumi up` (a rolling update) and smoke-tests the public URL: [CI/CD and automated retraining](#cicd-and-automated-retraining).
 - **Automated retraining** (configured; not yet run on GitHub): `retrain.yml` runs the Vertex AI pipeline when the model code or the versioned data changes on `main`; only a model that passes the register gate is promoted, and a promotion starts CD: [Retraining and the gate](#retraining-and-the-gate).
 - **80% line coverage on every Python suite** (was 50%), enforced in CI, plus a test suite for the Pulumi program and an 80% gate on the frontend: [Testing](#testing).
 - **Pre-commit hooks**: ruff, ESLint, related Vitest tests, the unit tests of touched services, and safety checks (`make hooks`): [Pre-commit hooks](#pre-commit-hooks).
 - **Login and private families**: accounts, server-side sessions, families only their members can see, and members added by e-mail; the sample families stay readable by anyone: [Accounts and private families](#accounts-and-private-families).
 
-CD to GKE and the retraining workflow are configured, and the scripts they call have been run from a laptop, but the workflows have not run on GitHub yet: see [Known issues](#known-issues-and-limitations).
+The retraining workflow is configured, and the scripts it calls have been run from a laptop, but it has not run on GitHub yet: see [Known issues](#known-issues-and-limitations).
 
 ## Why it's built this way
 
@@ -59,7 +59,7 @@ Every item in the Milestone 5 spec and every request from our TF (meeting of 12/
 | Automated retraining and deployment on new data or code | spec | `retrain.yml` on changes to the trainer, simulator, features, scoring, pipeline or `data/**/*.dvc`; a promotion starts `cd.yml` (configured; not yet run on GitHub) | [Retraining and the gate](#retraining-and-the-gate) |
 | Only models meeting thresholds are deployed; document metrics and thresholds | spec | the register gate: beat the per-memory baseline on validation AUC, ECE ≤ 0.05, beat production's log-loss on the same rows | [Retraining and the gate](#retraining-and-the-gate), [`docs/model_selection.md`](docs/model_selection.md) |
 | README: prerequisites, setup, deployment, usage and examples, known issues | spec, deliverable 1 | this file | [Quick start](#quick-start-no-api-key-needed), [Deploying to Kubernetes](#deploying-to-kubernetes-gke), [Usage](#usage), [Known issues](#known-issues-and-limitations) |
-| App hosted on GCP at a public URL (showcase) | spec, deliverable 5 | GKE behind a global static IP, so the URL (and a QR code) stays the same across deploys; Cloud Run as a fallback. Offline since Dec 15: a Google Cloud billing problem suspended the project (see Live deployment) | [Live deployment](#live-deployment) |
+| App hosted on GCP at a public URL (showcase) | spec, deliverable 5 | GKE behind a global static IP, so the URL (and a QR code) stays the same across deploys; live at https://34-117-222-47.sslip.io; Cloud Run kept as a private fallback | [Live deployment](#live-deployment) |
 | Login and real families (narrative) | TF, 12/04 | accounts, private families, members by e-mail; cloud uploads off on the public demo by design | [Accounts and private families](#accounts-and-private-families) |
 | Model guesses stay distinct from confirmed facts; DB state, side effects and the search index tested | TF, M4 Q&A | nine invariants, each with where it is enforced and the test that proves it | [`docs/data_integrity.md`](docs/data_integrity.md) |
 | Drift monitoring and recall calibration | TF, 12/04: not required | not done in M5; listed under known issues and next steps | [Known issues](#known-issues-and-limitations) |
@@ -70,13 +70,13 @@ Every item in the Milestone 5 spec and every request from our TF (meeting of 12/
 
 | Deployment | URL | Updated by |
 |---|---|---|
-| GKE (primary, Milestone 5): app, with the API under `/api` | offline since Dec 15 (Google Cloud billing problem; see below) | `make k8s-up` (Pulumi); CD after CI on `main` once Actions runs |
-| Cloud Run (fallback, Milestones 3–4): app | https://frontend-xrfclq4icq-ue.a.run.app (offline since Dec 15) | `make deploy` by hand only |
-| Cloud Run: API (OpenAPI docs at `/docs`) | https://api-service-xrfclq4icq-ue.a.run.app (offline since Dec 15) | `make deploy` |
-| Cloud Run: recall-service | https://recall-service-xrfclq4icq-ue.a.run.app (offline since Dec 15) | `make deploy` |
+| GKE (primary, Milestone 5): app, with the API under `/api` | https://34-117-222-47.sslip.io | CD after CI on `main` (or `make k8s-up` by hand) |
+| Cloud Run (fallback, Milestones 3–4): app | https://frontend-xrfclq4icq-ue.a.run.app (not public since Dec 15) | `make deploy` by hand only |
+| Cloud Run: API (OpenAPI docs at `/docs`) | https://api-service-xrfclq4icq-ue.a.run.app (not public since Dec 15) | `make deploy` |
+| Cloud Run: recall-service | https://recall-service-xrfclq4icq-ue.a.run.app (not public since Dec 15) | `make deploy` |
 
-- **GKE status.** The cluster was created and deployed with the Pulumi program from a laptop (`make deploy STEP=build`, `make k8s-up`); CD to GKE is configured but has not run on GitHub ([Known issues](#known-issues-and-limitations)). Since Dec 15 the whole cloud deployment is offline: a Google Cloud billing problem suspended the project (Cloud SQL shows `SUSPENDED`, the cluster is unreachable, Cloud Run returns errors), so there is no live URL to list. Locally, `make run` runs the same containers. Evidence that it ran: the recorded scaling run in [`docs/examples/k8s_scaling.log`](docs/examples/k8s_scaling.log) (2026-12-10, cluster `reminisce`, us-east1-b) and the setup in [`docs/deployment.md`](docs/deployment.md#kubernetes-gke-deployment--primary-from-milestone-5). `make k8s-up` recreates it in about 10 minutes.
-- **GKE URL, when the cluster is up.** The app is at `https://<static-ip>.sslip.io`; `make k8s-status` prints it with the certificate's status. The IP is a reserved global address, so the URL stays the same across deploys while the address is kept.
+- **GKE status.** Live since Dec 15, 2026. A merged pull request deploys it with nobody at a keyboard: [pull request](https://github.com/raadhayp/ac215_Reminisce/pull/1) → [CI on `main`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49627889895) → [CD](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49628608372) (build the images, `pulumi up`, smoke test through the public URL). The cluster's state after the next CD run is in [`docs/examples/gke_status.txt`](docs/examples/gke_status.txt), the scaling run in [`docs/examples/k8s_scaling.log`](docs/examples/k8s_scaling.log), and the setup in [`docs/deployment.md`](docs/deployment.md#kubernetes-gke-deployment--primary-from-milestone-5).
+- **GKE URL.** `https://<static-ip>.sslip.io`; `make k8s-status` prints it with the certificate's status. The IP is a reserved global address, so the URL stays the same across deploys while the address is kept.
 - **What is public.** Only synthetic data is in the cloud. Anyone can read the sample families and create an account and a private family; uploads are off on the public demo (`PUBLIC_DEMO_UPLOADS` is not set), so no one can store photos of real people there.
 - **Both deployments share** the Cloud SQL database and the bucket. The database is paused between grading sessions with `make cloud-pause`; if a page loads but shows no families, it is paused.
 - **Mock mode in the cloud.** Ask replays recorded answers for the suggested questions and gives the template answer for anything else.
@@ -264,7 +264,7 @@ The recorded run ([`docs/examples/k8s_scaling.log`](docs/examples/k8s_scaling.lo
 | [`cd.yml`](.github/workflows/cd.yml) | CI succeeded on a push to `main`, or by hand | build and push the images at that commit, `k8s.sh up` (`pulumi up`), smoke test through the public URL, cluster status on the run page |
 | [`retrain.yml`](.github/workflows/retrain.yml) | a push to `main` touching the trainer, simulator, features, scoring, pipeline or `data/**/*.dvc`, or by hand | run the Vertex AI pipeline on the latest recorded inputs and wait; if the gate promoted a new model, start `cd.yml` |
 
-CD and retraining sign in with Workload Identity Federation as `reminisce-deploy` (no key file and no repository secret). **Status:** both are configured but have not run on GitHub yet (see [Known issues](#known-issues-and-limitations)). The same scripts run from a laptop: `make deploy STEP=build`, `make k8s-up`, `make k8s-smoke`, `make pipeline-run`.
+CD and retraining sign in with Workload Identity Federation as `reminisce-deploy` (no key file and no repository secret). **Status:** CD deploys GKE ([first run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49628608372)); retraining is configured but has not run on GitHub yet (see [Known issues](#known-issues-and-limitations)). The same scripts run from a laptop: `make deploy STEP=build`, `make k8s-up`, `make k8s-smoke`, `make pipeline-run`.
 
 ### CD to GKE
 
@@ -703,9 +703,9 @@ Every route in one table: [`docs/design.md` §7](docs/design.md#7-api-contract-s
 | model-training | 72 | 92% | ≥ 80% |
 | model-deploy (recall-service) | 16 | 99% | ≥ 80% |
 | ml-workflow | 13 | 99% | ≥ 80% |
-| **9 Python services** | **509** | 89–99% | ≥ 80% each |
+| **9 Python services** | **511** | 89–99% | ≥ 80% each |
 | Pulumi program (`src/deployment/pulumi`, Pulumi mocks) | 14 | 90% | ≥ 80% |
-| frontend (Vitest + Testing Library) | 138 | 97.3% | ≥ 80% |
+| frontend (Vitest + Testing Library) | 139 | 97.3% | ≥ 80% |
 | browser end to end (Playwright, desktop + phone, axe) | 12 flows × 2 = 24 | | must pass |
 | HTTP system (`tests/system/`) | 6 | | must pass |
 
@@ -748,9 +748,10 @@ CI runs the same tools on every push and pull request, so a commit made without 
 |---|---|
 | App: sign in, the account sheet with a private family, that family on a phone | [`m5_signin_desktop.png`](docs/screenshots/m5_signin_desktop.png), [`m5_account_desktop.png`](docs/screenshots/m5_account_desktop.png), [`m5_private_family_phone.png`](docs/screenshots/m5_private_family_phone.png) (all M5 shots: [`docs/screenshots/README.md`](docs/screenshots/README.md#milestone-5)) |
 | App: model guesses kept apart from confirmed facts, and a guess confirmed in Review | [`m5_memories_unverified_desktop.png`](docs/screenshots/m5_memories_unverified_desktop.png), [`m5_review_confirm_desktop.png`](docs/screenshots/m5_review_confirm_desktop.png) |
-| Kubernetes scaling (1 node → 3 nodes for 6 api-service replicas → back to 1) | [`docs/examples/k8s_scaling.log`](docs/examples/k8s_scaling.log), recorded by `make k8s-scale-demo` on 2026-12-10 |
-| Coverage per suite | [Testing](#testing); the CI run page shows the same table once Actions runs again |
-| CI, CD and retrain runs on GitHub | none yet: Actions is blocked by a billing issue ([Known issues](#known-issues-and-limitations)) |
+| Kubernetes scaling (1 node → 3 nodes for 6 api-service replicas → back to 1) | [`docs/examples/k8s_scaling.log`](docs/examples/k8s_scaling.log), recorded by `make k8s-scale-demo` on 2026-12-10; repeated on the live cluster on 2026-12-15 (2 → 3 nodes): [`k8s_scaling_2026-12-15.log`](docs/examples/k8s_scaling_2026-12-15.log) |
+| Coverage per suite | [Testing](#testing); the CI run page shows the same table |
+| CI and CD runs on GitHub | [pull request with CI green](https://github.com/raadhayp/ac215_Reminisce/pull/1), [CI on `main`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49627889895), [the CD run it started](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49628608372) (build, `pulumi up`, smoke test on the public URL); `retrain.yml` has not run yet ([Known issues](#known-issues-and-limitations)) |
+| The live app, CI and CD runs, cluster status and scaling as images, and the QR code | [`m5_live_desktop.png`](docs/screenshots/m5_live_desktop.png), [`m5_ci_run.png`](docs/screenshots/m5_ci_run.png), [`m5_cd_run.png`](docs/screenshots/m5_cd_run.png), [`m5_gke_status.png`](docs/screenshots/m5_gke_status.png), [`m5_scaling.png`](docs/screenshots/m5_scaling.png), [`m5_qr.png`](docs/screenshots/m5_qr.png) ([details](docs/screenshots/README.md#milestone-5-evidence)) |
 
 **Milestone 4** (local `make run` in mock mode, synthetic families only; how to reproduce each
 one: [`docs/screenshots/README.md`](docs/screenshots/README.md)):
@@ -770,7 +771,7 @@ one: [`docs/screenshots/README.md`](docs/screenshots/README.md)):
 |---|---|
 | CI run page with the test and coverage summary | [`m4_ci_run.png`](docs/screenshots/m4_ci_run.png): [green CI run on `4129f21`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/47227629717), all 16 jobs, with the tests and coverage table the summary job writes to the run page. The first CI run on GitHub failed and caught a Linux-only upload-folder permission bug, fixed in `847fcd0` |
 | Playwright HTML report (artifact `playwright-report`) | [`m4_ci_playwright_report.png`](docs/screenshots/m4_ci_playwright_report.png): 22 of 22 passed (11 flows x desktop + phone) in CI |
-| CD run to Cloud Run, Milestone 4 (deploy + smoke test; CD to GKE has not run on GitHub) | [`m4_cd_run.png`](docs/screenshots/m4_cd_run.png): [CD run on `4129f21`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/47228316419) (build, migrate, deploy, smoke test) and the deployed recall-service serving the MLP; [first CD run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46816708140) (build, migrate, deploy, smoke test, all green; keyless via Workload Identity Federation); [automatic CD run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46820994666) started by a green CI run (`workflow_run`) |
+| CD run to Cloud Run, Milestone 4 (deploy + smoke test) | [`m4_cd_run.png`](docs/screenshots/m4_cd_run.png): [CD run on `4129f21`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/47228316419) (build, migrate, deploy, smoke test) and the deployed recall-service serving the MLP; [first CD run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46816708140) (build, migrate, deploy, smoke test, all green; keyless via Workload Identity Federation); [automatic CD run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46820994666) started by a green CI run (`workflow_run`) |
 | The app on Cloud Run after CD | [`m4_cloud_session_desktop.png`](docs/screenshots/m4_cloud_session_desktop.png) (an adaptive session; the served MLP gives the predicted chance), [`m4_cloud_ask_phone.png`](docs/screenshots/m4_cloud_ask_phone.png), [`m4_cloud_memories_desktop.png`](docs/screenshots/m4_cloud_memories_desktop.png); monitoring: [`m4_cloud_monitoring.png`](docs/screenshots/m4_cloud_monitoring.png) |
 | W&B v2-vs-v3 comparison | [`docs/examples/experiments_v2_v3.md`](docs/examples/experiments_v2_v3.md) (every v3 run links to W&B). The W&B project is private, so there is no public report; the comparison tables and figures are committed in that page |
 
@@ -796,12 +797,11 @@ Open items we know about at the end of Milestone 5 (December 15, 2026), so nobod
 
 | Area | Issue | Plan |
 |---|---|---|
-| CI/CD | GitHub Actions on our repository is blocked by an account billing issue, so CI has not run on `milestone5` (the last green CI run is Milestone 4's), and CD to GKE and `retrain.yml` have never run on GitHub; there is no run to show for them. `main` did not exist when they were written. Their steps were run from a laptop instead (`make deploy STEP=build`, `make k8s-up`, `make k8s-smoke`, `make pipeline-run`), and every suite passes locally ([Testing](#testing)) | fix billing, make `main` the default branch, merge `milestone5` through a pull request, and record the first CI, CD and retrain runs |
+| CI/CD | `retrain.yml` has never run on GitHub; its steps were run from a laptop instead (`make pipeline-run`) | run it once from the Actions page and record the run |
 | CI/CD | `retrain.yml` trains on the inputs recorded in `gs://<bucket>/datasets/sim-inputs/latest.json`; `make data-push` (or `make synth-push`) must run once to write that file before the workflow can run | run `make data-push` once with cloud credentials |
 | Deployment | The HTTPS name `<ip>.sslip.io` depends on sslip.io, a third-party DNS service, for the managed certificate; if it is down, the name does not resolve | a domain of our own (the Pulumi program takes one in place of sslip.io) |
-| Deployment | The cloud deployment (GKE, Cloud SQL, Cloud Run) is offline since Dec 15 because a Google Cloud billing problem suspended the project, so there is no live URL; GKE costs money while it exists, unlike Cloud Run, which scales to zero | `make k8s-up` recreates it ([Live deployment](#live-deployment)) |
-| Deployment | The Cloud Run fallback runs the code of its last `make deploy` (Milestone 4 unless redeployed), with no login; CD does not update it. It shares the Cloud SQL database with GKE, so a private family created through the GKE app would be visible to anyone through the Milestone 4 Cloud Run app | redeploy it at the current commit, or delete its services, before private families exist in the cloud ([`docs/deployment.md`](docs/deployment.md#cloud-run-deployment--fallback)) |
-| Deployment | No GKE screenshots: the evidence for the cluster is the recorded scaling log and the deploy scripts, not the Console | take `m5_gke_workloads.png` when the cluster is next up ([`docs/screenshots/README.md`](docs/screenshots/README.md)) |
+| Deployment | GKE costs money while it exists, unlike Cloud Run, which scales to zero | `make k8s-down` after grading; `make k8s-up` recreates it ([Live deployment](#live-deployment)) |
+| Deployment | The Cloud Run fallback runs Milestone 4 code with no login, on the same database as GKE, so its public access was removed on Dec 15: it would show private families to anyone | redeploy it at the current commit before making it public again ([`docs/deployment.md`](docs/deployment.md#cloud-run-deployment--fallback)) |
 | Uploads | Uploads are off on the public cloud demo by design (`PUBLIC_DEMO_UPLOADS` unset): sign-up is open, so anyone could otherwise store photos of real people. Real data stays out of the cloud (`REAL_IN_CLOUD=false`) | turn on only with consent, retention and abuse limits in place |
 | Monitoring | The dashboard, the 5xx alert and the request metrics cover Cloud Run, not GKE | GKE request metrics and an alert on the Ingress |
 | Security | IAM is not fully least-privilege: CD's `reminisce-deploy` account holds Kubernetes Engine Admin on the project and can administer `reminisce-run`'s IAM, so that `pulumi up` can create the cluster and the Workload Identity binding | narrower custom roles once the deployment stops changing |

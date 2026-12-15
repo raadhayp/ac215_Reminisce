@@ -45,19 +45,30 @@ function formatDate(value) {
   return value.endsWith('s') ? `the ${value}` : value
 }
 
+// Two different doubts: nobody in the family put this person in the memory (a guess), or the
+// family did but the name matches no one we know yet.
+function personDoubt(p) {
+  if (p.verified === false) return { mark: ' (unverified)', title: 'Not named by a family member' }
+  if (p.needs_confirmation) return { mark: ' ?', title: 'Needs confirmation by the family', hidden: true }
+  return null
+}
+
 function PeopleChips({ people }) {
   return (
     <ul className="chips" aria-label="People">
-      {people.map((p) => (
-        <li
-          key={p.id}
-          className={`chip ${p.is_focal ? 'chip--focal' : ''} ${p.needs_confirmation ? 'chip--unsure' : ''}`}
-          title={p.needs_confirmation ? 'Needs confirmation by the family' : undefined}
-        >
-          {p.name}
-          {p.needs_confirmation && <span aria-hidden="true"> ?</span>}
-        </li>
-      ))}
+      {people.map((p) => {
+        const doubt = personDoubt(p)
+        return (
+          <li
+            key={p.id}
+            className={`chip ${p.is_focal ? 'chip--focal' : ''} ${doubt ? 'chip--unsure' : ''}`}
+            title={doubt?.title}
+          >
+            {p.name}
+            {doubt && <span aria-hidden={doubt.hidden}>{doubt.mark}</span>}
+          </li>
+        )
+      })}
     </ul>
   )
 }
