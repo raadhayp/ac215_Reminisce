@@ -1,138 +1,240 @@
 # Milestone 5 video script (6 minutes)
 
-A draft for the final video: 6:00 at a calm speaking pace (about 140 words a minute). Each
-part lists what is on screen and what is said. The architecture figure in
-[`design.md` §3](design.md#3-solution-architecture) is the anchor: every technical part
-zooms into one box of it. Record at 1080p (the spec's minimum is 720p) and export MP4.
+The final video: 6:00 at a calm 140 words a minute. **Spoken text: 797 words** (only the
+`>` quoted lines; counted with the command at the end). Each part says exactly what is on
+screen. The shot-by-shot recording plan, with pre-flight and fallbacks, is in
+[`m5_demo_checklist.md`](m5_demo_checklist.md).
 
-Audience: the course staff, who have not seen the project. They should leave knowing the
-problem, why the constraints shaped the system, that the class's tools are used for real,
-and what the evaluation found.
+**Audience:** Pavlos and the other TFs, who have never seen the project. They should leave
+knowing the human problem, the three constraints that shaped every decision, how the pieces
+fit, and what our evaluation found, including where it failed.
 
-| Part | Time | Length |
-|---|---|---|
-| 1. The problem and the people | 0:00–1:00 | 1:00 |
-| 2. The system, box by box | 1:00–3:00 | 2:00 |
-| 3. How it solves the problem (live demo) | 3:00–5:00 | 2:00 |
-| 4. What we learned, challenges | 5:00–5:45 | 0:45 |
-| 5. Close | 5:45–6:00 | 0:15 |
+**Story arc:** a memory a photo cannot hold → three constraints → the decisions they forced →
+the system, box by box → a demo that proves *guess vs. confirmed* and *recall scheduling* →
+what evaluation found → challenges and next steps.
 
----
+**Honesty rules for this video.** Our Google Cloud billing is suspended this week, so the
+cluster and Cloud SQL are down. The demo runs the same containers locally
+(`FRONTEND_PORT=3001 make run`, `http://localhost:3001`), and the script says so. The GKE
+deployment is shown only through evidence already in the repo (the recorded scaling log, the
+Pulumi program, the Milestone 4 CI screenshot). CD to GKE and `retrain.yml` are configured but
+have not run on GitHub (Actions was blocked by billing,
+[`README.md`](../README.md#known-issues-and-limitations)), so the script never says CD deployed
+the cluster: it says Pulumi builds it, and the CI screenshot is captioned as the Milestone 4
+run. The app runs in mock mode, so Ask replays recorded model answers; the answer's fine print
+says so on screen, and we do not hide it.
 
-## 1. The problem and the people (0:00–1:00)
+Every number spoken has its source in an HTML comment next to it.
 
-**On screen:** a family photo on a table, then the app's Memories view on a phone.
+| Part | Time | Words | What it answers (TF feedback) |
+|---|---|---|---|
+| 1. A memory a photo can't hold | 0:00–0:45 | 104 | the problem, the user |
+| 2. Three constraints, three decisions | 0:45–1:36 | 119 | constraints → synthetic data, healthy baseline, provenance |
+| 3. The system, box by box | 1:36–3:08 | 215 | why each technology, how they fit; deployment and scaling in ~15 s |
+| 4. Demo (local) | 3:08–4:58 | 221 | guess vs. confirmed, database and index side effects, scheduling |
+| 5. What evaluation found, challenges | 4:58–5:52 | 123 | methods to evaluate memory outcomes; challenges and solutions |
+| 6. Close | 5:52–6:00 | 15 | |
 
-> Everyone forgets. Remembering shared moments, and talking about them with family, gets
-> harder with age, and much harder with cognitive decline. Looking at old photos together
-> helps, but it usually depends on one relative who knows the stories, and nobody keeps
-> track of which memories come back easily and which need a nudge.
->
-> Reminisce is a memory companion. Families upload photos and voice notes about shared
-> memories. A companion sits with the person for a short recall session. The family can see
-> how practice is going and plan the next one.
->
-> Two constraints shaped everything. First, we cannot use real memories of people with
-> dementia: that is private health data, and we have no clinical partner. So healthy adults
-> are our baseline and our first real users, and decline is the motivation. Second, nothing
-> the system guesses may ever be presented as something the family said. And Reminisce is
-> not a medical device: it makes no diagnosis.
-
-## 2. The system, box by box (1:00–3:00)
-
-**On screen:** the architecture figure; zoom into each box as it is named.
-
-**Ingestion (1:00–1:30).** Zoom: data-collector, data-processor, the models.
-
-> An upload goes through a pipeline: Whisper transcribes the voice note with word timings, a
-> vision model describes the photo, and a language model extracts who, where and when, each
-> field tagged with its source. A provenance layer keeps three kinds of fact apart: verified,
-> in the family's own words; unverified, a model's guess; and conflicts, when two relatives
-> disagree. Everything lands in Postgres with pgvector as a memory graph, scoped to one
-> family in every query.
-
-**Retrieval and Ask (1:30–1:50).** Zoom: api-service, the chat model.
-
-> Each memory becomes one searchable chunk with a local embedding model. Ask answers a
-> question only from the family's retrieved memories, cites them, and says "no memory found"
-> instead of inventing one.
-
-**Synthetic data and the recall model (1:50–2:35).** Zoom: synthetic-generator,
-session-simulator, model-training, Vertex AI, W&B.
-
-> The core model predicts whether a person will recall a memory on their own if we cue it
-> now. That needs recall histories over weeks, which we cannot collect from patients. So we
-> built them. A generator plans 300 families in code and has three different language
-> models, from OpenAI, Anthropic and Google, write their stories with a persona per
-> relative. A simulator with hidden ground truth plays out 332 people, healthy to moderate
-> decline, under three different forgetting curves: over 400,000 cues. We compared six model
-> families with a selection rule written before the experiments; an MLP won. It trains in a
-> Vertex AI pipeline, is tracked in Weights & Biases, and is only promoted if it beats the
-> baseline and the current production model and stays calibrated.
-
-**Deployment, CI/CD (2:35–3:00), about 15 seconds of the M5 work.** Zoom: GitHub Actions,
-GKE.
-
-> Every push runs more than 650 tests with an 80% coverage gate. A merge to main deploys to
-> Kubernetes on Google Cloud with Pulumi: the cluster scaled from one to three nodes when we
-> pushed six API replicas, and back down. New data or model code retrains automatically,
-> behind the same gate.
-
-## 3. How it solves the problem, live (3:00–5:00)
-
-**On screen:** the live app over HTTPS (desktop, then a phone for the session).
-
-1. **Upload (3:00–3:20).** A photo, a few sentences, a voice note; consent checkboxes.
-   > The family writes in their own words. That is the only thing treated as fact.
-2. **Review (3:20–3:40).** Confirm one model guess; show the verified badge appear.
-   > The model guessed "Lily was seven". A relative confirms it, and only then does it
-   > become a verified fact, credited to them. It can be undone.
-3. **Ask (3:40–4:00).** A suggested question; open a cited memory.
-   > Answers come only from this family's memories, with the memories used.
-4. **Session (4:00–4:30).** Adaptive session: the photo, the open prompt, one hint, record
-   the outcome.
-   > The recall model picks the memory most worth practising now. Hints are built only from
-   > verified facts, from general to specific.
-5. **Progress and Schedule (4:30–5:00).** The session's report card; the suggested next
-   session.
-   > A caregiver sees, memory by memory, what came back on its own and what needed a hint,
-   > and when to practise next. This is our own evaluation of recall support: unaided rate,
-   > hint cost, response time, coverage, not a score of the person.
-
-## 4. What we learned, challenges (5:00–5:45)
-
-**On screen:** one slide with three rows: challenge, what we did, result.
-
-> Three challenges stood out.
->
-> No real longitudinal data: we built a simulator with hidden ground truth, and tested
-> the model against forgetting curves it does not assume.
->
-> Models that make things up: the provenance layer, family review, and answers that cite or
-> refuse.
->
-> Real people, real privacy: consent per upload, every query scoped to one family, private
-> families visible only to their members, and real pilot data kept out of the cloud.
->
-> And one honest finding: ten healthy adults saw their photos again after about three weeks
-> and recalled all fifty memories on their own. Both our simulator and our earlier model
-> under-predicted them. That healthy baseline is exactly what calibrating on real people
-> needs next.
-
-## 5. Close (5:45–6:00)
-
-**On screen:** the QR code and the URL; team names.
-
-> Reminisce: families keep their memories, in their own words, and practise them together.
-> Try it at the link. Thank you.
+Suggested split for two presenters: Raadhay parts 1, 2 and 6 (the opening memory is his);
+Zani parts 3 to 5. One narrator also works.
 
 ---
 
-## Recording checklist
+## 1. A memory a photo can't hold (0:00–0:45)
 
-- Cloud SQL is running (`make cloud-resume`) and the cluster is healthy (`make k8s-status`);
-  open the app once before recording so nothing is cold.
-- Use a sample family (for example the Russo family) for the demo; never real pilot data.
-- Screen at 1920×1080, browser zoom 110%, dark mode off for contrast.
-- The architecture figure is exported large enough to zoom into each box without blur.
-- Send the draft to the TF before the final export.
+**On screen (0:00–0:15):** Raadhay's own move-in-day photo, full screen, slow push in.
+No title card yet. *(His own photo and words, from the team recording session of 20 Oct;
+swap in any personal photo if he prefers.)*
+
+> This is my move-in day at Harvard, with my mom and dad. The photo shows three people on a
+> sidewalk. It doesn't show what I remember: the moment they left, and I thought, this is it,
+> I'm on my own.
+
+**On screen (0:15–0:45):** title card "Reminisce: a memory companion", then a 3-second
+silent pan over the app's Memories view (Okafor family) at `localhost:3001`.
+
+> Photos keep the scene; people keep the story, and the story fades, with age and faster with
+> dementia. Looking at photos together depends on the one relative who knows the stories.
+>
+> Reminisce is a memory companion. Families add photos and voice notes in their own words, a
+> companion runs short recall sessions, and the family sees what's coming back and when to
+> practise next.
+
+## 2. Three constraints, three decisions (0:45–1:36)
+
+**On screen:** one slide, three rows appearing one at a time:
+`Constraint → Decision` — *No patient data → healthy baseline + synthetic families + a
+simulator* · *No recall history → simulate it, with hidden ground truth* · *Models make
+things up → provenance: verified, unverified, conflict*. Footer: "Not a medical device. No
+diagnosis."
+
+> Three constraints shaped every decision.
+>
+> One: we can't collect memories from people with dementia. That's private health data, and
+> we have no clinical partner. So healthy adults are our baseline and our first real users:
+> ten people gave us fifty photo memories with voice notes. <!-- 10 people, 50 memories: docs/m3_results.md §1 (data-v3) -->
+> Decline is the motivation, and the model is built for the whole spectrum.
+>
+> Two: a recall model needs weeks of history per person, which nobody has. So we generate it:
+> synthetic families, and a simulator with hidden ground truth we can score against.
+>
+> Three: models make things up, and a made-up memory is worse than none. So nothing a model
+> guesses is ever shown as something the family said. And Reminisce makes no diagnosis.
+
+## 3. The system, box by box (1:36–3:08)
+
+**On screen:** the architecture figure from [`design.md` §3](design.md#3-solution-architecture)
+(rendered Mermaid, exported at 1920 px wide). Zoom into each box as it is named; a lower-third
+label names the box.
+
+**Ingestion and the memory graph (1:36–2:01).** Zoom: data-collector → data-processor →
+Model adapters → PostgreSQL 17 + pgvector.
+
+> An upload goes to the data processor. Whisper transcribes the voice note, a vision model
+> describes the photo, and a language model extracts who, where and when, each tagged with its
+> source. Family words are verified; model output is not. Postgres with pgvector holds the
+> graph and the search index together, and every query is scoped to one family.
+
+**Retrieval and Ask (2:01–2:11).** Zoom: api-service → Chat model.
+
+> Each memory becomes one chunk, embedded by a small local model: no GPU, no cost. Ask answers
+> only from those chunks, with citations.
+
+**Synthetic data and the recall model (2:11–2:50).** Zoom: the "Offline: data and training"
+box: synthetic-generator → session-simulator → model-training → W&B → recall-service.
+
+> For training data, models from OpenAI, Anthropic and Google write 299 synthetic families, <!-- 299 of 300 kept, three providers: README.md, "Scale the synthetic data about 10x" row -->
+> with a persona per relative. The simulator plays out 332 people, healthy to moderate
+> decline, under three forgetting curves: over 400,000 recall attempts. We wrote the selection <!-- 332 people / 403,264 cues: README.md "The recall model" table; profiles and three rules: docs/synthetic_data.md (Profiles, Forgetting rules) -->
+> rule before the experiments and compared six model families. An MLP won: test AUC 0.675, <!-- six families, rule first: docs/model_selection.md; MLP test AUC 0.675, ECE 0.011, ceiling 0.730: README.md "The recall model" table -->
+> against a ceiling of 0.73, and well calibrated, because sessions use the probability itself.
+> A Vertex AI pipeline retrains it, tracked in Weights and Biases, and promotes it only if it
+> beats the baseline and production. <!-- gate: docs/model_selection.md "The deploy gate" -->
+
+**Deployment (2:50–3:08), the Milestone 5 work, kept to about 15 seconds.** Cut to
+[`deployment.md`](deployment.md#the-cluster)'s cluster diagram, then a terminal scrolling
+[`examples/k8s_scaling.log`](examples/k8s_scaling.log) (pause on the four `Pending` pods,
+then on the three `Ready` nodes). Corner insets: [`screenshots/m4_ci_run.png`](screenshots/m4_ci_run.png)
+captioned "CI, Milestone 4 run" and [`src/deployment/pulumi/workloads.py`](../src/deployment/pulumi/workloads.py)
+in an editor.
+
+> Over 650 tests guard it, every suite above 80% coverage. A Pulumi program builds our GKE <!-- 494 + 14 + 132 + 22 + 6 = 668 tests; 89-99% per suite: README.md "Testing" table -->
+> cluster; here, six API replicas forced two new nodes, then <!-- 6 replicas, 1 -> 3 nodes and back: docs/deployment.md "Scaling", docs/examples/k8s_scaling.log -->
+> scaled back. Our cloud billing is paused this week, so the demo runs these containers
+> locally.
+
+## 4. Demo, running locally (3:08–4:58)
+
+**On screen:** the app at `http://localhost:3001`, browser at 1920×1080, zoom 110%, light
+theme. Family picker already set to **The Okafor family** (a synthetic sample family; never
+open the picker on camera, it also lists the local pilot families). A small corner tag for the
+whole part: "Running locally, mock mode: same containers as the GKE deployment".
+
+**4.1 Memories (3:08–3:24).** Family view → **Memories** tab → open the card **Mom Becomes a
+Citizen**. In the sheet, point at the conflict block (1992 — Emeka Okafor, 1993 — Ada Bell),
+the ✓ *Verified: what the family told us* list and the ○ *Unverified: model suggestions,
+never used as fact* list.
+
+> This is the Okafor family, a synthetic sample. Ticks are what relatives told us. Dashed
+> rings are model guesses, never used as fact. And Emeka says Mom became a citizen in 1992;
+> Ada says 1993.
+
+**4.2 Ask (3:24–3:39).** Close the sheet → **Ask** tab → type `When did Mom become a
+citizen?` → Enter. Then type `What kind of car did Grandpa drive in Lagos?` → Enter.
+
+> Ask, and the answer keeps both years instead of picking one, and cites the memory. Ask
+> about something nobody shared, and it says so, without calling a model.
+
+**4.3 Review (3:39–3:59).** **Review** tab → "Who is reviewing?" → **Ada Bell (daughter)**.
+Under *Details the models suggested*, on the card **Mom Becomes a Citizen** — "The AI read
+this into the notes: *Afterward, the family celebrated with jollof rice at home.*" — click
+**Confirm**. Hold on the toast, then scroll to *Recently confirmed*: "Detail: … — confirmed by
+Ada Bell" with **Undo**.
+
+> In Review, Ada sees what the AI read into the notes: jollof rice at home afterwards. She
+> confirms it. That never flips the model's guess. It adds a new verified fact, credited to
+> Ada, logged, and she can undo it.
+
+**4.4 Search, the index side effect (3:59–4:12).** **Search** tab → type `the day she became
+a citizen` → **Search** → on the first result (Mom Becomes a Citizen) open **Retrieved chunk
+text**; highlight the new line `- detail: Afterward, the family celebrated with jollof rice at
+home.` under *Verified facts*, and `Summary (model-written, unverified)` below it.
+
+> In the same database transaction, the memory's search chunk is rebuilt. The detail now sits
+> under verified facts, so search and Ask can use it.
+
+**4.5 Session (4:12–4:34).** Switch the role to **Sessions** → **Session** tab → Session type
+**Adaptive** → **Start a session**. On the first cue point at the model note ("Predicted
+chance of remembering unaided: NN%. Starts at the open prompt. Model `mlp-sim-…`"). Click
+**Show the next hint** once → **Remembered with a hint** → resonance **High** → **Save and
+continue**. Second cue: **Remembered on their own** → **Medium** → **Save and continue** →
+**End session**.
+
+> A session. The recall model picks which memory to cue and shows its prediction. We start at
+> an open prompt; hints are built only from verified facts. One hint here. The next memory came
+> back on its own.
+
+**4.6 Progress (4:34–4:46).** **Progress** tab → the *Session by session* report card for
+Session 1 → under *Memory by memory*, click the memory practised with a hint; the sheet shows
+"Predicted chance of remembering it on their own now" and the attempt.
+
+> Progress is the caregiver's view: what came back on its own, hints needed, response time,
+> and per memory, the model's prediction now. It describes practice, not the person.
+
+**4.7 Schedule (4:46–4:58).** **Schedule** tab → the *Suggested next session* card: the date
+two days out, "At least 2 days after the last practice session…", and *memories due* with
+their reasons ("not practised yet", "predicted recall 0.xx is below 0.6").
+
+> Schedule suggests the next session at least two days out, so memories can settle, and lists <!-- MIN_GAP_DAYS = 2, TARGET_P 0.6: src/api-service/schedule.py; docs/design.md Flow 3 -->
+> what's due and why: never practised, or predicted recall below 0.6.
+
+## 5. What evaluation found, challenges (4:58–5:52)
+
+**On screen (4:58–5:35):** a three-row slide, *Per session · Across simulated people · Real
+people*, with the numbers appearing as spoken; then
+[`examples/figures/trajectory.png`](examples/figures/trajectory.png) for one second.
+
+> Does it help? We evaluate at three levels. Per session: the report card. Across
+> simulated people: adaptive against fixed order on the same people. Our pre-registered policy
+> lost, and we report it; the version we ship wins by only 0.002. On real people: our ten <!-- pre-registered -0.271, selection-only +0.002 [+0.001, +0.003]: README.md "The recall model" bullets and table -->
+> healthy adults saw their photos again after almost three weeks, and all fifty memories came back <!-- 50/50 unaided after 18.4-20.5 days; M3 model mean p 0.512; simulator healthy baseline 0.44: README.md "Evaluation", docs/design.md §11 -->
+> unaided. Our earlier model predicted half; the simulator 44 percent. That's what a healthy
+> baseline is for: it shows where calibration must start.
+
+**On screen (5:35–5:52):** slide, two columns *Challenge → What we did*: no longitudinal data
+→ simulator with hidden truth, tested on forgetting curves the model doesn't assume · models
+that make things up → provenance, family review, cited answers · privacy → consent per upload,
+private families, pilot data out of the cloud app.
+
+> Our hardest challenges: no recall data, so a simulator, tested on forgetting curves the
+> model doesn't assume; and privacy, so consent per upload, private families, and pilot data
+> kept out of the cloud app. Next: calibrate on real sessions.
+
+## 6. Close (5:52–6:00)
+
+**On screen:** the Okafor *Memories* view behind a title card: "Reminisce · Raadhay Patel
+and Zani Xu · github.com/raadhayp/ac215_Reminisce". No QR code: the public URL is down while
+billing is suspended.
+
+> Reminisce: families keep their memories in their own words, and practise them together.
+> Thank you.
+
+---
+
+## Word count
+
+797 spoken words (5:41 at 140 wpm; the rest is click time in the demo). Recount after any
+edit (strips the citation comments):
+
+```bash
+grep '^>' docs/m5_video_script.md | sed -e 's/<!--.*-->//g' -e 's/^> *//' | wc -w
+```
+
+## Recording notes
+
+- Record at 1920×1080 (the spec's minimum is 720p), export MP4 (H.264, AAC).
+- Record the demo (part 4) as one continuous take if possible; it is the part graded for
+  "demo quality". Narrate over it afterwards if the timing slips.
+- Only synthetic families on screen. The pilot families are loaded locally; never open the
+  family picker on camera.
+- Send the draft to Patrick (TF) before the final export, as he offered on 4 Dec.
