@@ -34,3 +34,8 @@ enforced and the test that proves it (all run in `make test` / `make test-fronte
 - "Wrong photo" retires every fact from a voice note added after its photo, including a copy a
   reviewer confirmed; for a voice note uploaded together with the photo, a confirmed copy stays.
 - Merging a person moves links and sources, but `person` facts keep the old name as their value.
+- Existing chunks are rebuilt only on the next review decision or upload, so a database ingested
+  before the `event-v3` template keeps the old text until then; re-ingest (`make clean && make run`)
+  to apply it everywhere.
+- The Memories card marks a guessed date and place; the people chips on the card are not marked
+  (the search chunk marks guessed people).

@@ -54,7 +54,7 @@ That gap is humbling, and shows what to calibrate next.
 
 ## From a laptop to the cloud
 
-The app runs on a laptop with one command and no paid AI accounts. We also deployed it to Google Cloud with Kubernetes, which adds computers as demand grows: asked for six copies of the backend, it went from one machine to three, then back to one. We have since switched the cluster off to save money; one command rebuilds it. Over 600 automated tests check the code, and a retrained model replaces the old one only if it predicts better and its percentages still match reality. The [full architecture diagram](figures/architecture.png) shows every piece.
+The app runs on a laptop with one command and no paid AI accounts. We also deployed it to Google Cloud with Kubernetes, which adds computers as demand grows: asked for six copies of the backend, it went from one machine to three, then back to one. This week the cloud copy is offline because of a billing problem; one command rebuilds it. Over 600 automated tests check the code, and a retrained model replaces the old one only if it predicts better and its percentages still match reality. The [full architecture diagram](figures/architecture.png) shows every piece.
 
 ## Impact and honest limits
 

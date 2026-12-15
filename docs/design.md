@@ -131,7 +131,7 @@ Cloud SQL, storing every model output as an unverified guess until a family memb
 in the Review queue; Ask retrieves only this family's chunks with pgvector and lets
 gpt-6.1-terra answer from them, with citations. Offline, the synthetic generator's
 DVC-versioned datasets feed the Vertex AI pipeline, whose gate alone can promote a recall model
-for recall-service, and GitHub Actions tests every push and deploys to GKE with Pulumi.
+for recall-service, and GitHub Actions tests every push and is configured to deploy to GKE with Pulumi (not yet run on GitHub).
 (PNG for slides: [`figures/architecture.png`](figures/architecture.png).) The component view
 below is the same system as text.
 
