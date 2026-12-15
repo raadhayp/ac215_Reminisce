@@ -330,7 +330,7 @@ Full input → output for every family: [`examples/retrieval_example.json`](exam
 - **Model responses are cached by content hash.** Transcripts, scene descriptions and extractions are keyed by sha256 of the input plus the model ID, so re-ingesting replays the same outputs instead of sampling new ones.
 - **Processing order is fixed.** Items are processed in registration order, and linking takes a per-family lock.
 
-One known source of change: the "recent" life period is relative to today, so a memory can move from "recent" to "midlife" when a year passes, which changes its chunk. The check would flag it, and the fix is a baseline refresh.
+One known source of change: the "recent" life period is relative to today, so a memory can move from "recent" to "midlife" when a year passes, which changes its chunk. The check would flag it, and the fix is a baseline refresh. Re-recording the cached model responses changes the chunks too: the baseline was last refreshed after the seed set was re-recorded with gpt-6.1-terra on 2 December 2026 (the `event-v3` template left the seed chunks byte-identical).
 
 ## Schema overview
 
