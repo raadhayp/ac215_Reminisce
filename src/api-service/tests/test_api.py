@@ -65,6 +65,32 @@ def test_family_scoping_returns_404(client, seeded):
     assert {f["id"] for f in client.get("/families").json()} == {"fam-a", "fam-b"}
 
 
+def test_memory_people_are_verified_only_when_a_family_member_named_them(client, seeded, settings):
+    event, _ = seeded["fam-a"]["beach"]
+
+    def verified():
+        people = client.get(f"/families/fam-a/memories/{event}").json()["people"]
+        return {p["name"]: p["verified"] for p in people}
+
+    def set_person(**change):
+        with db.connect(settings) as conn:
+            db.execute(
+                conn,
+                """UPDATE facts SET value = %(value)s, source = %(source)s, verified = %(ok)s
+                   WHERE family_id = %(family_id)s AND event_id = %(e)s AND field = 'person'
+                     AND value IN ('Bob A', 'Bobby')""",
+                family_id="fam-a",
+                e=event,
+                **change,
+            )
+
+    assert verified() == {"Ann Focal": True, "Bob A": True}
+    set_person(value="Bobby", source="family_upload", ok=True)  # a nickname still counts
+    assert verified()["Bob A"] is True
+    set_person(value="Bob A", source="transcript", ok=False)  # only a voice note mentions him
+    assert verified() == {"Ann Focal": True, "Bob A": False}
+
+
 def test_families_open_on_a_hand_made_family(client, settings):
     with db.connect(settings) as conn:
         for fam, name in [("gen-v3-060", "Adaeze's friends"), ("fam-okafor", "The Okafor family")]:

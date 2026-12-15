@@ -131,7 +131,7 @@ def memories(conn: psycopg.Connection, family_id: str, event_id: str | None = No
     ids = [e["id"] for e in events]
     people = db.fetch_all(
         conn,
-        """SELECT ep.event_id, p.id, p.canonical_name, p.needs_confirmation, p.is_focal
+        """SELECT ep.event_id, p.id, p.canonical_name, p.aliases, p.needs_confirmation, p.is_focal
            FROM event_people ep JOIN people p ON p.id = ep.person_id
            WHERE p.family_id = %(family_id)s AND ep.event_id = ANY(%(ids)s)
            ORDER BY p.is_focal DESC, p.canonical_name""",
@@ -166,6 +166,9 @@ def memories(conn: psycopg.Connection, family_id: str, event_id: str | None = No
         ids=ids,
     )
     by_event: dict = defaultdict(lambda: {"people": [], "media": [], "facts": []})
+    # Who a family member named in each memory; anyone else comes from a model or a voice note
+    # (the same rule as the search chunk's People line).
+    named = {(f["event_id"], f["value"]) for f in facts if f["field"] == "person" and f["verified"]}
     for p in people:
         by_event[p["event_id"]]["people"].append(
             {
@@ -173,6 +176,9 @@ def memories(conn: psycopg.Connection, family_id: str, event_id: str | None = No
                 "name": p["canonical_name"],
                 "needs_confirmation": p["needs_confirmation"],
                 "is_focal": p["is_focal"],
+                "verified": any(
+                    (p["event_id"], n) in named for n in [p["canonical_name"], *p["aliases"]]
+                ),
             }
         )
     for m in media:

@@ -85,6 +85,20 @@ describe('GraphTab (Memories)', () => {
     expect(given).toHaveTextContent('Jul 1958 (unverified)')
     expect(guess).not.toHaveTextContent('1958 (unverified)')
   })
+
+  it('marks a person no family member named as unverified', async () => {
+    const people = [
+      { id: 'p1', name: 'Rosa', is_focal: true, needs_confirmation: false, verified: true },
+      { id: 'p2', name: 'Sam', is_focal: false, needs_confirmation: false, verified: false },
+      { id: 'p3', name: 'Lou', is_focal: false, needs_confirmation: true, verified: true },
+    ]
+    mockFetch({ 'GET /families/f/memories': [{ ...MEMORY, people }], 'GET /families/f/people': PEOPLE })
+    render(<GraphTab familyId="f" />)
+    const card = await screen.findByRole('button', { name: /Picnic by the lake/ })
+    expect(within(card).getByText('Rosa')).toHaveTextContent(/^Rosa$/)
+    expect(within(card).getByText('Sam')).toHaveTextContent('Sam (unverified)')
+    expect(within(card).getByText('Lou')).toHaveTextContent(/^Lou \?$/)
+  })
 })
 
 describe('SearchTab', () => {
