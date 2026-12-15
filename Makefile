@@ -31,7 +31,7 @@ REQUIRE_GCS := $(LOAD_ENV); if [ -z "$$GCS_BUCKET" ] || [ ! -f "$$GOOGLE_APPLICA
   echo "skipping: set GCS_BUCKET and GOOGLE_APPLICATION_CREDENTIALS (a key file outside the repo) in .env"; \
   exit 0; fi
 
-.PHONY: help setup run down clean logs test lint lock demo export-sample warm-cache \
+.PHONY: help setup run down clean logs test lint lock demo demo-reset export-sample warm-cache \
 	test-frontend test-e2e test-system cicd-setup synth-estimate e3-vertex \
         synthetic-media synth synth-validate synth-push e2e-generated repro-check calibrate \
         intake data-pull data-push simulate simulate-to-db feature-parity train experiments \
@@ -101,6 +101,18 @@ lock:  ## Re-resolve every uv.lock after editing a pyproject.toml
 
 demo:  ## Run one retrieval query per family against the running API
 	API_URL=http://localhost:$(API_HOST_PORT) uv run --script scripts/retrieval_demo.py
+
+# One transaction around scripts/demo_reset.sql: ROLLBACK (dry run) unless CONFIRM=1. Then the
+# collector (seed set only, no real data) and one processor batch re-ingest the seed families.
+demo-reset:  ## Reset seed families to a fresh ingest, drop test accounts [FAMILY=fam-okafor] (dry run; CONFIRM=1 applies)
+	@[[ "$(FAMILY)" =~ ^[a-z0-9,-]*$$ ]] || { echo "FAMILY takes family ids, e.g. fam-okafor or fam-okafor,fam-russo"; exit 1; }
+	@{ echo "BEGIN; SET LOCAL demo_reset.families = '$(FAMILY)';"; cat scripts/demo_reset.sql; \
+	  echo "$(if $(CONFIRM),COMMIT,ROLLBACK);"; } | docker compose exec -T postgres \
+	  sh -c 'psql -X -q -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+	@$(if $(CONFIRM),,echo "Dry run: nothing changed. Run again with CONFIRM=1 to apply."; exit 0;) \
+	docker compose run --rm --no-deps -e SYNTHETIC_SETS=seed -e REAL_DIR=/nonexistent data-collector && \
+	docker compose run --rm --no-deps -e PROCESSOR_MODE=batch data-processor && \
+	echo "Done: seed families re-ingested. Reload the browser."
 
 export-sample:  ## Export one processed photo + voice note to docs/examples/sample_ingestion/
 	uv run --script scripts/export_sample.py
