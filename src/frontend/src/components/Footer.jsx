@@ -29,7 +29,9 @@ export default function Footer() {
             <dt>Models</dt>
             <dd>
               {r.models.transcribe} · {r.models.vlm} · {r.models.embedding}
-              {r.models.mock_models === 'true' && <span className="tag">mock mode</span>}
+              {r.models.mock_models === 'true' && (
+                <span className="tag">Demo mode: photos and voice notes use recorded AI responses</span>
+              )}
             </dd>
           </div>
           <div>

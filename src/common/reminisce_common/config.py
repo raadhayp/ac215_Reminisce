@@ -97,6 +97,9 @@ class Settings(BaseSettings):
     chat_model: str = ""
     chat_top_k: int = 5
     chat_min_score: float = 0.62
+    # With PUBLIC_DEMO=true, live Ask calls per UTC day (per api-service process), because
+    # anyone can ask and each call costs money. 0: the public demo never calls a model.
+    public_demo_chat_daily_limit: int = 0
 
     git_commit: str = "unknown"
 

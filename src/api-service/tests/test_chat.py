@@ -280,11 +280,29 @@ def test_unknown_family_and_bad_input(client):
         assert response.status_code == 422
 
 
-def test_public_demo_answers_offline_and_saves_nothing(client, live, env):
+def test_public_demo_answers_offline_by_default_and_saves_nothing(client, live, env):
     env(PUBLIC_DEMO="true")
     body = ask(client)
     assert body["model"] == "template" and body["grounded"] is True
     assert live.calls == [] and messages("fam-a") == []
+
+
+def test_public_demo_calls_the_model_up_to_the_daily_limit(client, live, env, monkeypatch):
+    monkeypatch.setattr(chat, "_demo_calls", (None, 0))
+    env(PUBLIC_DEMO="true", PUBLIC_DEMO_CHAT_DAILY_LIMIT=2)
+    assert [ask(client)["source"] for _ in range(3)] == ["model", "model", "template"]
+    assert len(live.calls) == 2 and messages("fam-a") == []
+    assert not list(get_settings().cache_dir.rglob("*.json"))  # nothing a visitor asked is kept
+    monkeypatch.setattr(chat, "_demo_calls", (chat.date(2000, 1, 1), 2))  # a new day
+    assert ask(client)["source"] == "model"
+
+
+def test_public_demo_replays_a_recorded_answer_before_calling(client, live, env, monkeypatch):
+    monkeypatch.setattr(chat, "_demo_calls", (None, 0))
+    ask(client)  # recorded outside the demo
+    env(PUBLIC_DEMO="true", PUBLIC_DEMO_CHAT_DAILY_LIMIT=2)
+    assert ask(client)["source"] == "cached"
+    assert len(live.calls) == 1
 
 
 def test_logs_never_contain_the_question(client):

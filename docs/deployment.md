@@ -57,7 +57,7 @@ commit. How the code stays the same as locally and on Cloud Run:
   RuntimeDefault seccomp profile and mount no Kubernetes API token.
 
 The cluster serves the same synthetic families and the same settings as Cloud Run
-(`PUBLIC_DEMO=true`, `MOCK_MODELS=true`, no OpenAI key). On top of that, Milestone 5 accounts
+(`PUBLIC_DEMO=true`, `MOCK_MODELS=true` everywhere except Ask). On top of that, Milestone 5 accounts
 and private families work there: a private family is visible only to its members, and members
 may review and run sessions in it. Photo uploads stay off on the public demo, for private
 families too, unless `PUBLIC_DEMO_UPLOADS=true` (the Pulumi program does not set it).
@@ -232,8 +232,14 @@ These apply to both deployments.
   `data/raw/real` to the private bucket and mounts it on Cloud Run; we have not done that and do
   not plan to.
 - **Ground truth is never uploaded to the runtime folder and never mounted.**
-- **Mock models.** `MOCK_MODELS=true`: the cloud replays recorded responses and never calls
-  OpenAI. There is no OpenAI key in the cloud.
+- **Mock models, except Ask on GKE.** `MOCK_MODELS=true`: the cloud replays recorded responses.
+  On GKE, api-service alone gets `MOCK_MODELS=false` and an OpenAI key, so Ask can answer any
+  question. It replays a recorded answer when there is one and makes at most
+  `PUBLIC_DEMO_CHAT_DAILY_LIMIT` calls a day (Pulumi config `chatDailyLimit`, 200 in `prod`; 0
+  turns it off and needs no key). nginx also limits each visitor to 20 questions a minute. The key is the Secret Manager secret `openai-api-key`, which
+  Pulumi copies into a Kubernetes Secret at deploy time, like `db-password`; CD's service account
+  needs `secretAccessor` on it (`make k8s-setup` grants it if the secret exists). A new key
+  version reaches the pods at the next deploy followed by a restart of api-service.
 - **Public for the teaching staff.** On Cloud Run, `frontend`, `api-service` and
   `recall-service` allow unauthenticated requests and `data-processor` requires authentication.
   On GKE only the frontend is public; the API is reached through its `/api/` proxy. Only

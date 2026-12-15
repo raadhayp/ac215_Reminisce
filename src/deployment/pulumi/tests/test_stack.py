@@ -16,6 +16,7 @@ pulumi.runtime.set_all_config(
         "gcp:zone": "us-east1-b",
         "reminisce:bucket": "bkt",
         "reminisce:imageTag": "abc1234",
+        "reminisce:chatDailyLimit": "200",
         "reminisce:replicas": json.dumps({"api-service": 2}),
     }
 )
@@ -145,6 +146,21 @@ def test_database_pods_get_the_proxy_and_the_secret():
         for name in ("frontend", "recall-service"):
             assert "initContainers" not in pod(name)
             assert "POSTGRES_PASSWORD" not in env(name)
+
+    return pulumi.Output.all(*OUT["deployments"]).apply(check)
+
+
+@pulumi.runtime.test
+def test_only_api_service_gets_the_openai_key_and_a_daily_limit():
+    def check(_):
+        e = env("api-service")
+        assert e["OPENAI_API_KEY"] == {
+            "secretKeyRef": {"name": "openai-api-key", "key": "OPENAI_API_KEY"}
+        }
+        assert (e["MOCK_MODELS"], e["PUBLIC_DEMO_CHAT_DAILY_LIMIT"]) == ("false", "200")
+        for name in ("frontend", "recall-service", "data-processor"):
+            assert "OPENAI_API_KEY" not in env(name)
+        assert env("data-processor")["MOCK_MODELS"] == "true"
 
     return pulumi.Output.all(*OUT["deployments"]).apply(check)
 

@@ -382,11 +382,11 @@ sequenceDiagram
     API->>API: drop hits below 0.62
     alt no memory left
         API-->>FE: I don't have a memory about that yet, source not_found
-    else model allowed: key, consent, not mock, not public demo
+    else model allowed: key, consent, not mock, demo limit not reached
         API->>L: memories as quoted JSON with short ids m1..m5
         L-->>API: answer, cited ids, grounded
         API->>API: keep only ids retrieved for this question
-        API->>C: record the answer for replay
+        API->>C: record the answer for replay (not in the public demo)
         API-->>FE: answer, citations, source model
     else recorded answer exists for this question and these chunks
         API->>C: read by sha256 of prompt version, question, chunk texts, model
@@ -777,8 +777,8 @@ diagnostic claim follows from it.
 - **The public demo** (`PUBLIC_DEMO=true`) is read-only for the demo families: uploads and
   review decisions return 403. Members of a private family may review and run sessions on it,
   but uploads stay off for everyone unless `PUBLIC_DEMO_UPLOADS=true`, since sign-up is open
-  and photos of real people need consent, retention and abuse limits first. Ask never calls a
-  model and stores nothing, scheduling stores no free text, and a session's stop reason is
+  and photos of real people need consent, retention and abuse limits first. Ask calls
+  the model at most `PUBLIC_DEMO_CHAT_DAILY_LIMIT` times a day and stores nothing, scheduling stores no free text, and a session's stop reason is
   kept only if it is one the app sends. The deployed demo families are synthetic.
 - **No clinical claims.** Copy talks about practice and recall support; the generator's
   checks reject clinical wording in synthetic text.

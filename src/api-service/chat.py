@@ -15,8 +15,10 @@ Flow:
    that were not in the retrieved set are dropped, so the answer can only cite this family's
    retrieved memories.
 
-No external call (R12) when MOCK_MODELS=true, PUBLIC_DEMO=true, CHAT_MODEL or OPENAI_API_KEY
-is empty, or the family has not consented (families.allow_external_models). Then a recorded
+No external call (R12) when MOCK_MODELS=true, CHAT_MODEL or OPENAI_API_KEY is empty, or the
+family has not consented (families.allow_external_models). The public demo (PUBLIC_DEMO=true)
+prefers recorded answers and makes at most PUBLIC_DEMO_CHAT_DAILY_LIMIT calls a day. Without a
+call, a recorded
 answer is replayed from CACHE_DIR/<scope>/chat/ if one exists, else a template answer lists
 the top memories and their verified facts (model "template").
 
@@ -28,8 +30,10 @@ import hashlib
 import json
 import logging
 import re
+import threading
 import time
 import uuid
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -137,7 +141,8 @@ def _client():
     """An OpenAI client; only reached when an external call is allowed."""
     from openai import OpenAI
 
-    return OpenAI(api_key=get_settings().openai_api_key)
+    # Give up before the GKE load balancer does (30 s), so the visitor gets the fallback answer.
+    return OpenAI(api_key=get_settings().openai_api_key, timeout=20.0, max_retries=0)
 
 
 def call_model(question: str, hits: list[RetrievedMemory], model: str) -> dict:
@@ -189,15 +194,27 @@ def template_answer(hits: list[RetrievedMemory]) -> dict:
 
 
 def external_allowed(allow_external: bool) -> bool:
-    """True only if this question may be sent to CHAT_MODEL (consent, keys, mode, demo)."""
+    """True only if this question may be sent to CHAT_MODEL (consent, keys, mode)."""
     s = get_settings()
-    return bool(
-        allow_external
-        and not s.mock_models
-        and not s.public_demo
-        and s.chat_model
-        and s.openai_api_key
-    )
+    return bool(allow_external and not s.mock_models and s.chat_model and s.openai_api_key)
+
+
+# shortcut: counted in memory, so each api-service pod has its own limit and a restart resets
+# it; the budget on the OpenAI project is the hard cap. Count in Postgres if traffic grows.
+_demo_calls: tuple[date | None, int] = (None, 0)
+_demo_lock = threading.Lock()
+
+
+def take_demo_call() -> bool:
+    """Use one of today's live calls in the public demo; False once the limit is reached."""
+    global _demo_calls
+    today = datetime.now(UTC).date()
+    with _demo_lock:
+        used = _demo_calls[1] if _demo_calls[0] == today else 0
+        if used >= get_settings().public_demo_chat_daily_limit:
+            return False
+        _demo_calls = (today, used + 1)
+        return True
 
 
 def any_opted_out(conn: psycopg.Connection, family_id: str, hits: list) -> bool:
@@ -233,11 +250,18 @@ def answer_question(
     model = get_settings().chat_model
     path = cache_path(family_scope(conn, family_id), cache_key(question, hits, model), model)
     raw, source = None, "model"
-    if external_allowed(allow_external) and not any_opted_out(conn, family_id, hits):
+    demo = get_settings().public_demo
+    if (
+        external_allowed(allow_external)
+        and not (demo and path.is_file())
+        and not any_opted_out(conn, family_id, hits)
+        and (not demo or take_demo_call())
+    ):
         try:
             raw = call_model(question, hits, model)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(raw, indent=2, sort_keys=True) + "\n")
+            if not demo:  # strangers' questions are not stored, and the cloud cache is read-only
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps(raw, indent=2, sort_keys=True) + "\n")
         except Exception as exc:  # any model failure falls back to cache/template, never a 500
             log(
                 logger,

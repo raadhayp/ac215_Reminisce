@@ -10,7 +10,7 @@ import { PageHeader } from '../components/PageHeader.jsx'
 import { Sheet } from '../components/Sheet.jsx'
 import { Async, Empty, ErrorState, Loading } from '../components/States.jsx'
 import { MemoryDetail } from './GraphTab.jsx'
-// The same questions have recorded answers (scripts/record_chat_demo.py reads this file).
+// The hand-made families' questions have recorded answers (scripts/record_chat_demo.py reads this file).
 import SUGGESTIONS from './askSuggestions.json'
 
 const MAX = 500
@@ -145,7 +145,7 @@ export default function AskTab({ familyId }) {
     <section className="ask" aria-label="Ask">
       <PageHeader title="Ask">
         Ask a question about the family&apos;s memories. Answers come only from what the family has shared, and show
-        which memories they use.
+        which memories they use. An outside AI model (OpenAI) may write the answer.
       </PageHeader>
 
       {thread.turns.length === 0 ? (

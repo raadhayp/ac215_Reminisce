@@ -5,7 +5,7 @@ Reminisce is a memory companion for brain health. Family members upload photos a
 **Current state (end of Milestone 5):**
 - **The app:** eight views for family contributors, session companions and caregivers, on the memory graph and recall model from Milestones 2–3, now with accounts and private families. It runs locally with one command and no credentials.
 - **Deployment:** a Pulumi program deploys it to Kubernetes (GKE) behind HTTPS; live at **https://34-117-222-47.sslip.io**, redeployed by CD on every green push to `main` ([Live deployment](#live-deployment)). Automated, gated retraining runs in GitHub Actions ([first run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49636806414)).
-- **Tests:** 511 Python tests in 9 services plus 14 for the Pulumi program, 139 frontend tests, 24 browser tests and 6 HTTP system tests; every Python suite is gated at 80% line coverage.
+- **Tests:** 513 Python tests in 9 services plus 15 for the Pulumi program, 140 frontend tests, 24 browser tests and 6 HTTP system tests; every Python suite is gated at 80% line coverage.
 
 Harvard AC215 (Productionizing AI) · Milestone 5 · LLM track (RAG pipeline + grounded chat) · Raadhay Patel & Zani Xu · Branch `main`
 
@@ -33,7 +33,7 @@ Each choice below starts from a constraint of the problem; the linked page has t
 - **Models guess, families know, so the two are stored apart.** Transcripts, photo descriptions and extractions are stored as unverified facts with their source; a database constraint makes a fact verified only if a family member supplied it, review adds a verified copy credited to that person, and conflicts are flagged, never resolved automatically. Session hints use only verified, undisputed facts, and the memory text Ask retrieves labels every model-written part as unverified ([screenshot](docs/screenshots/m5_memories_unverified_desktop.png)). [`docs/architecture.md`](docs/architecture.md#provenance-rules-the-core-safety-principle).
 - **Models are chosen by rules written before the results.** The recall model is the lowest validation log-loss with ECE ≤ 0.05, the simpler family wins within 0.005, and it must beat the per-memory baseline: that picked logistic regression on v2 and an MLP on 10× the data. The same rule is the deploy gate. Perception models were picked for what they return: word timestamps from Whisper (pauses, speech rate), structured JSON with a claimed source per field from `gpt-6.1-terra`, and a small local embedding model (no GPU, no cost). [`docs/model_selection.md`](docs/model_selection.md), [`docs/design.md` §4 and §10](docs/design.md#4-technical-architecture).
 - **Deploys must be repeatable by two students and by a robot.** One Pulumi program in Python creates the GKE cluster and every Kubernetes object, run the same way from a laptop (`make k8s-up`) and from CD, with its state in our bucket. Images are tagged with the commit, and the cloud signs in with Workload Identity (no key files). GKE Standard was chosen so node autoscaling is visible. [`docs/decisions_m5.md`](docs/decisions_m5.md#kubernetes-deployment), [`docs/examples/k8s_scaling.log`](docs/examples/k8s_scaling.log).
-- **Graders may not have an API key, so mock mode is the default.** Every model call goes through one adapter that, with `MOCK_MODELS=true`, replays real responses recorded once (keyed by a content hash, in `data/cache/`). `make setup && make run`, CI and the cloud demo all run with no key and still show real Whisper and `gpt-6.1-terra` outputs. [`docs/design.md` §4 Patterns](docs/design.md#patterns), [Quick start](#quick-start-no-api-key-needed).
+- **Graders may not have an API key, so mock mode is the default.** Every model call goes through one adapter that, with `MOCK_MODELS=true`, replays real responses recorded once (keyed by a content hash, in `data/cache/`). `make setup && make run`, and CI run with no key and still show real Whisper and `gpt-6.1-terra` outputs. [`docs/design.md` §4 Patterns](docs/design.md#patterns), [Quick start](#quick-start-no-api-key-needed).
 
 How the technologies fit together, layer by layer: [`docs/design.md` §4](docs/design.md#technologies-and-why).
 
@@ -51,7 +51,7 @@ Every item in the Milestone 5 spec and every request from our TF (meeting of 12/
 | Integration tests across the exposed API on every pull request | spec | API routes through `TestClient` against Postgres + pgvector; HTTP system tests and Playwright against the full compose stack | [`.github/workflows/ci.yml`](.github/workflows/ci.yml), [`docs/testing.md`](docs/testing.md) |
 | Deploy to the Kubernetes cluster on merge to `main` | spec; TF, 12/04 | `cd.yml`: after CI passes on a push to `main`, build images, `pulumi up`, smoke test ([first run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49628608372)) | [CD to GKE](#cd-to-gke) |
 | Coverage of at least 70% (API and backend); document what lacks tests | spec | `--cov-fail-under=80` per Python suite in CI; 89–99% measured | [Testing](#testing), [`docs/testing.md`](docs/testing.md) |
-| Coverage above 80% on every component | TF, 12/04 | every Python suite 89–99%, Pulumi program 90%, frontend 97.3% (gated at 80%) | [Testing](#testing) |
+| Coverage above 80% on every component | TF, 12/04 | every Python suite 89–99%, Pulumi program 91%, frontend 97.3% (gated at 80%) | [Testing](#testing) |
 | Pre-commit hooks for unit tests and linting | TF, 12/04 | `.pre-commit-config.yaml`, installed with `make hooks` | [Pre-commit hooks](#pre-commit-hooks) |
 | ML workflow: preprocessing, training and evaluation in the pipeline | spec, objective 3 | Vertex AI pipeline `simulate → featurize → train → evaluate → register` (since M3) | [ML workflows](#ml-workflows) |
 | Automated retraining and deployment on new data or code | spec | `retrain.yml` on changes to the trainer, simulator, features, scoring, pipeline or `data/**/*.dvc`; a promotion starts `cd.yml` ([first run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49636806414)) | [Retraining and the gate](#retraining-and-the-gate) |
@@ -77,7 +77,7 @@ Every item in the Milestone 5 spec and every request from our TF (meeting of 12/
 - **GKE URL.** `https://<static-ip>.sslip.io`; `make k8s-status` prints it with the certificate's status. The IP is a reserved global address, so the URL stays the same across deploys while the address is kept.
 - **What is public.** Only synthetic data is in the cloud. Anyone can read the sample families and create an account and a private family; uploads are off on the public demo (`PUBLIC_DEMO_UPLOADS` is not set), so no one can store photos of real people there.
 - **Both deployments share** the Cloud SQL database and the bucket. The database is paused between grading sessions with `make cloud-pause`; if a page loads but shows no families, it is paused.
-- **Mock mode in the cloud.** Ask replays recorded answers for the suggested questions and gives the template answer for anything else.
+- **Live Ask on the public site, with a cap.** Ask replays recorded answers where they exist, calls the model for other questions, at most 200 a day (`PUBLIC_DEMO_CHAT_DAILY_LIMIT`), and falls back to a template answer after that. nginx limits each visitor to 20 questions a minute. Every other model call in the cloud is replayed.
 - **The Cloud Run services** run the code of their last `make deploy` (Milestone 4 unless redeployed); CD no longer updates them. Full guide: [`docs/deployment.md`](docs/deployment.md).
 
 ## Quick start (no API key needed)
@@ -410,7 +410,7 @@ All model IDs come from environment variables and are recorded on every pipeline
 | Synthetic family text, v2 | OpenAI `gpt-5-mini-2025-08-07` (`GENERATOR_MODEL`) | low reasoning, Structured Outputs, prose only | Code fixes every fact; runs once per dataset, cached by content hash and versioned in DVC |
 | Synthetic photos | OpenAI `gpt-image-2-2026-04-21` (seed set: `gpt-image-1`, now retired) | 1024², medium quality | Seed photos were generated once and committed; generated datasets go to DVC |
 | Synthetic voices | OpenAI `gpt-4o-mini-tts-2025-12-15` | one distinct voice per speaker, scripts with fillers and pauses | Seed voices committed; generated ones go to DVC |
-| Ask answers (M4) | OpenAI `gpt-6.1-terra` (`CHAT_MODEL`) | Structured Outputs `{answer, cited ids, grounded}`; top 5 memories above cosine 0.62 | Outlives the Dec 11 gpt-5-mini shutdown; recorded answers replay in mock mode and the cloud |
+| Ask answers (M4) | OpenAI `gpt-6.1-terra` (`CHAT_MODEL`) | Structured Outputs `{answer, cited ids, grounded}`; top 5 memories above cosine 0.62 | Outlives the Dec 11 gpt-5-mini shutdown; recorded answers replay in mock mode and on the public site |
 | Synthetic family text, v3 (M4) | OpenAI `gpt-6-luna`, Anthropic `claude-haiku-5-5`, Google `gemini-3.8-flash` (Vertex AI) | per-family provider, each SDK's structured output, personas as style only | Three voices instead of one; the plan fixes every fact |
 | Follow-up transcription (M4) | faster-whisper `large-v3-turbo` (local, int8 CPU) | word timestamps | No pilot audio leaves the laptop |
 | Recall model (M4) | MLP (scikit-learn), one hidden layer of 64, alpha 0.01; served as `mlp-sim-8567dcad-4da811-kn9ivuvw` (W&B `recall-mlp:v39`) | 17 features from `reminisce_common/features.py`, trained on v3 simulated sessions | Selected by the same pre-stated rule over six model families; test AUC 0.675, ECE 0.011. M3 served logistic regression (C = 0.001). See [The recall model](#the-recall-model) and [`docs/model_selection.md`](docs/model_selection.md) |
@@ -706,9 +706,9 @@ Every route in one table: [`docs/design.md` §7](docs/design.md#7-api-contract-s
 | model-training | 72 | 92% | ≥ 80% |
 | model-deploy (recall-service) | 16 | 99% | ≥ 80% |
 | ml-workflow | 13 | 99% | ≥ 80% |
-| **9 Python services** | **511** | 89–99% | ≥ 80% each |
-| Pulumi program (`src/deployment/pulumi`, Pulumi mocks) | 14 | 90% | ≥ 80% |
-| frontend (Vitest + Testing Library) | 139 | 97.3% | ≥ 80% |
+| **9 Python services** | **513** | 89–99% | ≥ 80% each |
+| Pulumi program (`src/deployment/pulumi`, Pulumi mocks) | 15 | 91% | ≥ 80% |
+| frontend (Vitest + Testing Library) | 140 | 97.3% | ≥ 80% |
 | browser end to end (Playwright, desktop + phone, axe) | 12 flows × 2 = 24 | | must pass |
 | HTTP system (`tests/system/`) | 6 | | must pass |
 
@@ -812,7 +812,7 @@ Open items we know about at the end of Milestone 5 (December 15, 2026), so nobod
 | Security | IAM is not fully least-privilege: CD's `reminisce-deploy` account holds Kubernetes Engine Admin on the project and can administer `reminisce-run`'s IAM, so that `pulumi up` can create the cluster and the Workload Identity binding | narrower custom roles once the deployment stops changing |
 | Security | No Kubernetes NetworkPolicies (they need Dataplane V2 or Calico on the cluster); only the frontend is exposed. recall-service and the trainer load sklearn models with joblib, which runs code from the file, so write access to our bucket or W&B project means code execution there | NetworkPolicies on a cluster with enforcement; a non-executable model format |
 | Accounts | No password reset, e-mail verification or invitation e-mails (they need an e-mail sender); a member must already have an account before the owner adds them | an e-mail provider |
-| Cloud demo | The cloud runs in mock mode with no OpenAI key: Ask replays recorded answers for the suggested questions and gives a template answer (the top memories and their verified facts) for anything else | a key in Secret Manager, with a cost cap |
+| Cloud demo | Live Ask answers on the public site are capped at 200 a day. The count is kept in memory, so each api-service pod has its own and a restart resets it; the budget on the OpenAI project is the hard cap. After the cap, Ask gives a template answer | count in Postgres |
 | Model | The recall model is trained and tested on simulated people only, so every model number holds under our simulator's assumptions (three forgetting rules, a spacing effect, hint benefits) | calibrate on real sessions as they accumulate |
 | Model | The per-memory trajectory target is not met (correlation 0.172 vs 0.5), and recent memories are under-predicted (−0.050) | modelling work beyond the course |
 | Model | The adaptive policy's gain is tiny on v3 (+0.002 composite [+0.001, +0.003]), and its default (selection only, start at the open prompt) was chosen after seeing the M3 comparison, so it still needs confirming on fresh data | confirm on new simulated people and real sessions |
@@ -829,7 +829,7 @@ Open items we know about at the end of Milestone 5 (December 15, 2026), so nobod
 ## Design decisions and security
 
 - **Decisions.** Milestone 5 decisions (Pulumi, GKE, HTTPS, CD, retraining, login): [`docs/decisions_m5.md`](docs/decisions_m5.md). Milestone 4 decisions, one line each with alternatives: [`docs/history/decisions_m4.md`](docs/history/decisions_m4.md). Milestone 3 decisions, one line each with alternatives: [`docs/history/decisions_m3.md`](docs/history/decisions_m3.md). Milestone 2 decisions (pgvector instead of ChromaDB, one memory = one chunk, verified facts only from families, the 0.94 event-match threshold, and more): [`docs/architecture.md`](docs/architecture.md#design-decisions-milestone-2).
-- **Secrets.** Nothing secret is committed. Locally the OpenAI key comes from `.env` and is only needed with `MOCK_MODELS=false`. On GKE, Cloud Run and Vertex AI there is no key file: each runs as its own service account (`reminisce-run` through Workload Identity on GKE, `reminisce-train`), and secrets come from Secret Manager. CD signs in through Workload Identity Federation; the Pulumi state's passphrase is in Secret Manager. The cloud runs in mock mode and holds no OpenAI key.
+- **Secrets.** Nothing secret is committed. Locally the OpenAI key comes from `.env` and is only needed with `MOCK_MODELS=false`. On GKE, Cloud Run and Vertex AI there is no key file: each runs as its own service account (`reminisce-run` through Workload Identity on GKE, `reminisce-train`), and secrets come from Secret Manager. CD signs in through Workload Identity Federation; the Pulumi state's passphrase is in Secret Manager. On GKE only api-service gets an OpenAI key, for Ask, with a daily cap on calls; Cloud Run has none.
 - **Exposure.** Locally every host port is bound to `127.0.0.1` only. On GKE only the frontend is reachable from outside (HTTPS, HTTP redirected), and the pods run non-root with no Linux capabilities and the RuntimeDefault seccomp profile. The Cloud Run fallback has not been public since December 15, 2026: every service requires IAM.
 - **Accounts.** scrypt password hashes, server-side sessions (only a token hash stored), HttpOnly SameSite=Lax cookies, an `Origin` check on writes, login throttling, and 404 for private families a caller cannot see: [Accounts and private families](#accounts-and-private-families).
 - **Uploads.** Type and size checks, photos re-encoded from pixels only, files stored by content hash.

@@ -11,7 +11,7 @@ at the broken line; fewer, slower tests at the top check that the pieces work to
 
 | Layer | What it checks | Runs against | Count (now) |
 |---|---|---|---|
-| **Unit** | One function or component: parsers, the hint ladder, the recall features, the policy, password hashing, the API client's error mapping, React components, the Pulumi program's resources | Nothing external: pure Python / jsdom / Pulumi mocks, models mocked | most of the 511 Python service tests, the 14 Pulumi tests, all 139 frontend tests |
+| **Unit** | One function or component: parsers, the hint ladder, the recall features, the policy, password hashing, the API client's error mapping, React components, the Pulumi program's resources | Nothing external: pure Python / jsdom / Pulumi mocks, models mocked | most of the 513 Python service tests, the 15 Pulumi tests, all 140 frontend tests |
 | **Integration** | One service with its real dependencies: SQL against a real Postgres + pgvector, FastAPI routes through `TestClient` (accounts and sessions included), the processor's full ingest of a seed family, simulated sessions written to Postgres, a model trained and served | A throwaway Postgres (`REQUIRE_DB=1` makes these fail instead of skip) | the `integration`-marked Python tests and every test using the test database |
 | **System / end to end** | The whole product as a user meets it: the compose stack (Postgres, collector, processor, recall-service, API, nginx + React) driven over HTTP and through a real browser | `docker compose up` in mock mode | 6 HTTP system tests, 12 browser flows x 2 devices (24 runs), plus the generated-dataset ingest |
 
@@ -231,7 +231,7 @@ CI recomputes these on every push and shows them on the run page.
 
 | Suite | Tests | Line coverage | Gate (80%) | M4 (tests, coverage) |
 |---|---:|---:|---|---|
-| api-service | 127 | 98% | pass | 101, 98% |
+| api-service | 129 | 99% | pass | 101, 98% |
 | common | 91 | 89% | pass | 80, 89% |
 | data-collector | 58 | 91% | pass | 57, 92% |
 | data-processor | 53 | 93% | pass | 52, 93% |
@@ -240,8 +240,8 @@ CI recomputes these on every push and shows them on the run page.
 | model-training | 72 | 92% | pass | 36, 69% |
 | model-deploy | 16 | 99% | pass | 16, 99% |
 | ml-workflow | 13 | 99% | pass | 10, 99% |
-| deployment (Pulumi) | 14 | 90% | pass | new |
-| frontend (Vitest) | 139 | 97.3% | pass | 125, 97.0% |
+| deployment (Pulumi) | 15 | 91% | pass | new |
+| frontend (Vitest) | 140 | 97.3% | pass | 125, 97.0% |
 | browser end to end | 12 flows x 2 devices (24) | n/a | | 22 |
 | HTTP system | 6 | n/a | | 6 |
 

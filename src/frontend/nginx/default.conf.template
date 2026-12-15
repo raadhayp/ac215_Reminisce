@@ -1,6 +1,21 @@
 # nginx serves the built React app and proxies /api/* to the api-service.
 # ${API_UPSTREAM} is filled in from the environment when the container starts
 # (the official nginx image runs envsubst on /etc/nginx/templates/*.template).
+
+# Ask may call a paid model, so each visitor gets 20 questions a minute (bursts of 20).
+# Google's load balancer appends "<visitor ip>, <its own ip>" to X-Forwarded-For, so the last
+# entry but one is the visitor, whatever the browser sent. Requests with an empty key are not
+# limited.
+map $http_x_forwarded_for $visitor {
+    default $remote_addr;
+    "~(?<visitor_ip>[^,\s]+)\s*,\s*[^,\s]+$" $visitor_ip;
+}
+map $uri $ask_visitor {
+    default "";
+    "~^/api/families/[^/]+/chat/?$" $visitor;
+}
+limit_req_zone $ask_visitor zone=ask:1m rate=20r/m;
+
 server {
     listen 8080;
     server_name _;
@@ -22,6 +37,9 @@ server {
     add_header Strict-Transport-Security "max-age=31536000" always;
 
     location /api/ {
+        limit_req zone=ask burst=20 nodelay;
+        limit_req_status 429;
+        error_page 429 @ask_limit;  # only nginx's own 429, not the API's
         proxy_pass ${API_UPSTREAM}/;
         # The upstream's own host name, not the browser's: Cloud Run routes on it, and
         # SNI must name it for HTTPS. Locally it is api-service:8000.
@@ -31,6 +49,11 @@ server {
         # The host the browser asked for (with its port): the API compares it with Origin.
         proxy_set_header X-Forwarded-Host $http_host;
         proxy_read_timeout 120s;
+    }
+
+    location @ask_limit {
+        default_type application/json;
+        return 429 '{"detail":"Too many questions at once. Please wait a minute and try again."}';
     }
 
     location /assets/ {

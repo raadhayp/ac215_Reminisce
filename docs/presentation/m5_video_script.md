@@ -118,7 +118,7 @@ visible (<https://34-117-222-47.sslip.io>). Corner insets: [`screenshots/m5_cd_r
 (the CD run that deployed it) and [`src/deployment/pulumi/workloads.py`](../../src/deployment/pulumi/workloads.py)
 in an editor.
 
-> Over 650 tests guard it, every suite above 80% coverage. A Pulumi program builds our GKE <!-- 511 + 14 + 139 + 24 + 6 = 694 tests; 89-99% per suite: README.md "Testing" table -->
+> Over 650 tests guard it, every suite above 80% coverage. A Pulumi program builds our GKE <!-- 513 + 15 + 140 + 24 + 6 = 698 tests; 89-99% per suite: README.md "Testing" table -->
 > cluster; here, six API replicas forced two new nodes, then <!-- 6 replicas, 1 -> 3 nodes and back: docs/deployment.md "Scaling", docs/examples/k8s_scaling.log -->
 > scaled back. It's live at this address, and GitHub redeploys it on every merge. I'll demo the
 > same containers locally.

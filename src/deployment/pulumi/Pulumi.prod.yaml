@@ -3,4 +3,5 @@ config:
   gcp:region: us-east1
   gcp:zone: us-east1-b
   reminisce:bucket: reminisce-dvc-rmz
+  reminisce:chatDailyLimit: "200"
 encryptionsalt: v1:tZ+ql4APOko=:v1:U3SeEeIb5Jsfchr6:9fdAVLXv5X+R+JZOu1r/YSSFbLFMIQ==

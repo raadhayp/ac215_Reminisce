@@ -90,7 +90,7 @@ Workload Identity binding, the migration Job's name following the SQL, the HTTPS
 certificate, and unprivileged pods.
 
 ```bash
-cd src/deployment/pulumi && uv run --frozen pytest     # 14 tests, 90% line coverage
+cd src/deployment/pulumi && uv run --frozen pytest     # 15 tests, 91% line coverage
 ```
 
 `make test` and the CI `deployment` job run them (CI fails below 80%). `__main__.py` is not

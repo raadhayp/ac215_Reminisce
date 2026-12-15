@@ -700,8 +700,9 @@ A question no memory matches:
 #### When the model is not called
 
 The question goes to `CHAT_MODEL` only if all of these hold: `MOCK_MODELS=false`,
-`PUBLIC_DEMO=false`, `CHAT_MODEL` and `OPENAI_API_KEY` are set, and the family has consented
-(`families.allow_external_models`). Otherwise, and also when the model call fails:
+`CHAT_MODEL` and `OPENAI_API_KEY` are set, the family has consented
+(`families.allow_external_models`), and, in the public demo, no recorded answer exists and the
+daily limit is not used up. Otherwise, and also when the model call fails:
 
 1. a recorded answer is replayed from `CACHE_DIR/<scope>/chat/<key>__<CHAT_MODEL>.json` if one
    exists (`scope` is `synthetic`, `generated` or `real`, from the family's media, like the
@@ -713,17 +714,18 @@ The question goes to `CHAT_MODEL` only if all of these hold: `MOCK_MODELS=false`
 score order) and `CHAT_MODEL`. Chunk texts are used instead of event ids because ids are random
 per database: an answer recorded on a laptop must replay in the cloud database.
 
-Every real answer is written to the cache, as the processor does.
+Every real answer is written to the cache, as the processor does (not in the public demo).
 
 #### Public demo and the cloud
 
-The cloud has no OpenAI key, so cloud chat runs offline. `scripts/record_chat_demo.py`
+`scripts/record_chat_demo.py`
 records real answers for six demo questions per seed family into
 `data/cache/synthetic/chat/`, which is committed. The public demo replays those answers for
-the suggested questions and gives the template answer for anything else. With
-`PUBLIC_DEMO=true`, chat is allowed (it only reads memories) but never calls a model, even if a
-key is added later, and messages are not saved, so strangers cannot write text into the cloud
-database.
+those questions. For any other question it calls the model at most
+`PUBLIC_DEMO_CHAT_DAILY_LIMIT` times per UTC day (0, the default, means never), then gives the
+template answer. The limit is counted in memory per api-service process. With
+`PUBLIC_DEMO=true`, neither the messages nor the answers are saved, so strangers cannot write
+text into the cloud database.
 
 Recording costs about $0.09 (18 calls to gpt-6.1-terra at $1 / $5 per million input / output
 tokens). The script prints its estimate and makes no call without `--yes`.

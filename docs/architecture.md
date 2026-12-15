@@ -388,7 +388,7 @@ Milestone 3 decisions are in [`decisions_m3.md`](history/decisions_m3.md).
 - OpenAI key: only needed with `MOCK_MODELS=false`. It reaches containers as an environment variable from `.env` or your shell and is never baked into an image.
 - GCP: the service-account key lives outside the repo (e.g. `~/.config/reminisce/gcp-key.json`). DVC on the host reads it through `GOOGLE_APPLICATION_CREDENTIALS`. The service account can only access our one bucket.
 - Containers get no key in the default local run. With `docker-compose.gcp.yml`, the key is mounted read-only at `/secrets/gcp-key.json` and `STORAGE_BACKEND=gcs` sends uploads to the bucket.
-- Cloud Run and Vertex AI: no key file at all. Each service, job and pipeline runs as its own service account (`reminisce-run`, `reminisce-train`) with least privilege (`reminisce-run` can read only `runtime/` and `models/` in the bucket), and secrets (`db-password`, `wandb-api-key`) come from Secret Manager. The cloud runs in mock mode and holds no OpenAI key.
+- Cloud Run and Vertex AI: no key file at all. Each service, job and pipeline runs as its own service account (`reminisce-run`, `reminisce-train`) with least privilege (`reminisce-run` can read only `runtime/` and `models/` in the bucket), and secrets (`db-password`, `wandb-api-key`) come from Secret Manager. On GKE only api-service gets an OpenAI key, for Ask, with a daily cap on calls; Cloud Run has none.
 
 ### Security
 
