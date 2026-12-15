@@ -2,8 +2,8 @@
 
 The same containers that `make run` starts locally run in Google Cloud, against Cloud SQL, with
 the synthetic dataset mounted from our bucket. From Milestone 5 they run on **Google
-Kubernetes Engine** (GKE), created and updated by a Pulumi program with CD configured
-to redeploy on every green push to `main` (it has not run on GitHub yet). The Cloud Run deployment from Milestones 3-4 is kept as a manual
+Kubernetes Engine** (GKE), created and updated by a Pulumi program and redeployed
+by CD on every green push to `main`. The Cloud Run deployment from Milestones 3-4 is kept as a manual
 fallback ([below](#cloud-run-deployment--fallback)). The cloud is an extra deployment:
 everything still runs locally in mock mode with no credentials.
 
@@ -97,8 +97,9 @@ pods waiting for an image. `make k8s-preview` shows what `k8s-up` would change.
 After that, CD redeploys on every green push to `main`
 ([`testing.md`](testing.md#cd)): build the images at the commit, `k8s.sh up`, `k8s.sh smoke`,
 `k8s.sh status`. Normally only the image tag of the four Deployments changes (a rolling
-update), plus a new migration Job when `db/` changed. CD is configured but has not run on
-GitHub yet; every GKE deploy so far was run from a laptop with the same commands.
+update), plus a new migration Job when `db/` changed. The first CD deploy to
+GKE ran on 15 December 2026 ([run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49628608372)); earlier ones were run from a laptop with the
+same commands.
 
 ### HTTPS
 
@@ -346,4 +347,8 @@ Verified with `make smoke-cloud` on 12 November 2026:
 - The frontend serves 33 synthetic families through its `/api` proxy.
 - An upload through the frontend returns 403 (public demo mode).
 
-The GKE URL is printed by `make k8s-up` and `make k8s-status`.
+Public access to the three public services was removed on 15 December 2026 (the `allUsers`
+`roles/run.invoker` binding), because they run Milestone 4 code without access control on the
+database GKE uses. They now return 403.
+
+The GKE URL is https://34-117-222-47.sslip.io (also printed by `make k8s-up` and `make k8s-status`).

@@ -1,0 +1,49 @@
+# k8s scaling demo, 2026-12-15T19:38:34Z, cluster reminisce (us-east1-b)
+
+== before
+NAME                                         STATUS   ROLES    AGE   VERSION
+gke-reminisce-reminisce-pool-2a933da1-cb4t   Ready    <none>   26m   v1.36.6-gke.1146000
+gke-reminisce-reminisce-pool-2a933da1-ztpp   Ready    <none>   10m   v1.36.6-gke.1146000
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+api-service   1/1     1            1           4d21h
+
+== kubectl scale deployment api-service --replicas=6
+deployment.apps/api-service scaled
+
+== pods 20 s later (Pending = no room on the current nodes)
+NAME                           READY   STATUS    RESTARTS   AGE   IP           NODE                                         NOMINATED NODE   READINESS GATES
+api-service-5c79494f7c-7h2vx   3/3     Running   0          20s   10.72.1.6    gke-reminisce-reminisce-pool-2a933da1-ztpp   <none>           <none>
+api-service-5c79494f7c-g7q5k   0/3     Pending   0          20s   <none>       <none>                                       <none>           <none>
+api-service-5c79494f7c-kck4v   3/3     Running   0          91s   10.72.1.4    gke-reminisce-reminisce-pool-2a933da1-ztpp   <none>           <none>
+api-service-5c79494f7c-kpwdr   2/3     Running   0          20s   10.72.0.28   gke-reminisce-reminisce-pool-2a933da1-cb4t   <none>           <none>
+api-service-5c79494f7c-p68dq   3/3     Running   0          20s   10.72.1.7    gke-reminisce-reminisce-pool-2a933da1-ztpp   <none>           <none>
+api-service-5c79494f7c-rlrtk   2/3     Running   0          20s   10.72.0.29   gke-reminisce-reminisce-pool-2a933da1-cb4t   <none>           <none>
+
+== waiting for every replica to be ready (the autoscaler adds nodes)
+Waiting for deployment "api-service" rollout to finish: 3 of 6 updated replicas are available...
+Waiting for deployment "api-service" rollout to finish: 4 of 6 updated replicas are available...
+Waiting for deployment "api-service" rollout to finish: 5 of 6 updated replicas are available...
+deployment "api-service" successfully rolled out
+NAME                                         STATUS   ROLES    AGE   VERSION
+gke-reminisce-reminisce-pool-2a933da1-cb4t   Ready    <none>   28m   v1.36.6-gke.1146000
+gke-reminisce-reminisce-pool-2a933da1-ghnj   Ready    <none>   63s   v1.36.6-gke.1146000
+gke-reminisce-reminisce-pool-2a933da1-ztpp   Ready    <none>   11m   v1.36.6-gke.1146000
+NAME                           READY   STATUS    RESTARTS   AGE    IP           NODE                                         NOMINATED NODE   READINESS GATES
+api-service-5c79494f7c-7h2vx   3/3     Running   0          110s   10.72.1.6    gke-reminisce-reminisce-pool-2a933da1-ztpp   <none>           <none>
+api-service-5c79494f7c-g7q5k   3/3     Running   0          110s   10.72.2.4    gke-reminisce-reminisce-pool-2a933da1-ghnj   <none>           <none>
+api-service-5c79494f7c-kck4v   3/3     Running   0          3m1s   10.72.1.4    gke-reminisce-reminisce-pool-2a933da1-ztpp   <none>           <none>
+api-service-5c79494f7c-kpwdr   3/3     Running   0          110s   10.72.0.28   gke-reminisce-reminisce-pool-2a933da1-cb4t   <none>           <none>
+api-service-5c79494f7c-p68dq   3/3     Running   0          110s   10.72.1.7    gke-reminisce-reminisce-pool-2a933da1-ztpp   <none>           <none>
+api-service-5c79494f7c-rlrtk   3/3     Running   0          110s   10.72.0.29   gke-reminisce-reminisce-pool-2a933da1-cb4t   <none>           <none>
+
+== kubectl scale deployment api-service --replicas=1
+deployment.apps/api-service scaled
+deployment "api-service" successfully rolled out
+NAME                           READY   STATUS        RESTARTS   AGE
+api-service-5c79494f7c-7h2vx   3/3     Terminating   0          111s
+api-service-5c79494f7c-g7q5k   3/3     Running       0          111s
+api-service-5c79494f7c-kck4v   3/3     Terminating   0          3m2s
+api-service-5c79494f7c-kpwdr   3/3     Terminating   0          111s
+api-service-5c79494f7c-p68dq   3/3     Terminating   0          111s
+api-service-5c79494f7c-rlrtk   3/3     Terminating   0          111s
+(the autoscaler removes the idle nodes after about 10 minutes: make k8s-status)

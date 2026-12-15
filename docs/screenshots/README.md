@@ -19,24 +19,26 @@ family is a synthetic seed image.
 | [`m5_memories_unverified_desktop.png`](m5_memories_unverified_desktop.png) | A Memories sheet (`fam-marsh`, Ice Fishing): verified family facts (who, where, with who gave them) above an "Unverified, model suggestions, never used as fact" detail and what the photo model sees | Memories on `fam-marsh` → Ice Fishing with Grandpa Walt, scroll the sheet |
 | [`m5_review_confirm_desktop.png`](m5_review_confirm_desktop.png) | Review on `fam-marsh` right after confirming two AI guesses as Kate Marsh: the toast, the remaining guesses, and "Recently confirmed" with Undo | Review on `fam-marsh`, pick a reviewer, Confirm |
 
-The "(unverified)" mark on a memory's own date or place ([`docs/data_integrity.md`](../data_integrity.md), a5)
-appears only when a model filled them in; in mock mode no model guesses a date or place (every
+The "(unverified)" mark on a memory's own date, place or people ([`docs/data_integrity.md`](../data_integrity.md), a5)
+appears only when no family member gave them; in mock mode no model guesses one (every
 seed value is family-given and the offline stub copies only the uploader's notes), so it is not
 in a screenshot.
 
-## Milestone 5 evidence (to be added)
+## Milestone 5 evidence
 
-Not captured yet. Each will be added here with its run id or commit once it exists:
+Taken on 2026-12-15 from the live deployment (https://34-117-222-47.sslip.io). The terminal images are the output of the
+command shown at the top, rendered as an image (long lines cut on the right).
 
-| Planned file | Will show | How to capture |
+| File | Shows | How to reproduce |
 |---|---|---|
-| `m5_gke_workloads.png` | The GKE cluster after a deploy: the node pool, the four Deployments and their pods, the Ingress with its managed certificate | Console: Kubernetes Engine > Workloads and Gateways, Services & Ingress; or `make k8s-status` |
-| `m5_cd_run.png` | A CD run on `main`: build and push, `pulumi up`, smoke test through the HTTPS URL, cluster status | `gh run view <id> -v` after the first run of `cd.yml` |
-| `m5_retrain_run.png` | A retrain run: the Vertex AI pipeline, whether the gate promoted, and the CD run it started (if any) | `gh run view <id> -v` after the first run of `retrain.yml` |
+| [`m5_live_desktop.png`](m5_live_desktop.png) | The app on GKE, opened by a new visitor: the Okafor sample family's Memories (commit `6db5dc3`, deployed by CD) | open https://34-117-222-47.sslip.io → Memories |
+| [`m5_ci_run.png`](m5_ci_run.png) | [CI run `49627889895`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49627889895) on `main` (`4f73a8b`), all 17 jobs green | `gh run view 49627889895` |
+| [`m5_cd_run.png`](m5_cd_run.png) | [CD run `49628608372`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49628608372), started by that CI run: build and push, `pulumi up`, smoke test through the public URL | `gh run view 49628608372 -v` |
+| [`m5_gke_status.png`](m5_gke_status.png) | The cluster after the next CD run ([`49631215663`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49631215663)): nodes, pods, Deployments, Services, the URL and its active certificate. Text: [`gke_status.txt`](../examples/gke_status.txt) | `make k8s-status` |
+| [`m5_scaling.png`](m5_scaling.png) | api-service scaled from 1 to 6 replicas and back on the live cluster: one pod Pending, a third node added, all 6 ready. Text: [`k8s_scaling_2026-12-15.log`](../examples/k8s_scaling_2026-12-15.log); the run from one node to three is [`k8s_scaling.log`](../examples/k8s_scaling.log) | `make k8s-scale-demo` |
+| [`m5_qr.png`](m5_qr.png) | QR code for the live app | `make qr` |
 
-The CD and retrain workflows have not run on GitHub yet, so there is no run to show. The GKE
-node-scaling demo is recorded as text in
-[`docs/examples/k8s_scaling.log`](../examples/k8s_scaling.log).
+`retrain.yml` has not run on GitHub yet, so there is no run to show.
 
 ## Milestone 4
 

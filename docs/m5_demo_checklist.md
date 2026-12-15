@@ -67,9 +67,9 @@ shows the data version and counts of this seed-only ingest.
 | 1, 0:15 | title card "Reminisce: a memory companion" |
 | 2 | constraints slide: three rows *Constraint → Decision* (text in the script) |
 | 3 | the architecture figure: [`figures/architecture.png`](figures/architecture.png) (1920 px; open [`figures/architecture.svg`](figures/architecture.svg) in a browser for sharp zooms) |
-| 3, deployment | zones ② and ⑥ of [`figures/architecture.png`](figures/architecture.png), [`examples/k8s_scaling.log`](examples/k8s_scaling.log), [`screenshots/m4_ci_run.png`](screenshots/m4_ci_run.png) captioned "CI, Milestone 4 run" |
+| 3, deployment | zones ② and ⑥ of [`figures/architecture.png`](figures/architecture.png), [`examples/k8s_scaling.log`](examples/k8s_scaling.log), [`screenshots/m5_cd_run.png`](screenshots/m5_cd_run.png), and <https://34-117-222-47.sslip.io> open in a tab |
 | 5 | evaluation slide (three rows), challenge slide (two columns), [`examples/figures/trajectory.png`](examples/figures/trajectory.png) |
-| 6 | end card: "Reminisce · Raadhay Patel and Zani Xu · github.com/raadhayp/ac215_Reminisce" (no QR code: the public URL is down) |
+| 6 | end card: "Reminisce · Raadhay Patel and Zani Xu · github.com/raadhayp/ac215_Reminisce" with [`screenshots/m5_qr.png`](screenshots/m5_qr.png) |
 
 ## 2. Shot list: the demo (script part 4, 3:08–4:58)
 
@@ -110,6 +110,6 @@ afterwards. Expected text on screen is in *italics*.
 ## 5. After recording
 
 - Total length 6:00 or less; MP4 (H.264 + AAC); 1920×1080 (720p minimum).
-- Watch it once for: no pilot family name or photo on screen, no claim that the app is live on
-  GKE now, every caption on a Milestone 4 screenshot present.
+- Watch it once for: no pilot family name or photo on screen, no claim that the
+  local demo is the cloud app, every caption on a Milestone 4 screenshot present.
 - Send the cut to Patrick (TF) if time allows; submit by 10:00 PM ET.

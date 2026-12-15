@@ -40,7 +40,7 @@ One line each: decision; alternatives; why. Milestone 4 decisions are in
 - The gate stays in the pipeline's register step (beat the per-memory rate on validation AUC, ECE at most 0.05, beat production's validation log-loss on the same rows), and `retrain.yml` only reads whether `production.json` changed; alternative: re-check the metrics in the workflow; one gate in one place, the same one a laptop run uses ([`model_selection.md`](model_selection.md#the-deploy-gate)).
 - After a promotion, `retrain.yml` starts `cd.yml` on `main` instead of deploying itself; alternative: a deploy job inside `retrain.yml`; one deploy path and one deploy queue, and a rejected model never triggers a deploy.
 - The Workload Identity provider accepts only `cd.yml` and `retrain.yml` on `main` (by repository and owner id), and `retrain.yml` uses the same `reminisce-deploy` account with three more roles (submit Vertex AI pipelines, run them as `reminisce-train`, read `datasets/sim-inputs/` only); alternative: a separate retrain service account; see below.
-- CD and retraining have not run on GitHub yet: the repository's Actions were blocked by billing and `main` did not exist when they were written. They are tested locally (the Pulumi program with mocks, the scripts by hand from a laptop, including the GKE deploy and the scaling demo); alternative: claim them as working; nothing is reported as run until it has run.
+- CD first deployed GKE on December 15, 2026 ([run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49628608372)), after Actions billing was fixed and `main` existed. Retraining has not run on GitHub yet; its steps were run by hand from a laptop. Alternative: claim it as working; nothing is reported as run until it has run.
 
 ## Deliberately not done
 

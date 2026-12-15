@@ -1,0 +1,31 @@
+# make k8s-status, 2026-12-15T19:51:24Z, after CD run 49631215663 (commit 6db5dc3)
+== nodes
+NAME                                         STATUS   ROLES    AGE   VERSION               INTERNAL-IP   EXTERNAL-IP       OS-IMAGE                             KERNEL-VERSION      CONTAINER-RUNTIME
+gke-reminisce-reminisce-pool-2a933da1-cb4t   Ready    <none>   39m   v1.36.6-gke.1146000   10.142.0.8    35.185.70.90      Container-Optimized OS from Google   6.12.114+ (amd64)   containerd://2.2.7
+gke-reminisce-reminisce-pool-2a933da1-ghnj   Ready    <none>   12m   v1.36.6-gke.1146000   10.142.0.11   136.108.189.165   Container-Optimized OS from Google   6.12.114+ (amd64)   containerd://2.2.7
+gke-reminisce-reminisce-pool-2a933da1-ztpp   Ready    <none>   22m   v1.36.6-gke.1146000   10.142.0.10   35.227.53.211     Container-Optimized OS from Google   6.12.114+ (amd64)   containerd://2.2.7
+
+== pods
+NAME                              READY   STATUS      RESTARTS   AGE    IP           NODE                                         NOMINATED NODE   READINESS GATES
+api-service-845f4bd66f-4ghpt      3/3     Running     0          118s   10.72.0.32   gke-reminisce-reminisce-pool-2a933da1-cb4t   <none>           <none>
+data-processor-7b84d496ff-q7fdh   3/3     Running     0          118s   10.72.0.31   gke-reminisce-reminisce-pool-2a933da1-cb4t   <none>           <none>
+db-migrate-b3a25bb9-ljrtw         0/2     Completed   0          24m    10.72.0.22   gke-reminisce-reminisce-pool-2a933da1-cb4t   <none>           <none>
+frontend-7fd87cc59b-drplg         1/1     Running     0          70s    10.72.2.5    gke-reminisce-reminisce-pool-2a933da1-ghnj   <none>           1/1
+recall-service-64b58b8b75-gc974   1/1     Running     0          119s   10.72.0.30   gke-reminisce-reminisce-pool-2a933da1-cb4t   <none>           <none>
+
+== deployments
+NAME             READY   UP-TO-DATE   AVAILABLE   AGE
+api-service      1/1     1            1           4d21h
+data-processor   1/1     1            1           4d21h
+frontend         1/1     1            1           4d21h
+recall-service   1/1     1            1           4d22h
+
+== services
+NAME             TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)   AGE
+api-service      ClusterIP   34.118.237.130   <none>        80/TCP    4d22h
+data-processor   ClusterIP   34.118.229.113   <none>        80/TCP    4d22h
+frontend         ClusterIP   34.118.227.222   <none>        80/TCP    4d22h
+recall-service   ClusterIP   34.118.228.207   <none>        80/TCP    4d22h
+
+== URL
+https://34-117-222-47.sslip.io  (certificate: Active)

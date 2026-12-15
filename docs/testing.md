@@ -11,7 +11,7 @@ at the broken line; fewer, slower tests at the top check that the pieces work to
 
 | Layer | What it checks | Runs against | Count (now) |
 |---|---|---|---|
-| **Unit** | One function or component: parsers, the hint ladder, the recall features, the policy, password hashing, the API client's error mapping, React components, the Pulumi program's resources | Nothing external: pure Python / jsdom / Pulumi mocks, models mocked | most of the 509 Python service tests, the 14 Pulumi tests, all 138 frontend tests |
+| **Unit** | One function or component: parsers, the hint ladder, the recall features, the policy, password hashing, the API client's error mapping, React components, the Pulumi program's resources | Nothing external: pure Python / jsdom / Pulumi mocks, models mocked | most of the 511 Python service tests, the 14 Pulumi tests, all 138 frontend tests |
 | **Integration** | One service with its real dependencies: SQL against a real Postgres + pgvector, FastAPI routes through `TestClient` (accounts and sessions included), the processor's full ingest of a seed family, simulated sessions written to Postgres, a model trained and served | A throwaway Postgres (`REQUIRE_DB=1` makes these fail instead of skip) | the `integration`-marked Python tests and every test using the test database |
 | **System / end to end** | The whole product as a user meets it: the compose stack (Postgres, collector, processor, recall-service, API, nginx + React) driven over HTTP and through a real browser | `docker compose up` in mock mode | 6 HTTP system tests, 11 browser flows x 2 devices (22 runs), plus the generated-dataset ingest |
 
@@ -191,9 +191,8 @@ inputs recorded in `latest.json` and waits for the run; only if the gate promote
 (`production.json` changed) does it start `cd.yml` on `main`, which redeploys GKE with that
 model ([`src/ml-workflow/README.md`](../src/ml-workflow/README.md#automated-retraining)).
 
-Both workflows are configured but **have not run on GitHub yet**: `main` does not exist yet
-and Actions is paused on the account for billing. Every GKE deploy so far was run from a laptop
-with the same scripts (`make deploy STEP=build`, `make k8s-up`, `make k8s-smoke`).
+CD has deployed GKE since 15 December 2026 ([first run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49628608372)). `retrain.yml` is configured
+but **has not run on GitHub yet**; its steps were run from a laptop (`make pipeline-run`).
 
 One-time setup: `make cicd-setup` creates the pool, the provider (accepting only the CD and
 retrain workflows' tokens, see below), the `reminisce-deploy` service account with the roles
@@ -223,14 +222,14 @@ their token's `ref` is the default branch (`workflow_run`) or the dispatched bra
 
 ## Coverage
 
-Measured on branch `m5/final` (2026-12-15, Milestone 5) on a laptop with the same commands CI
-runs, models mocked, against Postgres 17 + pgvector. (CI has not run on this commit; the last
-CI run is Milestone 4's, [run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/47227629717).)
+Measured on `main` (2026-12-15, Milestone 5) on a laptop with the same commands CI
+runs, models mocked, against Postgres 17 + pgvector. (Last CI run before the final two tests:
+[run on `main`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49627889895).)
 CI recomputes these on every push and shows them on the run page.
 
 | Suite | Tests | Line coverage | Gate (80%) | M4 (tests, coverage) |
 |---|---:|---:|---|---|
-| api-service | 125 | 98% | pass | 101, 98% |
+| api-service | 127 | 98% | pass | 101, 98% |
 | common | 91 | 89% | pass | 80, 89% |
 | data-collector | 58 | 91% | pass | 57, 92% |
 | data-processor | 53 | 93% | pass | 52, 93% |
@@ -240,7 +239,7 @@ CI recomputes these on every push and shows them on the run page.
 | model-deploy | 16 | 99% | pass | 16, 99% |
 | ml-workflow | 13 | 99% | pass | 10, 99% |
 | deployment (Pulumi) | 14 | 90% | pass | new |
-| frontend (Vitest) | 138 | 97.3% | pass | 125, 97.0% |
+| frontend (Vitest) | 139 | 97.3% | pass | 125, 97.0% |
 | browser end to end | 12 flows x 2 devices (24) | n/a | | 22 |
 | HTTP system | 6 | n/a | | 6 |
 
