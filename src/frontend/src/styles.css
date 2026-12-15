@@ -10,7 +10,7 @@
 :root {
   color-scheme: light dark;
 
-  /* colour: light (daylight, a kitchen table) */
+  /* color: light (daylight, a kitchen table) */
   --bg: #f3eee3;
   --surface: #fffdf8;
   --surface-2: #ebe4d5;
@@ -81,7 +81,7 @@
   --side-w: 288px;
 }
 
-/* colour: dark (evening, a dim living room). Same roles, re-tuned for AA on dark. */
+/* color: dark (evening, a dim living room). Same roles, re-tuned for AA on dark. */
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #131916;

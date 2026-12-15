@@ -72,7 +72,7 @@ def recall(monkeypatch):
 
 
 @pytest.fixture
-def practised(client, seeded, settings):
+def practiced(client, seeded, settings):
     """fam-a: two practice sessions plus one abandoned (no cues). fam-b: none."""
     beach, party = seeded["fam-a"]["beach"][0], seeded["fam-a"]["party"][0]
     s1 = _session(
@@ -89,9 +89,9 @@ def practised(client, seeded, settings):
 # --- progress -------------------------------------------------------------------------------
 
 
-def test_progress_report_cards_are_pinned(client, practised, no_recall):
+def test_progress_report_cards_are_pinned(client, practiced, no_recall):
     body = client.get("/families/fam-a/progress").json()
-    assert [c["session_id"] for c in body["sessions"]] == [practised["s1"], practised["s2"]]
+    assert [c["session_id"] for c in body["sessions"]] == [practiced["s1"], practiced["s2"]]
     c1, c2 = body["sessions"]
     assert c1["number"] == 1 and c1["cues"] == 2 and c1["kind"] == "adaptive"
     assert c1["recall_score"] == pytest.approx((1 + 0.33) / 2)
@@ -114,13 +114,13 @@ def test_progress_report_cards_are_pinned(client, practised, no_recall):
     assert body["message"] is None
 
     by_id = {m["event_id"]: m for m in body["memories"]}
-    beach, party = by_id[practised["beach"]], by_id[practised["party"]]
+    beach, party = by_id[practiced["beach"]], by_id[practiced["party"]]
     assert beach["attempts"] == 2 and beach["last_outcome"] == "hinted"
     assert beach["sessions_since_cued"] == 1 and party["sessions_since_cued"] == 2
     assert not beach["overdue"] and not party["overdue"]
 
 
-def test_progress_empty_family_is_friendly(client, practised):
+def test_progress_empty_family_is_friendly(client, practiced):
     body = client.get("/families/fam-b/progress").json()  # fam-a's sessions must not leak
     assert body["sessions"] == [] and body["message"].startswith("No practice sessions yet")
     assert body["summary"]["sessions"] == 0 and body["summary"]["unaided_rate"] is None
@@ -129,7 +129,7 @@ def test_progress_empty_family_is_friendly(client, practised):
     assert all(m["attempts"] == 0 and m["overdue"] for m in body["memories"])
 
 
-def test_progress_wording_has_no_clinical_terms(client, practised):
+def test_progress_wording_has_no_clinical_terms(client, practiced):
     text = client.get("/families/fam-b/progress").text.lower()
     assert not any(w in text for w in ("decline", "impairment", "diagnos", "dementia"))
 
@@ -137,8 +137,8 @@ def test_progress_wording_has_no_clinical_terms(client, practised):
 # --- memory history -------------------------------------------------------------------------
 
 
-def test_history_lists_attempts_without_a_model(client, practised, no_recall):
-    body = client.get(f"/families/fam-a/memories/{practised['beach']}/history").json()
+def test_history_lists_attempts_without_a_model(client, practiced, no_recall):
+    body = client.get(f"/families/fam-a/memories/{practiced['beach']}/history").json()
     assert [a["session_number"] for a in body["attempts"]] == [1, 2]
     assert [a["credit"] for a in body["attempts"]] == [1.0, 0.67]
     assert body["attempts"][1]["resonance"] == "medium"
@@ -146,25 +146,25 @@ def test_history_lists_attempts_without_a_model(client, practised, no_recall):
     assert body["p"] is None and body["model_version"] is None
 
 
-def test_history_includes_predicted_p(client, practised, recall):
-    body = client.get(f"/families/fam-a/memories/{practised['party']}/history").json()
+def test_history_includes_predicted_p(client, practiced, recall):
+    body = client.get(f"/families/fam-a/memories/{practiced['party']}/history").json()
     assert body["p"] == 0.2 and body["model_version"] == "m-1"
 
 
-def test_history_survives_a_malformed_model_reply(client, practised, recall):
+def test_history_survives_a_malformed_model_reply(client, practiced, recall):
     recall["reply"] = lambda n: {"predictions": [{}] * n, "model_version": "m-1"}  # no "p"
-    response = client.get(f"/families/fam-a/memories/{practised['beach']}/history")
+    response = client.get(f"/families/fam-a/memories/{practiced['beach']}/history")
     assert response.status_code == 200 and response.json()["p"] is None
 
 
 def test_history_not_practised_yet(client, seeded, no_recall):
     body = client.get(f"/families/fam-b/memories/{seeded['fam-b']['beach'][0]}/history").json()
     assert body["attempts"] == [] and body["sessions_since_cued"] is None
-    assert body["message"] == "Not practised yet."
+    assert body["message"] == "Not practiced yet."
 
 
-def test_history_is_family_scoped(client, practised):
-    assert client.get(f"/families/fam-b/memories/{practised['beach']}/history").status_code == 404
+def test_history_is_family_scoped(client, practiced):
+    assert client.get(f"/families/fam-b/memories/{practiced['beach']}/history").status_code == 404
     assert client.get("/families/fam-a/memories/not-a-uuid/history").status_code == 404
     assert client.get("/families/nobody/progress").status_code == 404
 
@@ -172,7 +172,7 @@ def test_history_is_family_scoped(client, practised):
 # --- schedule -------------------------------------------------------------------------------
 
 
-def test_schedule_create_list_cancel_and_link(client, practised):
+def test_schedule_create_list_cancel_and_link(client, practiced):
     when = (NOW + timedelta(days=3)).isoformat()
     created = client.post(
         "/families/fam-a/schedule", json={"scheduled_for": when, "note": "after lunch"}
@@ -185,11 +185,11 @@ def test_schedule_create_list_cancel_and_link(client, practised):
     assert client.get("/families/fam-b/schedule").json() == []
 
     linked = client.patch(
-        f"/families/fam-a/schedule/{row['id']}", json={"session_id": practised["s2"]}
+        f"/families/fam-a/schedule/{row['id']}", json={"session_id": practiced["s2"]}
     ).json()
-    assert linked["session_id"] == practised["s2"] and linked["status"] == "scheduled"
+    assert linked["session_id"] == practiced["s2"] and linked["status"] == "scheduled"
     done = client.patch(f"/families/fam-a/schedule/{row['id']}", json={"status": "done"}).json()
-    assert done["status"] == "done" and done["session_id"] == practised["s2"]  # link kept
+    assert done["status"] == "done" and done["session_id"] == practiced["s2"]  # link kept
     unlinked = client.patch(f"/families/fam-a/schedule/{row['id']}", json={"session_id": None})
     assert unlinked.json()["session_id"] is None
     cancelled = client.patch(f"/families/fam-a/schedule/{row['id']}", json={"status": "cancelled"})
@@ -206,7 +206,7 @@ def test_schedule_validation(client, seeded):
     assert bad.status_code == 422
 
 
-def test_schedule_is_family_scoped(client, practised, settings):
+def test_schedule_is_family_scoped(client, practiced, settings):
     row = client.post("/families/fam-a/schedule", json={"scheduled_for": NOW.isoformat()}).json()
     # Another family's plan, a malformed id, an unknown family: all 404.
     patch = {"status": "cancelled"}
@@ -240,7 +240,7 @@ def test_suggested_for_a_new_family_is_today_with_every_memory_due(client, seede
     body = client.get("/families/fam-b/schedule/suggested").json()
     assert body["suggested_date"] == NOW.date().isoformat()
     assert body["last_session_at"] is None and body["model_available"] is False
-    assert {m["reason"] for m in body["due"]} == {"not practised yet"}
+    assert {m["reason"] for m in body["due"]} == {"not practiced yet"}
     assert len(body["due"]) == 2
 
 
@@ -274,23 +274,23 @@ def test_suggested_date_is_the_local_date_late_in_the_evening(
     assert client.get(url, params={"tz": "Not/AZone"}).status_code == 422
 
 
-def test_suggested_respects_the_spacing_rule(client, practised, settings, no_recall):
+def test_suggested_respects_the_spacing_rule(client, practiced, settings, no_recall):
     # Last practice 5 days ago: today is fine. Nothing overdue and no model: nothing due.
     body = client.get("/families/fam-a/schedule/suggested").json()
     assert body["suggested_date"] == NOW.date().isoformat()
-    assert body["due"] == [] and body["message"].startswith("Every memory was practised")
+    assert body["due"] == [] and body["message"].startswith("Every memory was practiced")
     assert body["model_available"] is False  # still an outage when nothing is due
     # A practice session today pushes the suggestion MIN_GAP_DAYS = 2 days out.
-    _session(settings, "fam-a", 0, [(practised["party"], 0, "unaided", "high", 1000)])
+    _session(settings, "fam-a", 0, [(practiced["party"], 0, "unaided", "high", 1000)])
     body = client.get("/families/fam-a/schedule/suggested").json()
     assert body["suggested_date"] == (NOW + timedelta(days=2)).date().isoformat()
 
 
-def test_suggested_flags_overdue_then_low_p(client, practised, settings, recall):
+def test_suggested_flags_overdue_then_low_p(client, practiced, settings, recall):
     # Three more sessions with only the beach: the party is now 5 sessions back (overdue).
     for days in (4, 3, 2):
-        _session(settings, "fam-a", days, [(practised["beach"], 0, "unaided", "high", 900)])
-    preds = {practised["beach"]: 0.3, practised["party"]: 0.9}
+        _session(settings, "fam-a", days, [(practiced["beach"], 0, "unaided", "high", 900)])
+    preds = {practiced["beach"]: 0.3, practiced["party"]: 0.9}
 
     order = sorted(preds)  # the API sends memories in graph order, which is by id
     recall["reply"] = lambda n: {
@@ -299,8 +299,8 @@ def test_suggested_flags_overdue_then_low_p(client, practised, settings, recall)
     }
     body = client.get("/families/fam-a/schedule/suggested").json()
     assert body["model_available"] is True
-    assert [m["event_id"] for m in body["due"]] == [practised["party"], practised["beach"]]
-    assert body["due"][0]["reason"] == "not practised in the last 4 sessions"
+    assert [m["event_id"] for m in body["due"]] == [practiced["party"], practiced["beach"]]
+    assert body["due"][0]["reason"] == "not practiced in the last 4 sessions"
     assert body["due"][1]["reason"].startswith("predicted recall 0.30")
 
 

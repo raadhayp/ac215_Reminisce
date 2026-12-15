@@ -2,7 +2,7 @@
 
 The schema (SceneDescription) has no field for names, relationships or dates, and the
 prompt forbids them too: a model must never decide who is in a family photo. Everything
-here is stored as unverified and labelled "Scene (unverified)" in the retrieval chunk.
+here is stored as unverified and labeled "Scene (unverified)" in the retrieval chunk.
 """
 
 from pathlib import Path

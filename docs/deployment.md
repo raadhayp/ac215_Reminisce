@@ -294,7 +294,7 @@ seconds). Before a demo or grading:
 
 ```bash
 make demo-warm    # min-instances=1 on frontend, api-service, recall-service
-make demo-cold    # back to 0 afterwards
+make demo-cold    # back to 0 afterward
 ```
 
 `make deploy` reads each service's current min-instances and deploys with the same value, so a

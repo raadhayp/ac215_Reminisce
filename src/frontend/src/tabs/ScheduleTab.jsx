@@ -16,7 +16,7 @@ const KINDS = [
   { value: 'adaptive', label: 'Adaptive' },
   { value: 'baseline', label: 'Baseline' },
 ]
-const STATUS = { scheduled: 'Planned', done: 'Done', cancelled: 'Cancelled' }
+const STATUS = { scheduled: 'Planned', done: 'Done', cancelled: 'Canceled' }
 
 /** The value a datetime-local input wants ("2026-12-03T10:00") for a date at 10:00 local time. */
 const atTen = (isoDate) => `${isoDate}T10:00`
@@ -165,7 +165,7 @@ export default function ScheduleTab({ familyId, onStartSession = () => {} }) {
     try {
       await api.updateSchedule(familyId, plan.id, update)
       setAction({ status: 'idle' })
-      toast(update.status === 'cancelled' ? 'Cancelled' : 'Marked done')
+      toast(update.status === 'cancelled' ? 'Canceled' : 'Marked done')
       reload()
     } catch (error) {
       setAction({ status: 'error', error })
@@ -226,7 +226,7 @@ export default function ScheduleTab({ familyId, onStartSession = () => {} }) {
                   )}
                   {past.length > 0 && (
                     <details className="plans__past">
-                      <summary>Done and cancelled ({past.length})</summary>
+                      <summary>Done and canceled ({past.length})</summary>
                       <ul className="plans">
                         {past.map((p) => (
                           <PlanRow key={p.id} plan={p} />

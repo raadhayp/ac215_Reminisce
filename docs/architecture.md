@@ -95,9 +95,9 @@ LIMIT $k;
 ```
 
 One event = one chunk, built from a fixed template (version `event-v3`, `steps/chunk.py`): title,
-verified facts, the summary labelled `Summary (model-written, unverified):`, place, life
+verified facts, the summary labeled `Summary (model-written, unverified):`, place, life
 period, people (a place or person no verified fact gives is marked `(unverified)`), then each
-scene description labelled `Scene (unverified):`.
+scene description labeled `Scene (unverified):`.
 
 The life period comes from the focal person's age at the event (`steps/chunk.py`): under 18
 is childhood, under 35 young adult, otherwise midlife, except that midlife events from the
@@ -256,7 +256,7 @@ belongs to no photo of the family is not caught.
 
 ## What happens when something fails
 
-| Failure | Behaviour |
+| Failure | Behavior |
 |---|---|
 | Postgres down | API `/health` returns 503 (Docker/Kubernetes stop routing to it); requests fail with 500; nothing is half-written because every upload is one transaction |
 | Processor down | Uploads are saved and stay `pending`; the UI says so; the next processor start processes them |
@@ -369,7 +369,7 @@ Milestone 3 decisions are in [`decisions_m3.md`](history/decisions_m3.md).
 |---|---|
 | pgvector instead of ChromaDB (the course template uses ChromaDB) | One stateful service instead of two, which halves setup and backups now and Kubernetes work in M5. Cloud SQL supports pgvector, so the same schema runs managed in M3. Facts and embeddings live together, so one `family_id` filter isolates every query, including vector search. |
 | Postgres tables as the graph | People, events, media and facts are simple joins; no graph database to learn or run. |
-| One memory = one chunk | A memory is what someone actually asks about. Token-window chunks would split a memory and blend neighbours. |
+| One memory = one chunk | A memory is what someone actually asks about. Token-window chunks would split a memory and blend neighbors. |
 | Verified facts only from families | Model outputs never overwrite family facts. Code decides provenance. Conflicts are flagged, never resolved. |
 | Scene-only vision output | A model must never decide who is in a family photo. |
 | Word timestamps for voice | Pauses, hesitations and speech rate carry signal that text does not. Descriptive only. |

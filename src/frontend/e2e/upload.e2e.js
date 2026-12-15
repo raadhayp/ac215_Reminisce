@@ -16,7 +16,7 @@ test('upload a photo and voice note; it is processed and appears in the graph', 
   await page.getByLabel('Your name').fill('E2E Tester')
   await page.getByLabel('Relationship').fill('test contributor')
   await page.getByLabel(/What is this memory/).fill(
-    'An automated test memory: a picnic of coloured squares by an imaginary lake, written by the end-to-end suite.',
+    'An automated test memory: a picnic of colored squares by an imaginary lake, written by the end-to-end suite.',
   )
   await page.getByLabel(/short caption/i).fill('Test picnic')
   const add = page.getByRole('button', { name: 'Add to the family memories' })

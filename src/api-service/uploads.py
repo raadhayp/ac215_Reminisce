@@ -121,7 +121,7 @@ def require_consent(consent_store: bool) -> None:
     """400 unless the uploader agreed that Reminisce may store and process this upload.
 
     The same consent the intake CLI asks for. Consent to external model APIs is separate and
-    optional; it is stored with the notes and the processor honours it per item.
+    optional; it is stored with the notes and the processor honors it per item.
     """
     if not consent_store:
         raise HTTPException(

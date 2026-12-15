@@ -1,7 +1,7 @@
 import { Badge } from './Badge.jsx'
 
 // Provenance badges: what the family said vs. what a model guessed vs. disagreements.
-// The icon shape differs as well as the colour (tick, dashed ring, warning), so it reads without colour.
+// The icon shape differs as well as the color (tick, dashed ring, warning), so it reads without color.
 const KINDS = {
   verified: { icon: 'check', label: 'Verified' },
   unverified: { icon: 'unverified', label: 'Unverified' },

@@ -54,7 +54,7 @@ def check_uri(uri: str, settings: Settings | None = None) -> None:
     """Refuse URIs outside the data folders (or another bucket) before reading them.
 
     Media URIs come from the database, written by our own code; this is a second line of
-    defence so a bad row can never make the API serve an arbitrary file.
+    defense so a bad row can never make the API serve an arbitrary file.
     """
     settings = settings or get_settings()
     parsed = urlparse(uri)

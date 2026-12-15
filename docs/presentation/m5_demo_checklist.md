@@ -33,7 +33,7 @@ practice sessions yet. Every label below is copied from `src/frontend/src`.
 ### Reset before recording
 
 Test runs (`make test-e2e`, `make test-system`) and rehearsals write into the running stack:
-"Test picnic" memories with coloured-square photos and *E2E Tester* / *System Test* waiting for
+"Test picnic" memories with colored-square photos and *E2E Tester* / *System Test* waiting for
 confirmation in Russo, rehearsal confirmations and Ask messages in Okafor, test accounts. Clear
 them once, with the stack from step 1 running, from the repo root:
 
@@ -48,7 +48,7 @@ It deletes the three sample families (Okafor, Russo, Marsh) and re-ingests them 
 an empty public *Probe* family. Pilot, team and private families are never touched. The delete
 is one transaction; if anything does not fit these rules (for example an upload still processing
 in another family) it stops with an error and changes nothing. `FAMILY=fam-okafor` limits it
-to one sample family. Afterwards run the two pre-flight `curl` checks again. The footer then
+to one sample family. Afterward run the two pre-flight `curl` checks again. The footer then
 shows the data version and counts of this seed-only ingest.
 
 ### The screen
@@ -74,7 +74,7 @@ shows the data version and counts of this seed-only ingest.
 ## 2. Shot list: the demo (script part 4, 3:08–4:58)
 
 Record as one continuous take. Speak the script lines over it, or record silent and narrate
-afterwards. Expected text on screen is in *italics*.
+afterward. Expected text on screen is in *italics*.
 
 | # | Time | Click path | What must be visible |
 |---|---|---|---|
@@ -84,7 +84,7 @@ afterwards. Expected text on screen is in *italics*.
 | 4.4 | 3:59 | **Search** tab. Type `the day she became a citizen` (it is also the box's placeholder), click **Search**. On result 1, **Mom Becomes a Citizen**, open **Retrieved chunk text**. | Under *Verified facts:* the line `- detail: Afterward, the family celebrated with jollof rice at home.`; further down `Summary (model-written, unverified): …` |
 | 4.5 | 4:12 | Role switch → **Sessions** (opens the **Session** tab). *Session type* → **Adaptive**. Click **Start a session**. On the cue: click **Show the next hint** once → **Remembered with a hint** → *How much did it resonate?* **High** → **Save and continue**. Next cue: **Remembered on their own** → **Medium** → **Save and continue**. Click **End session**. | Banner *Hints are built only from verified family facts. **Adaptive**: The recall model picks the memory to cue next.* On each cue: *Memory 1 of …*, the photo, and the model note *Predicted chance of remembering unaided: NN%. Starts at the open prompt. Model `mlp-sim-8567dcad-4da811-kn9ivuvw`*; the hint ladder *Open*, *Hint 1* … |
 | 4.6 | 4:34 | **Progress** tab. Pause on the summary and *Session by session* (Session 1). Under *Memory by memory*, click the memory you recorded "with a hint". | Report card: *Recall support score*, *On their own*, *Mean hint level*, *Response time*, *Resonance*. The sheet: *Predicted chance of remembering it on their own now: NN%* and the attempt (*Session 1 · …*) |
-| 4.7 | 4:46 | Close the sheet. **Schedule** tab. | *Suggested next session* with a date two days from today; *At least 2 days after the last practice session, so memories have time to settle.*; *N memories due* with reasons *not practised yet* and *predicted recall 0.xx is below 0.6*; **Start now** (do not click) |
+| 4.7 | 4:46 | Close the sheet. **Schedule** tab. | *Suggested next session* with a date two days from today; *At least 2 days after the last practice session, so memories have time to settle.*; *N memories due* with reasons *not practiced yet* and *predicted recall 0.xx is below 0.6*; **Start now** (do not click) |
 
 ## 3. If something goes wrong
 

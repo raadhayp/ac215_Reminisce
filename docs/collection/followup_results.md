@@ -58,13 +58,13 @@ No person reviewed the rows. Instead:
    - 6 rows differed on the outcome. In all 6 the first pass called a cue `incorrect`
      because of a speech-to-text misspelling of a name (a similar-sounding first name) or a
      near-equivalent detail (for example "regional round" vs "first round", or a
-     neighbouring town). The rubric counts only a confidently wrong key fact as a
+     neighboring town). The rubric counts only a confidently wrong key fact as a
      contradiction, so all 6 became `unaided`.
    - 19 rows differed on the count of verified facts recalled; the lower count was kept.
    - In one participant's call, photos 3 and 5 were talked about in the other order, so
      those two excerpts were re-paired with the right memories before scoring.
 
-This is a consistency check between two models, not a human judgement. Both passes read the
+This is a consistency check between two models, not a human judgment. Both passes read the
 same automatic transcript, so a transcription error that misleads both is not caught.
 
 ### Timing choices
@@ -83,7 +83,7 @@ same automatic transcript, so a transcription error that misleads both is not ca
 | Protocol | What happened |
 |---|---|
 | Do not record audio | Recorded with consent (above); audio, video and chat files never leave the laptop and are never versioned |
-| Interviewer logs each attempt live in the app | Scored afterwards from the transcript by two models with rubric adjudication; not confirmed by a person |
+| Interviewer logs each attempt live in the app | Scored afterward from the transcript by two models with rubric adjudication; not confirmed by a person |
 | Interviewer shows a photo, then reads the app's hints | Found by both scoring passes (not checked by a person): in all 10 recordings the participant talks through the 5 photos in order ("the first picture …", "next …") and no interviewer speech, hint or "how strongly" question is audible (the interviewer was muted or silent). So **hints were not read from the app**: every hint level is 0 as observed (never invented), and resonance is left empty |
 | The participant sees only the photo | In a few memories the participant reads out their own earlier description or date ("according to the description"). Those cues are flagged `saw_notes`, and every recall number is also reported without them |
 | Latency by stopwatch from the photo appearing | From the participant's own transition to the photo (first word of its segment) to the first word naming a verified fact, from word timestamps |

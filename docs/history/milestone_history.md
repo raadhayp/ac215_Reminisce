@@ -183,7 +183,7 @@ Model quality: AUC, log-loss, Brier, ECE and a reliability curve on held-out fam
 
 ### Limits of the evaluation
 
-- Simulated people are not real people. The comparison measures behaviour under our simulator's assumptions (three forgetting rules, a spacing effect, hint benefits).
+- Simulated people are not real people. The comparison measures behavior under our simulator's assumptions (three forgetting rules, a spacing effect, hint benefits).
 - (family, seed) units from one family are not independent, so the CIs are somewhat narrow.
 - The 10-person pilot has no recall attempts yet. The follow-up session ([`docs/collection/followup_session.md`](../collection/followup_session.md)) produces the first real ones, as a sanity check rather than evidence.
 

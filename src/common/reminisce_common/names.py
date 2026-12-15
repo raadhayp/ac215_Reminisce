@@ -88,7 +88,7 @@ def normalize(name: str) -> str:
 
     NFKC first, so full-width and composed forms compare equal. Letters and combining marks
     (Devanagari vowel signs, for instance) are kept. A name with no letters at all (emoji,
-    punctuation) keeps its casefolded text, so a non-empty name never normalises to "" and
+    punctuation) keeps its casefolded text, so a non-empty name never normalizes to "" and
     two such names are never merged into one person.
     """
     text = unicodedata.normalize("NFKC", name).casefold()

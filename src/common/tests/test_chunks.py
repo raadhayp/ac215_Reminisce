@@ -1,4 +1,4 @@
-"""Chunk text is deterministic and keeps unverified scene text labelled."""
+"""Chunk text is deterministic and keeps unverified scene text labeled."""
 
 import random
 

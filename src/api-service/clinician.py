@@ -3,12 +3,12 @@
 GET /families/{id}/progress                       a report card per practice session, trends
                                                   over sessions, and where each memory stands
 GET /families/{id}/memories/{event_id}/history    one memory's attempts over time, sessions
-                                                  since it was practised, its predicted p now
+                                                  since it was practiced, its predicted p now
 
 Sessions are scored with reminisce_common.scoring, the evaluator's definitions (credit scale,
 hint cost, resonance shares, coverage, composite). A practice session is a session with at
 least one recall attempt; sessions that were started and left without a cue are skipped, so
-they neither get a card nor count towards "sessions since practised".
+they neither get a card nor count toward "sessions since practiced".
 """
 
 import logging
@@ -58,11 +58,11 @@ def practice_sessions(conn, family_id: str) -> list[dict]:
 
 
 def memory_status(conn, family_id: str, practice: list[dict]) -> list[dict]:
-    """Where each cueable memory stands: attempts, last outcome, sessions since practised.
+    """Where each cueable memory stands: attempts, last outcome, sessions since practiced.
 
     `sessions_since_cued` is counted as the adaptive policy counts it (from the next session):
-    1 = practised in the most recent session, None = never practised. `overdue` is the
-    policy's coverage rule (never practised, or not in the last COVERAGE_WINDOW - 1 sessions).
+    1 = practiced in the most recent session, None = never practiced. `overdue` is the
+    policy's coverage rule (never practiced, or not in the last COVERAGE_WINDOW - 1 sessions).
     """
     cueable = set(sessions.cueable_events(conn, family_id))
     titles = db.fetch_all(
@@ -233,5 +233,5 @@ def memory_history(
         "overdue": status["overdue"] if status else None,
         "p": preds.get(event["id"]),
         "model_version": model_version,
-        "message": None if attempts else "Not practised yet.",
+        "message": None if attempts else "Not practiced yet.",
     }

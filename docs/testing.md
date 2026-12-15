@@ -25,7 +25,7 @@ Rules the suites keep:
 - **Provenance is tested.** Model output never becomes a verified fact (`data-processor`
   extraction and link tests, the hint-ladder tests).
 - **Synthetic data only.** Fixtures are the three hand-built seed families and small fake
-  families written by the tests; the end-to-end tests generate their own photo (random coloured
+  families written by the tests; the end-to-end tests generate their own photo (random colored
   squares) and a silent voice note at run time. No real participant data is ever used in a test.
 - **Selectors a screen reader would use.** Browser tests find elements by role and label
   (`getByRole('tab', { name: /search/i })`, `getByLabel('Your name')`), never CSS classes, so a
@@ -46,7 +46,7 @@ Rules the suites keep:
 | ml-workflow | `src/ml-workflow/tests/` | unit | the Vertex AI pipeline compiles, has its five steps in order, keeps secrets out of the spec; `run.py` builds and submits the Vertex job from the environment, reports run status, fails on a failed run, and `--wait` blocks and fails on a failed run (Vertex faked) |
 | deployment (Pulumi) | `src/deployment/pulumi/tests/` | unit | the GKE program against Pulumi's mocks: settings defaults and overrides, a zonal cluster with Workload Identity and FUSE, the kubeconfig, four Deployments at the commit's tag, the Cloud SQL proxy and password only on database pods, read-only bucket mounts only on data pods, in-cluster service URLs, the Workload Identity binding, the migration Job named after the SQL, the HTTPS Ingress and certificate, unprivileged pods ([below](#the-pulumi-tests)) |
 | frontend unit | `src/frontend/src/**/*.test.js(x)` | unit | the API client (paths, JSON bodies, error messages incl. FastAPI validation errors, network failure), `useApi` (loading, data, error, reload), the shared loading/error/empty states, the components and media helpers, family labels, the App shell and role views, each tab (Ask, Review, practice sessions, Memories, Search, Upload, Progress, Schedule), and the account menu (sign in, create an account, create a private family, add a member, sign out) against a small stateful fake backend |
-| browser end to end | `src/frontend/e2e/*.e2e.js` | system | pick `fam-russo` and see its memories; the family picker has room for the whole family name; search shows the retrieved chunk text; a baseline session (start, reveal a hint, record the outcome, next cue, end); an adaptive cue shows the predicted chance or the fallback notice; upload a photo + voice note (with consent), processing reaches done, the memory appears; Review: confirming a suggested detail makes it verified in Memories; Ask: a suggested question gets a grounded answer and a citation opens the memory, and an unrelated question says no memory was found; Schedule: plan, cancel, Start now opens a running session; Progress: a recorded attempt shows in the latest session card. Each on desktop Chrome and a phone (Pixel 7), with an axe WCAG 2.1 A/AA check (including colour contrast) on each view, with reduced motion so axe sees settled colours |
+| browser end to end | `src/frontend/e2e/*.e2e.js` | system | pick `fam-russo` and see its memories; the family picker has room for the whole family name; search shows the retrieved chunk text; a baseline session (start, reveal a hint, record the outcome, next cue, end); an adaptive cue shows the predicted chance or the fallback notice; upload a photo + voice note (with consent), processing reaches done, the memory appears; Review: confirming a suggested detail makes it verified in Memories; Ask: a suggested question gets a grounded answer and a citation opens the memory, and an unrelated question says no memory was found; Schedule: plan, cancel, Start now opens a running session; Progress: a recorded attempt shows in the latest session card. Each on desktop Chrome and a phone (Pixel 7), with an axe WCAG 2.1 A/AA check (including color contrast) on each view, with reduced motion so axe sees settled colors |
 | HTTP system | `tests/system/` | system | the same flows over HTTP against the running API, plus family scoping on memories, sessions, retrieval and media |
 | generated ingest | `make e2e-generated` | system | generate a small dataset in mock mode, ingest it with the real containers, check the API serves it, and that model features from files and from the graph agree |
 
@@ -183,7 +183,7 @@ and the Pulumi CLI 3.280.0, then:
 4. **status**: `k8s.sh status` (nodes, pods, services, URL), even if a step failed.
 
 The run page gets a summary with the tail of the deploy log, the cluster status and the smoke
-output. One deploy runs at a time; a newer one waits instead of cancelling a rollout. The Cloud
+output. One deploy runs at a time; a newer one waits instead of canceling a rollout. The Cloud
 Run deployment is not touched by CD ([`deployment.md`](deployment.md#cloud-run-deployment--fallback)).
 
 [`.github/workflows/retrain.yml`](../.github/workflows/retrain.yml) runs the Vertex AI pipeline

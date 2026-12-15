@@ -8,7 +8,7 @@ GET   /families/{id}/schedule/suggested    next suggested date and which memorie
 The suggestion rule (documented in docs/api.md):
 - date: today in the caller's time zone (?tz=, default UTC), but at least MIN_GAP_DAYS after
   the last practice session (spacing);
-- due memories: the adaptive policy's coverage rule (never practised, or not practised in the
+- due memories: the adaptive policy's coverage rule (never practiced, or not practiced in the
   last COVERAGE_WINDOW - 1 = 4 sessions), plus memories whose predicted p of unaided recall is
   below the policy's TARGET_P (0.6) when recall-service is available. Overdue first (most
   overdue first), then lowest p.
@@ -130,9 +130,9 @@ def update_schedule(
 def _reason(memory: dict, p: float | None) -> str:
     """Why a memory is due, in practice wording."""
     if memory["sessions_since_cued"] is None:
-        return "not practised yet"
+        return "not practiced yet"
     if memory["overdue"]:
-        return f"not practised in the last {COVERAGE_WINDOW - 1} sessions"
+        return f"not practiced in the last {COVERAGE_WINDOW - 1} sessions"
     return f"predicted recall {p:.2f} is below {TARGET_P}"
 
 
@@ -159,7 +159,7 @@ def suggested(
         for m in memories
         if m["overdue"] or preds.get(m["event_id"], 1.0) < TARGET_P
     ]
-    # Most overdue first (never practised first of all), then lowest p.
+    # Most overdue first (never practiced first of all), then lowest p.
     due.sort(
         key=lambda m: (
             not m["overdue"],
@@ -186,7 +186,7 @@ def suggested(
     if not memories:
         message = "Add memories with family-confirmed details before planning practice."
     elif not due:
-        message = "Every memory was practised recently; any day from the suggested date is fine."
+        message = "Every memory was practiced recently; any day from the suggested date is fine."
     return {
         "suggested_date": date.isoformat(),
         "last_session_at": last,

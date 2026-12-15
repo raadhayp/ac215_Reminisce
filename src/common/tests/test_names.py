@@ -1,4 +1,4 @@
-"""Entity resolution on names: Unicode letters survive normalisation."""
+"""Entity resolution on names: Unicode letters survive normalization."""
 
 from reminisce_common.names import Candidate, normalize, resolve
 

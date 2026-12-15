@@ -22,7 +22,7 @@ linked; nothing here is computed by hand.
   (3 seed + 30 generated, each with hidden ground truth), 5,940 sessions, 40,626 cues. Split by
   family 60/20/20.
 
-## 2. Modelling experiments
+## 2. Modeling experiments
 
 All runs are in W&B, project
 [`raadhaypatel-work/reminisce-recall`](https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall)
@@ -131,7 +131,7 @@ seeds = 140 units, 30 sessions each; paired difference vs. the fixed-hint baseli
 
 ![Session score over sessions, per profile](../examples/figures/trajectory.png)
 
-**Limits.** Simulated people are not real people: the comparison measures behaviour under our
+**Limits.** Simulated people are not real people: the comparison measures behavior under our
 simulator's assumptions (three forgetting rules, a spacing effect, hint benefits). (family,
 seed) units from one family are not independent, so CIs are somewhat narrow. The 10-person
 pilot has no recall attempts yet; the follow-up session

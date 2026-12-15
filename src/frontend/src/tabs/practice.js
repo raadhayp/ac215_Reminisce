@@ -32,11 +32,11 @@ export function outcomeLabel(outcome, hintLevel) {
 }
 
 /**
- * When a memory was last practised. `since` counts like the policy: 1 = in the latest
+ * When a memory was last practiced. `since` counts like the policy: 1 = in the latest
  * session, null = never.
  */
 export function practisedAgo(since) {
-  if (since == null) return 'Not practised yet'
-  if (since === 1) return 'Practised in the latest session'
-  return `Practised ${plural(since - 1, 'session')} ago`
+  if (since == null) return 'Not practiced yet'
+  if (since === 1) return 'Practiced in the latest session'
+  return `Practiced ${plural(since - 1, 'session')} ago`
 }

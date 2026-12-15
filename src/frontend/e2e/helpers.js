@@ -39,18 +39,18 @@ export async function expectAccessible(page) {
 }
 
 /**
- * A synthetic 96x96 PNG of random coloured 12px blocks, different on every call, so each
+ * A synthetic 96x96 PNG of random colored 12px blocks, different on every call, so each
  * upload is a new photo (no exact or perceptual duplicate). Never a real photo.
  */
 export function syntheticPhoto(size = 96, block = 12) {
-  const colours = Array.from({ length: (size / block) ** 2 }, () =>
+  const colors = Array.from({ length: (size / block) ** 2 }, () =>
     [0, 1, 2].map(() => Math.floor(Math.random() * 256)),
   )
   const rows = []
   for (let y = 0; y < size; y++) {
     const row = Buffer.alloc(1 + size * 3) // filter byte 0, then RGB
     for (let x = 0; x < size; x++) {
-      const c = colours[Math.floor(y / block) * (size / block) + Math.floor(x / block)]
+      const c = colors[Math.floor(y / block) * (size / block) + Math.floor(x / block)]
       row.set(c, 1 + x * 3)
     }
     rows.push(row)

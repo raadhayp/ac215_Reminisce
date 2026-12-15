@@ -57,7 +57,7 @@ silent pan over the app's Memories view (Okafor family) at `localhost:3001`.
 >
 > Reminisce is a memory companion. Families add photos and voice notes in their own words, a
 > companion runs short recall sessions, and the family sees what's coming back and when to
-> practise next.
+> practice next.
 
 ## 2. Three constraints, three decisions (0:45–1:36)
 
@@ -151,7 +151,7 @@ this into the notes: *Afterward, the family celebrated with jollof rice at home.
 **Confirm**. Hold on the toast, then scroll to *Recently confirmed*: "Detail: … — confirmed by
 Ada Bell" with **Undo**.
 
-> In Review, Ada sees what the AI read into the notes: jollof rice at home afterwards. She
+> In Review, Ada sees what the AI read into the notes: jollof rice at home afterward. She
 > confirms it. That never flips the model's guess. It adds a new verified fact, credited to
 > Ada, logged, and she can undo it.
 
@@ -175,7 +175,7 @@ continue**. Second cue: **Remembered on their own** → **Medium** → **Save an
 > back on its own.
 
 **4.6 Progress (4:34–4:46).** **Progress** tab → the *Session by session* report card for
-Session 1 → under *Memory by memory*, click the memory practised with a hint; the sheet shows
+Session 1 → under *Memory by memory*, click the memory practiced with a hint; the sheet shows
 "Predicted chance of remembering it on their own now" and the attempt.
 
 > Progress is the caregiver's view: what came back on its own, hints needed, response time,
@@ -183,10 +183,10 @@ Session 1 → under *Memory by memory*, click the memory practised with a hint; 
 
 **4.7 Schedule (4:46–4:58).** **Schedule** tab → the *Suggested next session* card: the date
 two days out, "At least 2 days after the last practice session…", and *memories due* with
-their reasons ("not practised yet", "predicted recall 0.xx is below 0.6").
+their reasons ("not practiced yet", "predicted recall 0.xx is below 0.6").
 
 > Schedule suggests the next session at least two days out, so memories can settle, and lists <!-- MIN_GAP_DAYS = 2, TARGET_P 0.6: src/api-service/schedule.py; docs/design.md Flow 3 -->
-> what's due and why: never practised, or predicted recall below 0.6.
+> what's due and why: never practiced, or predicted recall below 0.6.
 
 ## 5. What evaluation found, challenges (4:58–5:52)
 
@@ -216,7 +216,7 @@ private families, pilot data out of the cloud app.
 and Zani Xu · github.com/raadhayp/ac215_Reminisce". With the QR code of the live app
 ([`screenshots/m5_qr.png`](../screenshots/m5_qr.png)).
 
-> Reminisce: families keep their memories in their own words, and practise them together.
+> Reminisce: families keep their memories in their own words, and practice them together.
 > Thank you.
 
 ---
@@ -234,7 +234,7 @@ grep '^>' docs/presentation/m5_video_script.md | sed -e 's/<!--.*-->//g' -e 's/^
 
 - Record at 1920×1080 (the spec's minimum is 720p), export MP4 (H.264, AAC).
 - Record the demo (part 4) as one continuous take if possible; it is the part graded for
-  "demo quality". Narrate over it afterwards if the timing slips.
+  "demo quality". Narrate over it afterward if the timing slips.
 - Only synthetic families on screen. The pilot families are loaded locally; never open the
   family picker on camera.
 - Send the draft to Patrick (TF) before the final export, as he offered on 4 Dec.

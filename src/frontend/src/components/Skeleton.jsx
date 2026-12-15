@@ -1,5 +1,5 @@
 /**
- * Grey placeholder shapes shown while data loads, so the layout does not jump when it arrives.
+ * Gray placeholder shapes shown while data loads, so the layout does not jump when it arrives.
  * `variant`: 'text' (a few lines) or 'card' (photo + lines, like a memory card).
  * Hidden from screen readers; pair it with a Loading status or an aria-busy region.
  */

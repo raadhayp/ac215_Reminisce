@@ -52,7 +52,7 @@ def find_jobs(root: Path) -> list[MediaJob]:
 
 
 def placeholder_photo(caption: str, dest: Path) -> None:
-    """Deterministic placeholder: the caption on a colour derived from the caption text."""
+    """Deterministic placeholder: the caption on a color derived from the caption text."""
     seed = sum(caption.encode())
     color = (80 + seed % 120, 80 + (seed * 7) % 120, 80 + (seed * 13) % 120)
     image = Image.new("RGB", (PHOTO_SIZE, PHOTO_SIZE), color)

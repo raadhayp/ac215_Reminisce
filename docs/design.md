@@ -564,7 +564,7 @@ longer and less dense than real ones:
 
 A simulated person is built from the hidden truth: each memory's strength, the person's
 forgetting rule and profile (healthy baseline, mild decline, moderate decline), day-to-day
-noise, a spacing effect (a memory practised too recently gains less), and hint benefits (each
+noise, a spacing effect (a memory practiced too recently gains less), and hint benefits (each
 hint level raises the chance of recall). It answers the same cues the app logs
 (`unaided`, `hinted` at level 1–3, `missed`) and writes the same `recall_attempts` columns,
 so the recall model trains on exactly what the app records. Seed + v2 + v3 give 332
@@ -658,7 +658,7 @@ rows: AUC 0.654, log-loss 0.640. The MLP beat it and was promoted (`recall-mlp:v
 serves `mlp-sim-8567dcad-4da811-kn9ivuvw` (on Cloud Run from M4; the GKE deployment reads the
 same `production.json` pointer). Test AUC stays 0.675. Caveat:
 the split cuts families by hashed order, so adding v3 moved 4 of the logistic's v2 training
-families into this validation set, which favours the logistic; the MLP still won. A
+families into this validation set, which favors the logistic; the MLP still won. A
 fixed-threshold hash split would prevent this; it is still future work.
 
 **What the follow-up shows.** The M3 logistic model's predictions for the 50 real cues (it was
@@ -684,7 +684,7 @@ simulated or real, with one definition:
 | unaided rate, mean hint level, hint cost | shares and means over the session's cues (missed counts 4 in hint cost) |
 | resonance | high / medium / low shares among rated cues |
 | median latency | response time |
-| coverage | every memory practised in the last 5 sessions |
+| coverage | every memory practiced in the last 5 sessions |
 | composite | 0.6 × recall + 0.2 × high-resonance share + 0.2 × (1 − hint cost / 4); 0 if coverage is broken |
 
 The Progress view shows the same card per real session (labeled "recall support").
@@ -712,7 +712,7 @@ The Progress view shows the same card per real session (labeled "recall support"
 The trajectory target is missed: the model tracks a memory's level well but not its change
 within a run (it predicts the average change, 0.072 vs 0.065 observed, but not which memories
 change). Our guess, not yet tested, is that much of the within-run change comes from the
-simulator's day-to-day noise, which no feature can see. This is the main open modelling item,
+simulator's day-to-day noise, which no feature can see. This is the main open modeling item,
 together with the under-prediction for recent memories (Milestone 5 went to deployment,
 accounts and automated retraining instead).
 
@@ -823,7 +823,7 @@ are pinned per service; tests live in each service's `tests/` folder.
 - Two memories decided "same" are recorded but not merged; the photo/voice check only sees
   swaps inside one family, not a voice note that belongs to no photo.
 - Uploads are off on the public demo by default (`PUBLIC_DEMO_UPLOADS=false`), so a private
-  family in the cloud can review, plan and practise but not add photos; real data still goes
+  family in the cloud can review, plan and practice but not add photos; real data still goes
   through a local run. Adding a member needs the person to have an account already; no
   invitation e-mail is sent, and there is no password reset.
 - The retraining workflow has run on GitHub once, by hand ([run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49636806414)); its push trigger and

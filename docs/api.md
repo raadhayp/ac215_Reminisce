@@ -473,7 +473,7 @@ EXIF/GPS data on the server before they are stored.
 ### Practice progress and scheduling
 
 These routes feed the Session/Clinician view: how practice sessions went, where each memory
-stands, and when to practise next. They describe **practice and recall support** only. They
+stands, and when to practice next. They describe **practice and recall support** only. They
 are not a health measure and make no clinical claim.
 
 As with every family route, an unknown family, or a memory, session or plan that belongs to
@@ -495,8 +495,8 @@ pins the two equal):
 | `hint_cost` | mean hint level needed; missed or incorrect counts as 4 |
 | `resonance_high/medium/low` | shares among the cues that were rated (`resonance_rated`) |
 | `median_latency_ms` | median response time (null if none was recorded) |
-| `coverage_share` | share of the family's memories practised in the last 5 sessions |
-| `coverage_ok` | every memory practised in the last 5 sessions (checked from the 5th session on) |
+| `coverage_share` | share of the family's memories practiced in the last 5 sessions |
+| `coverage_ok` | every memory practiced in the last 5 sessions (checked from the 5th session on) |
 | `composite` | 0.6 × recall + 0.2 × high-resonance share + 0.2 × (1 − hint cost / 4); 0 if coverage is broken |
 
 #### `GET /families/{family_id}/progress`
@@ -537,11 +537,11 @@ curl -s localhost:8000/families/fam-a/progress
 - `summary` pools every cue of every practice session. `trend` is the least-squares change
   per session of each card field (null until there are two sessions).
 - `memories` lists the memories that can be cued (at least one family-confirmed detail).
-  `sessions_since_cued` is counted the way the adaptive policy counts it: 1 = practised in
+  `sessions_since_cued` is counted the way the adaptive policy counts it: 1 = practiced in
   the most recent session, null = never. `overdue` is the policy's coverage rule (never
-  practised, or not practised in the last 4 sessions).
+  practiced, or not practiced in the last 4 sessions).
 - With no practice sessions yet: `sessions` is `[]`, the summary numbers and trends are null,
-  every memory is listed as not practised, and `message` says how to start.
+  every memory is listed as not practiced, and `message` says how to start.
 
 #### `GET /families/{family_id}/memories/{event_id}/history`
 
@@ -566,7 +566,7 @@ One memory's practice attempts over time and its predicted p of unaided recall n
 `hint_level` is the level the cue ended at (the level it started at is not stored). `p` comes
 from recall-service through the same path as the adaptive session. If recall-service is not
 configured, down, or sends a bad reply, `p` and `model_version` are null and the route still
-returns 200. A memory never practised has `attempts: []` and `message: "Not practised yet."`.
+returns 200. A memory never practiced has `attempts: []` and `message: "Not practiced yet."`.
 
 #### Scheduling
 
@@ -616,7 +616,7 @@ curl -s localhost:8000/families/fam-a/schedule/suggested
 - **Date:** today, but at least 2 days after the last practice session (spacing). "Today" is
   the local date in the optional `?tz=` IANA time zone (for example `America/New_York`); the
   frontend sends the browser's zone. Without `tz` it is the UTC date.
-- **Due memories:** the adaptive policy's coverage rule (never practised, or not practised in
+- **Due memories:** the adaptive policy's coverage rule (never practiced, or not practiced in
   the last 4 sessions), plus, when recall-service answers, memories whose predicted p is below
   the policy's target of 0.6. Overdue memories come first (most overdue first), then the
   lowest p. Each has a `reason`.

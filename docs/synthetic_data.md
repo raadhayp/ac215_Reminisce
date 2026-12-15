@@ -105,7 +105,7 @@ uneven (median about 22 words, length CV 0.64) while v2's single writer produced
 words every time (CV 0.08). The template writer (mock mode) follows verbosity only.
 
 **Text only.** `media: placeholder` makes the generator's free placeholders even in real mode:
-a caption-coloured photo per upload, and a short silent WAV plus its `.script.txt` per voice
+a caption-colored photo per upload, and a short silent WAV plus its `.script.txt` per voice
 note, which mock transcription replays. v3 can therefore still be ingested by the app with
 stub models at no cost. v3's media are placeholders, not photos or speech.
 

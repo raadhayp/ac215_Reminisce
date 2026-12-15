@@ -4,19 +4,19 @@
 
 *Raadhay Patel and Zani Xu · Harvard AC215, Fall 2026*
 
-Emeka Okafor says his mother, Grace, became an American citizen in 1992. His sister Ada says 1993. Both remember the Houston courthouse, the green and gold wrapper, the small flag and the jollof rice afterwards.
+Emeka Okafor says his mother, Grace, became an American citizen in 1992. His sister Ada says 1993. Both remember the Houston courthouse, the green and gold wrapper, the small flag and the jollof rice afterward.
 
 The Okafors are an invented sample family in our app, but the problem is real. In most families one person holds the stories, and when their memory slips, the stories go with it. Looking at old photos together is gentle memory practice, yet nobody tracks which memories come back easily and which need a nudge.
 
 ![A phone screen showing the Russo family's Memories view: a 1956 photo of young Rosa at the Federal Hill feast, tagged with the people in it and labels for verified details, unverified details and family disagreements](screenshots/m4_memories_phone.png)
 
-*Figure 1. The Memories view on a phone: every detail is labelled by where it came from.*
+*Figure 1. The Memories view on a phone: every detail is labeled by where it came from.*
 
 ## What Reminisce does
 
 Relatives upload a photo with a few sentences or a voice note. Reminisce turns these into a family memory map: who was there, where, when and what happened. A companion then sits with the person for a short session: a photo, an open question and, only if needed, gentle hints. Over time the family sees which memories come back on their own. Reminisce is not a medical device and makes no diagnosis.
 
-![Six steps in two rows: 1 Family uploads a photo and a story; 2 AI drafts guesses about who, where and when, marked unverified; 3 Family confirms; 4 Memory library, private to the family; 5 Practice sessions, where a recall model picks what to practise next; 6 Progress for caregivers. Runs on Google Cloud.](blog/system_simple.png)
+![Six steps in two rows: 1 Family uploads a photo and a story; 2 AI drafts guesses about who, where and when, marked unverified; 3 Family confirms; 4 Memory library, private to the family; 5 Practice sessions, where a recall model picks what to practice next; 6 Progress for caregivers. Runs on Google Cloud.](blog/system_simple.png)
 
 *Figure 2. How it works: the AI suggests, the family decides.*
 
@@ -24,7 +24,7 @@ Relatives upload a photo with a few sentences or a voice note. Reminisce turns t
 
 AI models describe photos well. They also confidently invent things. If an app tells your grandmother her sister was at a wedding she missed, it has done harm.
 
-So Reminisce keeps two kinds of information apart. **Verified facts** are only what a family member wrote or said. **AI guesses**, such as a place or a name the model picked up, are labelled "unverified" on screen and in answers until a relative confirms them. When Emeka and Ada disagree, the app shows both years and lets the family decide. Hints use verified facts only, and questions are answered only from the family's own memories, citing which ones.
+So Reminisce keeps two kinds of information apart. **Verified facts** are only what a family member wrote or said. **AI guesses**, such as a place or a name the model picked up, are labeled "unverified" on screen and in answers until a relative confirms them. When Emeka and Ada disagree, the app shows both years and lets the family decide. Hints use verified facts only, and questions are answered only from the family's own memories, citing which ones.
 
 ![The Review screen for the Russo family: cards marked "Unverified, AI guess", each with Confirm, Not right and Not sure buttons, and a "Who is this?" card asking about the name Nonno Vito](screenshots/m4_review_desktop.png)
 
@@ -32,7 +32,7 @@ So Reminisce keeps two kinds of information apart. **Verified facts** are only w
 
 ## Why we built on made-up families
 
-At the heart of the app is a prediction model: it learns from examples how likely someone is to recall a memory today without help, and sessions use it to choose what to practise next.
+At the heart of the app is a prediction model: it learns from examples how likely someone is to recall a memory today without help, and sessions use it to choose what to practice next.
 
 Training it properly needs months of sessions from people living with dementia. That is private health information, and as students with no clinical partner we could not, and should not, collect it. We took two routes instead.
 

@@ -186,7 +186,7 @@ Notes:
   `evaluate` / `register` (`trainer/pipeline_steps.py`), `vertex/job.yaml` + `make
   train-vertex`, the KFP pipeline in `src/ml-workflow/` (`make pipeline-compile|run|local`),
   `src/deployment/iam_train.sh` (`make train-iam`). Commits 734d92a, a527d01, adc5d99.
-- GCP created (all labelled app=reminisce where labels apply): APIs aiplatform,
+- GCP created (all labeled app=reminisce where labels apply): APIs aiplatform,
   artifactregistry, secretmanager, iam, cloudresourcemanager; Artifact Registry repo
   `us-east1-docker.pkg.dev/reminisce-512220/reminisce`; service account `reminisce-train`
   (aiplatform.user, logging.logWriter, bucket objectAdmin + legacyBucketReader on our bucket

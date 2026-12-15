@@ -7,7 +7,7 @@ they pause. We compute those features from whisper's word-level timestamps:
 - pause_count / mean_pause_ms / max_pause_ms: gaps between consecutive words over 300 ms
 - low_confidence: whisper's own uncertainty (low average log-probability or likely silence)
 
-These are descriptive features for later modelling, not a clinical measure of anything.
+These are descriptive features for later modeling, not a clinical measure of anything.
 """
 
 from pathlib import Path

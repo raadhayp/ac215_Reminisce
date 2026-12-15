@@ -75,7 +75,7 @@ the session with `POST …/end` (`stop_reason: "completed"`).
   every participant's consent. The audio (and any video or chat file) stays on the team
   laptop: it is never committed to git, uploaded to the bucket, or deployed. Transcripts and
   draft scores live in a folder outside the repository. Only the scored rows go to DVC.
-- From a recording, attempts are scored afterwards with `followup.py` (see
+- From a recording, attempts are scored afterward with `followup.py` (see
   `src/data-collector/README.md`): local transcription, a draft score per memory, and a person
   who confirms every row before it is loaded. (Wave 2 had no human review: a blind second
   model and rubric adjudication instead; see `followup_results.md`.)

@@ -39,7 +39,7 @@ each (E3). Constant and per-memory have nothing to tune; their E1 run is their b
    the ranking is good.
 3. **Lowest validation log-loss wins.** Log-loss rewards both ranking and calibration, which
    is what the policy needs.
-4. **Tie-break towards simplicity:** if a simpler candidate is within **0.005** log-loss of the
+4. **Tie-break toward simplicity:** if a simpler candidate is within **0.005** log-loss of the
    lowest, pick the simplest one. Order, simplest first: HLR < logistic < MLP < LightGBM.
    A model we can explain in the Q&A and in a family-facing UI is worth a small loss in fit.
 5. **Baseline check:** the winner must beat the per-memory rate on validation AUC. If it

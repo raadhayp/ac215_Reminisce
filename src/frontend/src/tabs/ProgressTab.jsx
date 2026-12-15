@@ -19,8 +19,8 @@ function Stats({ summary }) {
     ['On their own', pct(summary.unaided_rate), 'Memories recalled before any hint'],
     ['Mean hint level', summary.mean_hint_level?.toFixed(1) ?? '—', 'From 0 (open prompt) to 3'],
     ['Practice sessions', summary.sessions, `${plural(summary.cues, 'memory prompt')} in all`],
-    ['Memories practised', `${summary.memories_practised} of ${summary.memories}`, 'At least once'],
-    ['Due again', summary.memories_overdue, 'Not practised in the last 4 sessions'],
+    ['Memories practiced', `${summary.memories_practised} of ${summary.memories}`, 'At least once'],
+    ['Due again', summary.memories_overdue, 'Not practiced in the last 4 sessions'],
   ]
   return (
     <dl className="stats">
@@ -148,7 +148,7 @@ function SessionCard({ s }) {
           {shortDate(s.started_at)} · {KIND[s.kind] || s.kind}
         </span>
       </header>
-      <p className="report__lead">{plural(s.cues, 'memory', 'memories')} practised</p>
+      <p className="report__lead">{plural(s.cues, 'memory', 'memories')} practiced</p>
       <dl className="report__grid">
         <div>
           <dt>Recall support score</dt>
@@ -248,8 +248,8 @@ function MemoryTable({ familyId, memories, sessions }) {
               <span className="memlist__title">{m.title}</span>
               <span className="memlist__meta">
                 {m.sessions_since_cued == null
-                  ? 'Not practised yet'
-                  : `Last practised in session ${sessions - m.sessions_since_cued + 1} of ${sessions} · ${outcomeLabel(m.last_outcome, m.last_hint_level).toLowerCase()}`}
+                  ? 'Not practiced yet'
+                  : `Last practiced in session ${sessions - m.sessions_since_cued + 1} of ${sessions} · ${outcomeLabel(m.last_outcome, m.last_hint_level).toLowerCase()}`}
               </span>
               {m.overdue && (
                 <Badge tone="accent" icon="schedule">
@@ -282,7 +282,7 @@ export default function ProgressTab({ familyId }) {
         {(p) =>
           p.sessions.length === 0 ? (
             <Empty title="No practice sessions yet" icon="progress">
-              Start one in the Session view; each memory you practise will show up here.
+              Start one in the Session view; each memory you practice will show up here.
             </Empty>
           ) : (
             <div className="progress">

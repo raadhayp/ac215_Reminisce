@@ -9,7 +9,7 @@ function planTime() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T09:${pad(d.getMinutes())}`
 }
 
-test('Schedule: adding a session lists it, and it can be cancelled', async ({ page }) => {
+test('Schedule: adding a session lists it, and it can be canceled', async ({ page }) => {
   const note = `e2e plan ${Date.now()}`
   await openFamily(page)
   await openTab(page, /schedule/i)
@@ -21,9 +21,9 @@ test('Schedule: adding a session lists it, and it can be cancelled', async ({ pa
   await expect(row).toBeVisible()
   await expectAccessible(page)
   await row.getByRole('button', { name: /^Cancel/ }).click()
-  // Cancelled plans move to the collapsed "Done and cancelled" list.
-  await page.getByText(/^Done and cancelled/).click()
-  await expect(page.getByRole('listitem').filter({ hasText: note }).getByText('Cancelled')).toBeVisible()
+  // Canceled plans move to the collapsed "Done and canceled" list.
+  await page.getByText(/^Done and canceled/).click()
+  await expect(page.getByRole('listitem').filter({ hasText: note }).getByText('Canceled')).toBeVisible()
 })
 
 test('Schedule: Start now opens a running session', async ({ page }) => {
@@ -48,12 +48,12 @@ test('Progress: a recorded attempt shows up in the latest session card', async (
   await expect(page.getByText('1 memory recorded this session')).toBeVisible()
 
   await openTab(page, /progress/i) // leaving the Session view ends the session
-  await expect(page.getByRole('article').first().getByText('1 memory practised')).toBeVisible()
+  await expect(page.getByRole('article').first().getByText('1 memory practiced')).toBeVisible()
   await expect(page.getByRole('img', { name: 'Recall support over practice sessions' })).toBeVisible()
   await expectAccessible(page)
 
-  await page.getByRole('button', { name: /Last practised in session/ }).first().click()
+  await page.getByRole('button', { name: /Last practiced in session/ }).first().click()
   const sheet = page.getByRole('dialog')
-  await expect(sheet.getByText(/Practised in the latest session|Practised \d+ sessions? ago/)).toBeVisible()
+  await expect(sheet.getByText(/Practiced in the latest session|Practiced \d+ sessions? ago/)).toBeVisible()
   await expectAccessible(page)
 })

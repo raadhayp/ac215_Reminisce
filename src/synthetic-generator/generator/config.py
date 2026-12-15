@@ -103,7 +103,7 @@ class GeneratorConfig(BaseModel):
     validation: Validation = Validation()
     prices: Prices
     # Relative weights of writer providers (openai, anthropic, gemini), drawn per family.
-    # Empty means every family uses the OpenAI writer (v2 behaviour).
+    # Empty means every family uses the OpenAI writer (v2 behavior).
     writer_mix: dict[str, float] = Field(default_factory=dict)
     # Persona traits and their relative weights, sampled per uploader (see personas.py).
     personas: dict[str, dict[str, float]] = Field(default_factory=dict)

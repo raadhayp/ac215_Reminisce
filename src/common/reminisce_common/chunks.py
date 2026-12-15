@@ -11,7 +11,7 @@ across chunks and mix the end of one memory with the start of another.
 The chunk text uses a fixed template so the same event always produces the same text:
 
     Title, Verified facts, Summary (model-written, unverified), Place, Life period, People,
-    then every scene description labelled "Scene (unverified):". A place or person on the
+    then every scene description labeled "Scene (unverified):". A place or person on the
     Place and People lines that no verified fact gives is marked "(unverified)" (event-v3).
 
 Re-chunking happens whenever an event changes (a new upload is linked to it, or one of the

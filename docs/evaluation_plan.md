@@ -145,7 +145,7 @@ retraining; both remain future work, with the designs below.
   and hint level from verified facts, run on a subset (about 14 families × 2 seeds × 10
   sessions) inside a cost cap, with recorded responses for replay.
 - **Duolingo method check:** moved to M5 for the same reason. Planned design: fit our HLR and
-  logistic models on a public sample of the Duolingo half-life regression data (licence and
+  logistic models on a public sample of the Duolingo half-life regression data (license and
   URL checked first) and compare with the published HLR numbers, to check our HLR
   implementation on real forgetting data.
 
@@ -216,7 +216,7 @@ matter more for people who find a run of failures discouraging.
 ### Limits
 
 - Simulated people are not real people. The simulator encodes our assumptions (forgetting
-  rules, the spacing effect, how hints help); the policy comparison measures behaviour under
+  rules, the spacing effect, how hints help); the policy comparison measures behavior under
   those assumptions. Ground truth uses three forgetting rules so the model cannot win only by
   matching one.
 - (family, seed) units from the same family are not independent, so the CIs are somewhat

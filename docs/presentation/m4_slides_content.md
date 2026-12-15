@@ -80,7 +80,7 @@ Figure: `m4_session_desktop.png`.
 |---|---|---|
 | 1 | Progress on `fam-okafor` | `GET /progress`: one report card per practice session, scored by the **same code** as the simulator's evaluation (`reminisce_common.scoring`); wording is "recall support", not a health measure |
 | 2 | Tap a memory | `GET /memories/{id}/history`: every attempt plus the model's p now |
-| 3 | Schedule: read the suggestion, Start now | `GET /schedule/suggested`: at least 2 days after the last session; due = not practised in 4 sessions, then p below 0.6; Start now creates a session and links the plan |
+| 3 | Schedule: read the suggestion, Start now | `GET /schedule/suggested`: at least 2 days after the last session; due = not practiced in 4 sessions, then p below 0.6; Start now creates a session and links the plan |
 | 4 | Toggle dark mode (optional) | design tokens; 0 axe violations in both themes at phone and desktop size |
 
 Figure: `m4_progress_desktop.png`, `m4_schedule_phone.png`.
@@ -238,7 +238,7 @@ needed; captions in brackets.
    to that person and keep the model's fact as unverified, so provenance stays true. The
    memory's search chunk is rebuilt in the same transaction.
 5. **Why can't the person themselves confirm?** The focal person's recall is what sessions
-   practise, so their memories are verified by relatives. The API returns 400 if the reviewer
+   practice, so their memories are verified by relatives. The API returns 400 if the reviewer
    is the focal person or not in the family.
 6. **How do you know one family can't see another's data?** Every query goes through a helper
    that refuses family-scoped SQL without a family id. Every route has a test that another
@@ -259,7 +259,7 @@ needed; captions in brackets.
     run retrained it on v3 and got the experiment's numbers again (val AUC 0.664, log-loss
     0.633). The gate re-scores the old logistic model on the same validation rows (log-loss
     0.640), the same rows for both. Caveat: adding v3 moved 4 of the logistic's training
-    families into validation, which favours it; the MLP still won, and Cloud Run serves it.
+    families into validation, which favors it; the MLP still won, and Cloud Run serves it.
 12. **What does the follow-up add if healthy adults recall almost everything?** It checks that
     our logging, scoring and simulator match real people at a known gap. They did not: every
     cue was unaided, while the M3 logistic model predicted 0.51 and the simulator 0.44, a calibration gap
@@ -296,7 +296,7 @@ needed; captions in brackets.
     each other's photos better than their own. On the pilot it catches 94 of 100 swaps and
     flags 2 of 50 genuine photos for a quick check.
 24. **Is the scheduling clinical?** No: it suggests a date at least two days after the last
-    session, with memories not practised recently or predicted below 0.6. No reminders are sent
+    session, with memories not practiced recently or predicted below 0.6. No reminders are sent
     and nothing is a health measure.
 25. **Why no login?** Accounts and permissions are Milestone 5; that is why the cloud holds only
     synthetic families and the demo is read-only. The role switch only changes which views show.

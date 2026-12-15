@@ -88,7 +88,7 @@ describe('AskTab', () => {
 
     await userEvent.click(screen.getAllByRole('button', { name: 'Picnic by the lake' })[0])
     const sheet = await screen.findByRole('dialog', { name: 'Picnic by the lake' })
-    expect(await within(sheet).findByText('a red blanket')).toBeInTheDocument() // unverified, labelled
+    expect(await within(sheet).findByText('a red blanket')).toBeInTheDocument() // unverified, labeled
     expect(within(sheet).getByText('Lake Town', { selector: '.facts__value' })).toBeInTheDocument()
     await userEvent.click(within(sheet).getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

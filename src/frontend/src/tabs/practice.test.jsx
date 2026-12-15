@@ -75,10 +75,10 @@ describe('practice helpers', () => {
     expect(plural(3, 'session')).toBe('3 sessions')
     expect(outcomeLabel('hinted', 2)).toBe('With hint 2')
     expect(outcomeLabel('incorrect', 0)).toBe('Not this time')
-    expect(practisedAgo(null)).toBe('Not practised yet')
-    expect(practisedAgo(1)).toBe('Practised in the latest session')
-    expect(practisedAgo(2)).toBe('Practised 1 session ago')
-    expect(practisedAgo(4)).toBe('Practised 3 sessions ago')
+    expect(practisedAgo(null)).toBe('Not practiced yet')
+    expect(practisedAgo(1)).toBe('Practiced in the latest session')
+    expect(practisedAgo(2)).toBe('Practiced 1 session ago')
+    expect(practisedAgo(4)).toBe('Practiced 3 sessions ago')
   })
 })
 
@@ -97,18 +97,18 @@ describe('ProgressTab', () => {
     // Newest session first; "memory" is singular for one cue.
     const cards = screen.getAllByRole('article')
     expect(within(cards[0]).getByRole('heading', { name: 'Session 2' })).toBeInTheDocument()
-    expect(within(cards[0]).getByText('1 memory practised')).toBeInTheDocument()
+    expect(within(cards[0]).getByText('1 memory practiced')).toBeInTheDocument()
     expect(within(cards[0]).getByText('not rated')).toBeInTheDocument()
-    expect(within(cards[1]).getByText('2 memories practised')).toBeInTheDocument()
+    expect(within(cards[1]).getByText('2 memories practiced')).toBeInTheDocument()
 
-    expect(screen.getByText(/Last practised in session 2 of 2 · with hint 1/)).toBeInTheDocument()
+    expect(screen.getByText(/Last practiced in session 2 of 2 · with hint 1/)).toBeInTheDocument()
     const party = screen.getByRole('button', { name: /Birthday party/ })
     expect(within(party).getByText('Due')).toBeInTheDocument()
-    expect(within(party).getByText('Not practised yet')).toBeInTheDocument()
+    expect(within(party).getByText('Not practiced yet')).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: /Beach day/ }))
     const sheet = await screen.findByRole('dialog', { name: 'Beach day' })
-    expect(await within(sheet).findByText('Practised in the latest session')).toBeInTheDocument()
+    expect(await within(sheet).findByText('Practiced in the latest session')).toBeInTheDocument()
     expect(within(sheet).getByText('72%')).toBeInTheDocument()
     expect(within(sheet).getByText('On their own')).toBeInTheDocument()
     expect(within(sheet).getByText('resonance not rated')).toBeInTheDocument()
@@ -174,7 +174,7 @@ const SUGGESTED = {
   suggested_date: '2026-12-03',
   last_session_at: '2026-12-01T10:00:00+00:00',
   min_gap_days: 2,
-  due: [{ event_id: 'ev2', title: 'Birthday party', reason: 'not practised yet' }],
+  due: [{ event_id: 'ev2', title: 'Birthday party', reason: 'not practiced yet' }],
   model_available: true,
   next_scheduled: null,
   message: null,
@@ -190,9 +190,9 @@ describe('ScheduleTab', () => {
     withToasts(<ScheduleTab familyId="f" />)
     expect(await screen.findByText('Suggested next session')).toBeInTheDocument()
     expect(screen.getByText('1 memory due')).toBeInTheDocument()
-    expect(screen.getByText('not practised yet')).toBeInTheDocument()
+    expect(screen.getByText('not practiced yet')).toBeInTheDocument()
     expect(await screen.findByText(/Adaptive session · after lunch/)).toBeInTheDocument()
-    expect(screen.getByText('Done and cancelled (1)')).toBeInTheDocument()
+    expect(screen.getByText('Done and canceled (1)')).toBeInTheDocument()
     expect(screen.getByLabelText('Date and time')).toHaveValue('2026-12-03T10:00')
   })
 
@@ -202,8 +202,8 @@ describe('ScheduleTab', () => {
     const first = withToasts(<ScheduleTab familyId="f" />)
     expect(await screen.findByText(/recall model is unavailable/)).toBeInTheDocument()
     first.unmount()
-    // Down with nothing overdue: still an outage, not just "practised recently".
-    const quiet = { ...down, due: [], message: 'Every memory was practised recently; any day from the suggested date is fine.' }
+    // Down with nothing overdue: still an outage, not just "practiced recently".
+    const quiet = { ...down, due: [], message: 'Every memory was practiced recently; any day from the suggested date is fine.' }
     mockFetch({ 'GET /families/f/schedule': [], 'GET /families/f/schedule/suggested': quiet })
     const second = withToasts(<ScheduleTab familyId="f" />)
     expect(await screen.findByText(/recall model is unavailable/)).toBeInTheDocument()
@@ -260,14 +260,14 @@ describe('ScheduleTab', () => {
     const started = []
     const fetch = mockFetch({
       'GET /families/f/schedule': [],
-      'GET /families/f/schedule/suggested': { ...SUGGESTED, due: [], message: 'Every memory was practised recently.' },
+      'GET /families/f/schedule/suggested': { ...SUGGESTED, due: [], message: 'Every memory was practiced recently.' },
       'POST /families/f/schedule': { ...PLAN, id: 'now1' },
       'POST /families/f/sessions': { id: 'sess2', kind: 'adaptive' },
       'PATCH /families/f/schedule/now1': {},
     })
     withToasts(<ScheduleTab familyId="f" onStartSession={(s) => started.push(s)} />)
     expect(await screen.findByText('Nothing planned')).toBeInTheDocument()
-    expect(screen.getByText('Every memory was practised recently.')).toBeInTheDocument()
+    expect(screen.getByText('Every memory was practiced recently.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Start now' }))
     await waitFor(() => expect(started).toHaveLength(1))
     expect(fetch.mock.calls.some(([u, o]) => u.endsWith('/schedule/now1') && o.method === 'PATCH')).toBe(true)

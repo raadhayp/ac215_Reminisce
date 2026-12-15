@@ -64,7 +64,7 @@ def test_signup_logs_in_and_me_returns_the_account(client):
     """Signup sets an HttpOnly session cookie; /auth/me then knows who this is."""
     r = signup(client, email="  Ann@Example.com ")
     assert r.status_code == 201
-    assert r.json()["email"] == "ann@example.com"  # normalised
+    assert r.json()["email"] == "ann@example.com"  # normalized
     cookie = r.headers["set-cookie"]
     assert cookie.startswith("reminisce_session=")  # plain name over http (local)
     assert "reminisce_session=" in cookie and "HttpOnly" in cookie and "SameSite=lax" in cookie

@@ -74,7 +74,7 @@ How this differs from the session above:
 |---|---|
 | Person A tells, Person B writes the notes | **Person A and Person B are the same person.** Each participant wrote their own descriptions, so the uploader is the focal person with relationship `self` |
 | One voice note per photo | One recording per person, cut into 5 per-memory clips (below) |
-| Date, place, people typed by Person B | Taken from the participant's own labelled lines (`Date/Time:`, `Location:`, `People involved:`, `Age:`). Two participants wrote free text with no labels; for them only a year that appears in the text is used as the date |
+| Date, place, people typed by Person B | Taken from the participant's own labeled lines (`Date/Time:`, `Location:`, `People involved:`, `Age:`). Two participants wrote free text with no labels; for them only a year that appears in the text is used as the date |
 | Birth year asked directly | Not collected. Estimated as (year of memory − stated age), median over the person's memories. For the two participants with no ages, the median of the other eight is used. It only affects the life-period label |
 
 Preparation steps, run by the operator on a laptop before `make intake`:
@@ -94,9 +94,9 @@ Preparation steps, run by the operator on a laptop before `make intake`:
 4. Every pairing and cut, with its confidence, is written to a review file kept outside the
    repository. Anything below 0.8 is listed first so a team member can check it. A wrong cut
    is fixed by re-cutting the clip and running the intake again.
-5. The written description is stored word for word as the item's notes. The labelled fields
+5. The written description is stored word for word as the item's notes. The labeled fields
    are copied without rewording; dates are reduced to `YYYY` or `YYYY-MM` by a fixed rule.
-   No model output is ever written into the notes or the labelled fields.
+   No model output is ever written into the notes or the labeled fields.
 
 Family ids are `pilot-01` … `pilot-10`. The mapping from id to person is kept only in the
 review file, never in the repository.

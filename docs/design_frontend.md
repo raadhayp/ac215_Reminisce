@@ -12,13 +12,13 @@ their way.
 
 ## Tokens (`src/frontend/src/styles.css`, section 1)
 
-All styling reads CSS custom properties; components never use raw colours.
+All styling reads CSS custom properties; components never use raw colors.
 
 | Group | Tokens | Notes |
 |---|---|---|
-| Colour roles | `--bg --surface --surface-2 --surface-3 --ink --ink-2 --ink-3 --line --line-strong --accent --accent-strong --accent-soft --on-accent --focus --danger --danger-bg` | One accent (pine `#2d5b48` light, sage `#8fc5a8` dark). `--line-strong` is the control border, at least 3:1 against surfaces. |
+| Color roles | `--bg --surface --surface-2 --surface-3 --ink --ink-2 --ink-3 --line --line-strong --accent --accent-strong --accent-soft --on-accent --focus --danger --danger-bg` | One accent (pine `#2d5b48` light, sage `#8fc5a8` dark). `--line-strong` is the control border, at least 3:1 against surfaces. |
 | Provenance | `--verified-* --unverified-* --conflict-*` (bg + ink) | Verified green, unverified stone, conflict amber; each pairing is AA at small size. |
-| Themes | `@media (prefers-color-scheme: dark)` redefines every colour role | Dark is "evening, a dim living room": pine-charcoal, not black. Photo print borders stay paper-white in both. |
+| Themes | `@media (prefers-color-scheme: dark)` redefines every color role | Dark is "evening, a dim living room": pine-charcoal, not black. Photo print borders stay paper-white in both. |
 | Type | `--serif` (Newsreader) for headings and memory text, `--sans` (Atkinson Hyperlegible Next) for everything people read; `--text-xs … --text-2xl` on a 1.2 ratio | 18px base (`html { font-size: 112.5% }`); body measure about 64ch. Fonts are bundled with Fontsource, so no third-party requests. |
 | Space | `--s-1 … --s-8` (4px rhythm in rem), `--gutter` (16 / 28 / 32–56px) | rem-based so spacing grows if the reader enlarges text. |
 | Shape and depth | `--r-sm/md/lg/pill`, `--shadow-1/2/print` | Shadows always have offset and blur. |
@@ -77,7 +77,7 @@ work either way.
 | `Button` | variants primary / secondary / quiet / danger, sizes md / lg; `busy` + `busyLabel` disable it and say what is happening |
 | `Card` | one surface for one thing (`tone="raised"` or `"sunken"`); never nested |
 | `PageHeader` | the title, lede and optional actions at the top of every view |
-| `Badge`, `FactBadge` | status labels; `FactBadge` keeps the verified / unverified / conflict meaning, with a different icon shape for each (tick, dashed ring, warning) so colour is never the only signal |
+| `Badge`, `FactBadge` | status labels; `FactBadge` keeps the verified / unverified / conflict meaning, with a different icon shape for each (tick, dashed ring, warning) so color is never the only signal |
 | `Field` | label + one control + hint + error, wired with `id`, `aria-describedby` and `aria-invalid` |
 | `SegmentedControl` | one-of-few choices on native radios (arrow keys work); `row` bar or `stack` of large options |
 | `AccountMenu` | sign in, create an account, create a private family, add a member, sign out (above) |
@@ -93,9 +93,9 @@ everything here, and keeps every line explainable.
 
 ## Accessibility
 
-- Landmarks: `header` (banner), `nav` labelled by role, `main#main`, plus a skip link. Each
+- Landmarks: `header` (banner), `nav` labeled by role, `main#main`, plus a skip link. Each
   view has an `h2`, and the current section is marked with `aria-current="page"`.
-- A visible 3px focus ring in the accent colour on every control, including the custom radios,
+- A visible 3px focus ring in the accent color on every control, including the custom radios,
   the photo drop zone and the file pickers (via `:has(:focus-visible)`).
 - Every control has a label. Hints and errors are attached with `aria-describedby`. Status
   changes (loading, upload progress, toasts, session count) are in polite live regions;

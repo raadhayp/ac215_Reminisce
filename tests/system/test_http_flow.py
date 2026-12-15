@@ -17,7 +17,7 @@ OTHER = "fam-marsh"  # another synthetic family, for the scoping checks
 
 
 def synthetic_photo() -> bytes:
-    """A 96x96 PNG of random coloured blocks: a new, never-real photo on every call."""
+    """A 96x96 PNG of random colored blocks: a new, never-real photo on every call."""
     img = Image.new("RGB", (8, 8))
     img.putdata([tuple(random.randrange(256) for _ in range(3)) for _ in range(64)])
     out = io.BytesIO()
@@ -91,7 +91,7 @@ def test_upload_is_processed_and_becomes_a_memory(api):
         f"/families/{FAMILY}/uploads",
         data={
             "uploader_name": "System Test",
-            "notes": "An automated system-test memory: coloured squares at an imaginary lake.",
+            "notes": "An automated system-test memory: colored squares at an imaginary lake.",
             "caption": "System test picnic",
             "consent_store": "true",
         },

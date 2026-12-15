@@ -144,7 +144,7 @@ describe('SegmentedControl', () => {
 })
 
 describe('Sheet', () => {
-  it('opens as a labelled dialog and closes from the button, Escape and backdrop', async () => {
+  it('opens as a labeled dialog and closes from the button, Escape and backdrop', async () => {
     const onClose = vi.fn()
     render(
       <Sheet title="Details" onClose={onClose}>
