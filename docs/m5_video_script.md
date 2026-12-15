@@ -83,8 +83,8 @@ diagnosis."
 
 ## 3. The system, box by box (1:36–3:08)
 
-**On screen:** the architecture figure from [`design.md` §3](design.md#3-solution-architecture)
-(rendered Mermaid, exported at 1920 px wide). Zoom into each box as it is named; a lower-third
+**On screen:** the architecture figure [`figures/architecture.png`](figures/architecture.png)
+(1920 px wide, also in [`design.md` §3](design.md#3-solution-architecture)). Zoom into each box as it is named; a lower-third
 label names the box.
 
 **Ingestion and the memory graph (1:36–2:01).** Zoom: data-collector → data-processor →
@@ -111,8 +111,8 @@ box: synthetic-generator → session-simulator → model-training → W&B → re
 > A Vertex AI pipeline retrains it, tracked in Weights and Biases, and promotes it only if it
 > beats the baseline and production. <!-- gate: docs/model_selection.md "The deploy gate" -->
 
-**Deployment (2:50–3:08), the Milestone 5 work, kept to about 15 seconds.** Cut to
-[`deployment.md`](deployment.md#the-cluster)'s cluster diagram, then a terminal scrolling
+**Deployment (2:50–3:08), the Milestone 5 work, kept to about 15 seconds.** Zoom into zones ② and ⑥ of
+[`figures/architecture.png`](figures/architecture.png) (GKE serving, CI/CD), then a terminal scrolling
 [`examples/k8s_scaling.log`](examples/k8s_scaling.log) (pause on the four `Pending` pods,
 then on the three `Ready` nodes). Corner insets: [`screenshots/m4_ci_run.png`](screenshots/m4_ci_run.png)
 captioned "CI, Milestone 4 run" and [`src/deployment/pulumi/workloads.py`](../src/deployment/pulumi/workloads.py)

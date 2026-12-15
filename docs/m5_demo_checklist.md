@@ -45,8 +45,8 @@ practice sessions yet. Every label below is copied from `src/frontend/src`.
 | 1, 0:00 | Raadhay's move-in-day photo (his own; any personal photo works) |
 | 1, 0:15 | title card "Reminisce: a memory companion" |
 | 2 | constraints slide: three rows *Constraint → Decision* (text in the script) |
-| 3 | the architecture figure: [`design.md` §3](design.md#3-solution-architecture) Mermaid, rendered on GitHub or mermaid.live and exported as PNG at 1920 px wide or more, so each box stays sharp when zoomed |
-| 3, deployment | the cluster diagram in [`deployment.md`](deployment.md#the-cluster) (screenshot of the rendered code block), [`examples/k8s_scaling.log`](examples/k8s_scaling.log), [`screenshots/m4_ci_run.png`](screenshots/m4_ci_run.png) captioned "CI, Milestone 4 run" |
+| 3 | the architecture figure: [`figures/architecture.png`](figures/architecture.png) (1920 px; open [`figures/architecture.svg`](figures/architecture.svg) in a browser for sharp zooms) |
+| 3, deployment | zones ② and ⑥ of [`figures/architecture.png`](figures/architecture.png), [`examples/k8s_scaling.log`](examples/k8s_scaling.log), [`screenshots/m4_ci_run.png`](screenshots/m4_ci_run.png) captioned "CI, Milestone 4 run" |
 | 5 | evaluation slide (three rows), challenge slide (two columns), [`examples/figures/trajectory.png`](examples/figures/trajectory.png) |
 | 6 | end card: "Reminisce · Raadhay Patel and Zani Xu · github.com/raadhayp/ac215_Reminisce" (no QR code: the public URL is down) |
 
