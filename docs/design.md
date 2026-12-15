@@ -448,7 +448,7 @@ to their own private family).
 | POST | `/auth/signup` | `{email, password (8-200), display_name}` | 201 the account + session cookie; 409 e-mail taken; 422 invalid | M5 |
 | POST | `/auth/login` | `{email, password}` | 200 the account and its families; 401 (same for unknown e-mail and wrong password); 429 after 10 failures in 15 min | M5 |
 | POST | `/auth/logout` | | 204; the session is deleted on the server | M5 |
-| GET | `/auth/me` | | `{id, email, display_name, families: [{id, name, role}]}`; 401 if not logged in | M5 |
+| GET | `/auth/me` | | `{id, email, display_name, families: [{id, name, role}]}`; `null` if not logged in | M5 |
 | POST | `/families` | `{name, focal_person}` | 201 `{id, name, role: owner}`; a private family; 401 if not logged in | M5 |
 | POST | `/families/{id}/members` | `{email}` | 202 whether or not the account exists; 403 unless the caller is the owner | M5 |
 | GET | `/families` | | `[{id, name, memories, people, focal_person, mine}]`: demo families plus the caller's private ones | M2, `mine` M5 |

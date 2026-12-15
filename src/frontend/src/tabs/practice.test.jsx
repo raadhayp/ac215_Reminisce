@@ -1,5 +1,5 @@
 // Progress, Schedule and Session views, with fetch mocked.
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ProgressTab from './ProgressTab.jsx'
@@ -112,6 +112,25 @@ describe('ProgressTab', () => {
     expect(within(sheet).getByText('72%')).toBeInTheDocument()
     expect(within(sheet).getByText('On their own')).toBeInTheDocument()
     expect(within(sheet).getByText('resonance not rated')).toBeInTheDocument()
+  })
+
+  it('draws the chart at the width of its card, so it fills a wide card', async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb) {
+          this.cb = cb
+        }
+        observe() {
+          this.cb([{ contentRect: { width: 900 } }])
+        }
+        disconnect() {}
+      },
+    )
+    mockFetch({ 'GET /families/f/progress': PROGRESS })
+    withToasts(<ProgressTab familyId="f" />)
+    const chart = await screen.findByRole('img', { name: 'Recall support over practice sessions' })
+    await waitFor(() => expect(chart).toHaveAttribute('viewBox', '0 0 900 140')) // 1:1, labels keep their size
   })
 
   it('says when there is no prediction', async () => {

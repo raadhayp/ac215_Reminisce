@@ -859,7 +859,8 @@ curl -s -b cookies.txt localhost:8000/auth/me
  "families": [{"id": "fam-the-silvas-ac3e0e", "name": "The Silvas", "role": "owner"}]}
 ```
 
-401 "not logged in" without a valid session. The frontend reads a 401 as "signed out".
+200 `null` without a valid session (signed out is a normal state, not an error). The frontend reads
+`null` as "signed out".
 
 ### `POST /families`
 

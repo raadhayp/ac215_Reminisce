@@ -222,6 +222,7 @@ export default function UploadTab({ familyId, onViewGraph }) {
                 value={form.approx_date}
                 onChange={set('approx_date')}
                 pattern="\d{4}(s|-\d{2}|-\d{2}-\d{2})?"
+                title="A year, year and month, or decade, like 1985, 1985-06 or 1970s"
                 inputMode="numeric"
               />
             </Field>

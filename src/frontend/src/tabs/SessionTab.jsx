@@ -7,6 +7,7 @@ import { Card } from '../components/Card.jsx'
 import { PageHeader } from '../components/PageHeader.jsx'
 import { SegmentedControl } from '../components/SegmentedControl.jsx'
 import { useToast } from '../components/toastContext.js'
+import { plural } from './practice.js'
 
 const OUTCOMES = [
   { value: 'unaided', label: 'Remembered on their own' },
@@ -64,7 +65,7 @@ function CueCard({ cue, familyId, session, onRecorded }) {
         response_latency_ms: Date.now() - shownAt,
       })
       toast('Saved')
-      onRecorded()
+      onRecorded(outcome)
     } catch (error) {
       setSaving({ status: 'error', error })
     }
@@ -166,7 +167,9 @@ function useEndOnLeave(familyId, session) {
  */
 export default function SessionTab({ familyId, initialSession = null, onSessionTaken }) {
   const [session, setSession] = useState(initialSession)
-  const [count, setCount] = useState(0)
+  const [outcomes, setOutcomes] = useState([]) // one per memory recorded this session
+  const [ended, setEnded] = useState(null) // the outcomes of the session just ended
+  const count = outcomes.length
   const [starting, setStarting] = useState({ status: 'idle' })
   const [mode, setMode] = useState(initialSession?.kind || 'baseline')
   const sessionId = session ? session.id : null
@@ -191,6 +194,7 @@ export default function SessionTab({ familyId, initialSession = null, onSessionT
     setStarting({ status: 'starting' })
     try {
       setSession(await api.startSession(familyId, mode))
+      setEnded(null)
       setStarting({ status: 'idle' })
     } catch (error) {
       setStarting({ status: 'error', error })
@@ -200,7 +204,8 @@ export default function SessionTab({ familyId, initialSession = null, onSessionT
   async function end() {
     await api.endSession(familyId, session.id).catch(() => {})
     setSession(null)
-    setCount(0)
+    setEnded(outcomes)
+    setOutcomes([])
   }
 
   return (
@@ -215,6 +220,14 @@ export default function SessionTab({ familyId, initialSession = null, onSessionT
       </p>
       {!session ? (
         <Card className="session__start">
+          {ended && (
+            <p className="session__summary" role="status">
+              <strong>Session ended.</strong> {plural(ended.length, 'memory', 'memories')} recorded:{' '}
+              {ended.filter((o) => o === 'unaided').length} on their own,{' '}
+              {ended.filter((o) => o === 'hinted').length} with a hint,{' '}
+              {ended.filter((o) => o === 'missed').length} not today.
+            </p>
+          )}
           <SegmentedControl
             legend="Session type"
             name="mode"
@@ -258,8 +271,8 @@ export default function SessionTab({ familyId, initialSession = null, onSessionT
                 cue={c}
                 familyId={familyId}
                 session={session}
-                onRecorded={() => {
-                  setCount(count + 1)
+                onRecorded={(outcome) => {
+                  setOutcomes([...outcomes, outcome])
                   cue.reload()
                 }}
               />

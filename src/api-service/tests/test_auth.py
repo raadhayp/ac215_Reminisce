@@ -105,7 +105,7 @@ def test_login_logout_and_wrong_password(client, other):
     ).status_code == 200
     assert other.get("/auth/me").status_code == 200
     assert other.post("/auth/logout").status_code == 204
-    assert other.get("/auth/me").status_code == 401
+    assert other.get("/auth/me").json() is None
     assert client.get("/auth/me").status_code == 200  # the first browser's session survives
 
 
@@ -115,7 +115,7 @@ def test_logout_ends_the_session_server_side(client, other):
     token = client.cookies["reminisce_session"]
     client.post("/auth/logout")
     other.cookies.set("reminisce_session", token)
-    assert other.get("/auth/me").status_code == 401
+    assert other.get("/auth/me").json() is None
 
 
 def test_expired_session_is_ignored(client, settings):
@@ -123,13 +123,13 @@ def test_expired_session_is_ignored(client, settings):
     signup(client)
     with db.connect(settings) as conn:
         db.execute_global(conn, "UPDATE login_sessions SET expires_at = now() - interval '1 s'")
-    assert client.get("/auth/me").status_code == 401
+    assert client.get("/auth/me").json() is None
 
 
 def test_garbage_cookie_is_just_anonymous(client):
     """An unknown token is treated as not logged in, not as an error."""
     client.cookies.set("reminisce_session", "made-up")
-    assert client.get("/auth/me").status_code == 401
+    assert client.get("/auth/me").json() is None
     assert client.get("/families").status_code == 200
 
 
