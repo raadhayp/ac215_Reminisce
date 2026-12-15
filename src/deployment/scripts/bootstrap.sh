@@ -49,7 +49,7 @@ if ! "${G[@]}" secrets describe openai-api-key >/dev/null 2>&1; then
       --replication-policy automatic --labels "$LABELS" --data-file=-
   else
     echo "openai-api-key: not created (no OPENAI_API_KEY in the environment)."
-    echo "  The cloud runs in mock mode and never calls OpenAI; create it only to run real models."
+    echo "  Create it only for live Ask answers on GKE (Pulumi config chatDailyLimit above 0)."
   fi
 fi
 for secret in db-password openai-api-key wandb-api-key; do

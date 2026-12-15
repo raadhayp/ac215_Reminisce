@@ -45,6 +45,7 @@ docker compose up api-service      # http://localhost:8000/docs
 | `PROCESSOR_URL` | the data-processor, told about each new upload |
 | `PROCESSOR_AUDIENCE` | Cloud Run only: audience of the ID token sent to the private processor (empty = no token) |
 | `MOCK_MODELS`, `OPENAI_API_KEY` | `true` (default) or an empty key = Ask never calls OpenAI |
+| `PUBLIC_DEMO_CHAT_DAILY_LIMIT` | live Ask calls per UTC day and process when `PUBLIC_DEMO=true`; `0` (default) = none |
 | `CHAT_MODEL` | the Ask model (empty = never call a model) |
 | `CHAT_TOP_K`, `CHAT_MIN_SCORE` | Ask retrieval: memories retrieved (5) and the score floor (0.62) |
 | `CACHE_DIR` | recorded Ask answers replayed when no model is called |

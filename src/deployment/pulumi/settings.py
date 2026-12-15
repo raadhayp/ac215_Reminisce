@@ -43,6 +43,8 @@ class Settings:
     vlm_model: str
     extraction_model: str
     chat_model: str
+    # Live Ask answers a day on the public site; above 0 needs the secret openai-api-key.
+    chat_daily_limit: int
     # Replicas per Deployment at deploy time; `kubectl scale` changes them by hand.
     replicas: dict
 
@@ -108,5 +110,6 @@ def load() -> Settings:
         vlm_model=cfg.get("vlmModel") or "gpt-6.1-terra",
         extraction_model=cfg.get("extractionModel") or "gpt-6.1-terra",
         chat_model=cfg.get("chatModel") or "gpt-6.1-terra",
+        chat_daily_limit=cfg.get_int("chatDailyLimit") or 0,
         replicas=replicas,
     )

@@ -188,6 +188,7 @@ def deployment(
     database: bool = False,
     data: bool = False,
     secret: k8s.core.v1.Secret | None = None,
+    secret_env: dict[str, k8s.core.v1.Secret] | None = None,
     service_annotations: dict | None = None,
     depends_on: list | None = None,
 ) -> tuple[k8s.apps.v1.Deployment, k8s.core.v1.Service]:
@@ -206,6 +207,9 @@ def deployment(
                 "value_from": {"secret_key_ref": {"name": secret.metadata.name, "key": "password"}},
             }
         )
+    for key, source in (secret_env or {}).items():  # the Secret's key is the variable's name
+        ref = {"name": source.metadata.name, "key": key}
+        env_list.append({"name": key, "value_from": {"secret_key_ref": ref}})
     container = {
         "name": name,
         "image": s.image(name),
@@ -397,6 +401,20 @@ def create_workloads(s: Settings, provider: k8s.Provider, cluster: gcp.container
         secret=secret,
         depends_on=after,
     )
+    # Ask may call OpenAI from the public site, up to a daily limit; everything else stays mocked.
+    live_ask, live_secret = {}, {}
+    if s.chat_daily_limit > 0:
+        key = gcp.secretmanager.get_secret_version_access_output(secret="openai-api-key")
+        live_secret["OPENAI_API_KEY"] = k8s.core.v1.Secret(
+            "openai-api-key",
+            metadata={"name": "openai-api-key", "namespace": ns},
+            string_data={"OPENAI_API_KEY": pulumi.Output.secret(key.secret_data)},
+            opts=pulumi.ResourceOptions(provider=provider),
+        )
+        live_ask = {
+            "MOCK_MODELS": "false",
+            "PUBLIC_DEMO_CHAT_DAILY_LIMIT": str(s.chat_daily_limit),
+        }
     api, _ = deployment(
         "api-service",
         s,
@@ -408,6 +426,7 @@ def create_workloads(s: Settings, provider: k8s.Provider, cluster: gcp.container
             "RECALL_SERVICE_URL": "http://recall-service",
             "RECALL_TIMEOUT_S": "10",
             "CHAT_MODEL": s.chat_model,
+            **live_ask,
         },
         resources("200m", "768Mi", "1536Mi"),
         provider,
@@ -415,6 +434,7 @@ def create_workloads(s: Settings, provider: k8s.Provider, cluster: gcp.container
         database=True,
         data=True,
         secret=secret,
+        secret_env=live_secret,
         depends_on=after,
     )
     frontend, _ = deployment(

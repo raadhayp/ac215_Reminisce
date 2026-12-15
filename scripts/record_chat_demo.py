@@ -2,9 +2,9 @@
 
 For every seed family and demo question, this runs the same flow as POST /families/{id}/chat
 (chat.answer_question) with a real model and writes the answer to
-CACHE_DIR/synthetic/chat/<key>__<model>.json. The cloud has no OpenAI key; with the cache
-committed, the public demo shows these real answers for these questions and the template
-answer for anything else. Nothing is saved to chat_messages.
+CACHE_DIR/<scope>/chat/<key>__<model>.json. With the cache committed, the public demo shows
+these real answers for these questions without spending its daily limit of live calls.
+Nothing is saved to chat_messages.
 
 Without --yes it only prints what it would record and the estimated cost (no paid call).
 Needs a database with the seed families processed (make run), and real-model settings:
@@ -42,7 +42,7 @@ def main(confirmed: bool) -> int:
     """Estimate, then (with --yes) record one answer per demo question not yet cached."""
     settings = get_settings()
     if not chat.external_allowed(True):
-        print("Needs MOCK_MODELS=false, PUBLIC_DEMO=false, CHAT_MODEL and OPENAI_API_KEY.")
+        print("Needs MOCK_MODELS=false, CHAT_MODEL and OPENAI_API_KEY.")
         return 1
     todo, cost = [], 0.0
     with db.connect(settings) as conn:

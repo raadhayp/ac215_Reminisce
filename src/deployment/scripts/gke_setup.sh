@@ -17,7 +17,7 @@
 #       roles/compute.publicIpAdmin        project   reserve the frontend's static IP
 #       roles/iam.serviceAccountUser       node SA   create nodes that run as reminisce-gke-node
 #       roles/iam.serviceAccountAdmin      run SA    the Workload Identity binding on reminisce-run
-#       roles/secretmanager.secretAccessor db-password, pulumi-passphrase
+#       roles/secretmanager.secretAccessor db-password, pulumi-passphrase, openai-api-key
 #       roles/storage.objectUser           bucket    pulumi/ only (the Pulumi state)
 # Every IAM change is printed before it is made.
 source "$(dirname "$0")/common.sh"
@@ -73,7 +73,10 @@ if "${G[@]}" iam service-accounts describe "$DEPLOY_SA_EMAIL" >/dev/null 2>&1; t
     --role roles/iam.serviceAccountUser
   iam "${G[@]}" iam service-accounts add-iam-policy-binding "$RUN_SA_EMAIL" --member "$MEMBER" \
     --role roles/iam.serviceAccountAdmin
-  for secret in db-password pulumi-passphrase; do
+  secrets=(db-password pulumi-passphrase)
+  # Optional: live Ask answers (Pulumi config chatDailyLimit above 0).
+  "${G[@]}" secrets describe openai-api-key >/dev/null 2>&1 && secrets+=(openai-api-key)
+  for secret in "${secrets[@]}"; do
     iam "${G[@]}" secrets add-iam-policy-binding "$secret" --member "$MEMBER" \
       --role roles/secretmanager.secretAccessor
   done

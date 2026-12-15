@@ -24,7 +24,7 @@ One line each: decision; alternatives; why. Milestone 3 decisions are in
 
 - The model cites short ids `m1`..`mk` that the API maps back to event ids, and any id not retrieved for this question is dropped; alternative: give the model raw UUIDs; short ids are hard to invent, and validation means an answer can only cite this family's retrieved memories.
 - The replay-cache key hashes the prompt version, the question, the retrieved chunk texts and the model; alternative: hash event ids; ids are random per database, chunk text is the same on a laptop and in the cloud, so recorded answers replay in the cloud.
-- The public demo never calls a model and never stores messages; alternative: a key in Secret Manager; no cost or abuse risk on a public URL, and recorded answers make the demo questions look right.
+- (Changed in Milestone 5, see [`decisions_m5.md`](../decisions_m5.md).) The public demo never calls a model and never stores messages; alternative: a key in Secret Manager; no cost or abuse risk on a public URL, and recorded answers make the demo questions look right.
 - A template answer (top three memories with verified date, place and people) is the last fallback; alternative: an error; Ask always works with no key, and the template says it was made without a model.
 - No model is called when no memory scores above 0.62; alternative: always ask the model; it cannot answer from nothing, and the floor was calibrated on 24 memory and 30 unrelated questions (the margin is thin: 0.630 vs 0.611).
 - `CHAT_MODEL=gpt-6.1-terra`; alternative: gpt-5-mini; gpt-5-mini shuts down on December 11, 2026.

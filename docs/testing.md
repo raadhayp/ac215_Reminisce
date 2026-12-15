@@ -231,7 +231,7 @@ CI recomputes these on every push and shows them on the run page.
 
 | Suite | Tests | Line coverage | Gate (80%) | M4 (tests, coverage) |
 |---|---:|---:|---|---|
-| api-service | 127 | 98% | pass | 101, 98% |
+| api-service | 129 | 99% | pass | 101, 98% |
 | common | 91 | 89% | pass | 80, 89% |
 | data-collector | 58 | 91% | pass | 57, 92% |
 | data-processor | 53 | 93% | pass | 52, 93% |
@@ -240,7 +240,7 @@ CI recomputes these on every push and shows them on the run page.
 | model-training | 72 | 92% | pass | 36, 69% |
 | model-deploy | 16 | 99% | pass | 16, 99% |
 | ml-workflow | 13 | 99% | pass | 10, 99% |
-| deployment (Pulumi) | 14 | 90% | pass | new |
+| deployment (Pulumi) | 15 | 91% | pass | new |
 | frontend (Vitest) | 139 | 97.3% | pass | 125, 97.0% |
 | browser end to end | 12 flows x 2 devices (24) | n/a | | 22 |
 | HTTP system | 6 | n/a | | 6 |
