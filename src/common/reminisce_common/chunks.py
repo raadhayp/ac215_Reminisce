@@ -152,7 +152,8 @@ def rebuild_chunk(
     }
     people = db.fetch_all(
         conn,
-        """SELECT p.canonical_name, p.aliases FROM event_people ep JOIN people p ON p.id = ep.person_id
+        """SELECT p.canonical_name, p.aliases
+           FROM event_people ep JOIN people p ON p.id = ep.person_id
            WHERE p.family_id = %(family_id)s AND ep.event_id = %(id)s""",
         family_id=family_id,
         id=event_id,
