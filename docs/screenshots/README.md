@@ -3,6 +3,27 @@
 Every command runs from the repo root. Only synthetic families are shown (`fam-marsh`,
 `fam-okafor`, `fam-russo`); real participants' photos and words are never in git.
 
+## Milestone 5
+
+Taken at commit `b9b7882` from a local `docker compose up` in mock mode (no API key), in
+Chromium at 1440×900 (desktop) and 375×812 (phone, one screen, 1× pixels). The account
+`ana@example.org` ("Ana Rivera"), her private family "The Rivera family" and the member
+`luis@example.org` are made-up demo data created for these shots; the photo in the private
+family is a synthetic seed image.
+
+| File | Shows | How to reproduce |
+|---|---|---|
+| [`m5_signin_desktop.png`](m5_signin_desktop.png), [`m5_signin_phone.png`](m5_signin_phone.png) | The sign-in sheet (side sheet on desktop, bottom sheet on phone) with its Sign in / Create account switch, over the open sample family | `make run`, then **Sign in** in the header |
+| [`m5_account_desktop.png`](m5_account_desktop.png) | The account sheet after signing in: the account, its private family "The Rivera family (owner)", the forms to create another family and to add a member by e-mail (a second account was added as a member; the sheet does not list members, `GET /auth/me` for that account shows the family with role `member`) | Create an account, create a family in the sheet, add a second account's e-mail |
+| [`m5_private_family_phone.png`](m5_private_family_phone.png) | The private family's Memories on a phone after one upload: only family-typed details are verified, a person nobody matched yet is shown as "Rafael Rivera?" | Upload a photo with a few sentences in the private family, then Memories |
+| [`m5_memories_unverified_desktop.png`](m5_memories_unverified_desktop.png) | A Memories sheet (`fam-marsh`, Ice Fishing): verified family facts (who, where, with who gave them) above an "Unverified, model suggestions, never used as fact" detail and what the photo model sees | Memories on `fam-marsh` → Ice Fishing with Grandpa Walt, scroll the sheet |
+| [`m5_review_confirm_desktop.png`](m5_review_confirm_desktop.png) | Review on `fam-marsh` right after confirming two AI guesses as Kate Marsh: the toast, the remaining guesses, and "Recently confirmed" with Undo | Review on `fam-marsh`, pick a reviewer, Confirm |
+
+The "(unverified)" mark on a memory's own date or place ([`docs/data_integrity.md`](../data_integrity.md), a5)
+appears only when a model filled them in; in mock mode no model guesses a date or place (every
+seed value is family-given and the offline stub copies only the uploader's notes), so it is not
+in a screenshot.
+
 ## Milestone 5 evidence (to be added)
 
 Not captured yet. Each will be added here with its run id or commit once it exists:
@@ -12,7 +33,6 @@ Not captured yet. Each will be added here with its run id or commit once it exis
 | `m5_gke_workloads.png` | The GKE cluster after a deploy: the node pool, the four Deployments and their pods, the Ingress with its managed certificate | Console: Kubernetes Engine > Workloads and Gateways, Services & Ingress; or `make k8s-status` |
 | `m5_cd_run.png` | A CD run on `main`: build and push, `pulumi up`, smoke test through the HTTPS URL, cluster status | `gh run view <id> -v` after the first run of `cd.yml` |
 | `m5_retrain_run.png` | A retrain run: the Vertex AI pipeline, whether the gate promoted, and the CD run it started (if any) | `gh run view <id> -v` after the first run of `retrain.yml` |
-| `m5_login_desktop.png`, `m5_login_phone.png`, `m5_account_desktop.png` | The account menu: sign in / create account, and the signed-in sheet (create a private family, add a member, sign out); the family picker's "Your families" and "Sample families" groups | `make run`, then the account button in the header |
 
 The CD and retrain workflows have not run on GitHub yet, so there is no run to show. The GKE
 node-scaling demo is recorded as text in
