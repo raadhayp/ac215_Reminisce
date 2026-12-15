@@ -1,94 +1,65 @@
-# Blog post draft
-
-A draft for the Milestone 5 blog post (600–800 words, general audience). Suggested visuals
-are in brackets; the files they point to are in this repository.
-
----
-
-## Remembering together: building a memory companion that never puts words in your family's mouth
+# Remembering together: a memory companion that never puts words in your family's mouth
 
 *Raadhay Patel and Zani Xu · Harvard AC215, Fall 2026*
 
-[Visual 1: a family photo on a kitchen table next to a phone showing the Memories view,
-`docs/screenshots/m4_memories_phone.png`.]
+Grace Okafor became an American citizen at a courthouse in Houston. She wore her green and gold wrapper and waved a small flag, and afterwards the family ate jollof rice at home. Her son Emeka says it was 1992. Her daughter Ada says 1993.
 
-Most families have one person who knows the stories. Who is in the old beach photo, what
-year the wedding was, why everyone laughs about the fish dinner. When that person's memory
-starts to slip, or when they are gone, the stories go with them. And for someone whose own
-recall is getting harder, looking at old photos with family is one of the gentlest kinds of
-practice there is, but nobody keeps track of which memories come back easily and which need
-a nudge.
+Grace belongs to one of three invented sample families in our app, but the problem is real. In most families one person holds the stories, and when their memory slips, the stories go too. Looking at old photos together is a gentle way to practise remembering, yet nobody tracks which memories come back easily and which need a nudge.
 
-We built **Reminisce**, a memory companion, to help with that. Relatives upload a photo and
-a few sentences or a voice note about a shared memory. Reminisce turns them into a family
-memory map: who was there, where, when and what happened. Then a companion can sit with the
-person for a short recall session: a photo, an open question, and if needed, gentle hints.
-Over time, the family sees which memories come back on their own.
+![A phone screen showing the Russo family's Memories view: a 1956 photo of young Rosa at the Federal Hill feast, tagged with the people in it and labels for verified details, unverified details and family disagreements](screenshots/m4_memories_phone.png)
 
-Reminisce is not a medical device and makes no diagnosis. It is a tool for remembering
-together.
+*Figure 1. The Memories view on a phone: every detail is labelled by where it came from.*
 
-### The rule we never break
+## What Reminisce does
 
-AI models are good at describing photos and pulling names out of stories. They are also good
-at confidently inventing things. For a memory tool, that is unacceptable: if the app tells
-your grandmother that her sister was at a wedding she missed, it has done harm.
+Relatives upload a photo with a few sentences or a voice note. Reminisce turns these into a family memory map: who was there, where, when and what happened. A companion then sits with the person for a short session: a photo, an open question and, only if needed, gentle hints. Over time the family sees which memories come back on their own. Reminisce is not a medical device and makes no diagnosis.
 
-So Reminisce keeps two kinds of information strictly apart. **Verified facts** are only what
-a family member wrote or said. **Unverified details** are the models' guesses, shown as
-suggestions until a relative confirms them. When two relatives disagree, say one remembers
-1992 and the other 1993, the app shows both and lets the family decide. Hints in a recall
-session are built only from verified facts. And when you ask the app a question, it answers
-only from your family's memories and shows which ones it used, or says it found nothing.
+## The rule we never break
 
-[Visual 2: the Review screen with a model's guess and the "Confirm" button,
-`docs/screenshots/m4_review_desktop.png`.]
+AI models describe photos well. They also confidently invent things. If an app tells your grandmother her sister was at a wedding she missed, it has done harm.
 
-### Learning which memory to practise next
+So Reminisce keeps two kinds of information apart. **Verified facts** are only what a family member wrote or said. **AI guesses** stay labelled as unverified until a relative confirms them. When Emeka and Ada disagree, the app shows both years and lets the family decide. Hints in a session use verified facts only. Questions are answered only from the family's memories, citing which ones, or the app says it has no memory about that yet.
 
-The heart of the app is a small prediction model: given everything we know about a memory
-and how past sessions went, how likely is the person to recall it on their own today? The
-session then picks the memory most worth practising, not too easy and not hopeless.
+![The Review screen for the Russo family: cards marked "Unverified, AI guess", each with Confirm, Not right and Not sure buttons, and a "Who is this?" card asking about the name Nonno Vito](screenshots/m4_review_desktop.png)
 
-Training that model needs months of recall sessions from many people, including people with
-cognitive decline. That data is private health information, and as students we could not,
-and should not, collect it. So we did two things.
+*Figure 2. A model's guess becomes a fact only when a relative presses Confirm.*
 
-First, we started with **healthy adults** as a baseline. Ten volunteers each gave us five
-photos and told their stories. About three weeks later, we showed them their photos again.
-All fifty memories came back without hints. Our models had predicted far less, a useful and
-humbling result: it tells us exactly what to calibrate against next.
+## Why we built on made-up families
 
-Second, we built a **simulated world**. A generator plans 300 families in code, from
-different backgrounds and decades, and three different AI writers (from OpenAI, Anthropic
-and Google) write their stories, each relative with their own voice. A simulator then plays
-out recall sessions for 332 people, from healthy to moderate decline, under three different
-ways of forgetting. The model never sees the hidden rules; we only check it against the
-outcomes. We compared six kinds of models with a selection rule written before the
-experiments, and a small neural network won.
+At the heart of the app is a prediction model, a program that learns patterns from examples: how likely is this person to recall this memory without help today? Sessions use it to choose what to practise next.
 
-[Visual 3: the architecture diagram from `docs/design.md` §3, with the data path
-highlighted: upload → processing → memory graph → session → recall model.]
+Training it properly needs months of sessions from people living with dementia. That is private health information, and as students with no clinical partner we could not, and should not, collect it. We took two routes instead.
 
-### From a laptop to the cloud
+First, **simulated families**. Code plans each family's people and events, and AI writers from OpenAI, Anthropic and Google tell the stories in each relative's voice: 299 families in all. A simulator then plays out recall sessions for 332 simulated people, from healthy to moderate decline, who forget in three different ways. The model never sees those hidden rules; it is only scored on outcomes, so it cannot simply learn our assumptions.
 
-Everything runs with one command on a laptop, with no API keys needed. In the cloud, the app
-runs on Kubernetes on Google Cloud. When we pushed six copies of the backend, the cluster
-added two machines on its own, then removed them when they were no longer needed. Every
-change runs more than 650 automated tests before it can be deployed, and new data or model
-code retrains the model automatically, but a new model only replaces the old one if it is
-measurably better and still well calibrated.
+Second, **real, healthy volunteers**. Healthy memory is the yardstick any future change is measured against, and people can share it with consent. Ten adults each gave five photos with a written description and a recording. Eighteen to twenty-one days later they saw the photos again.
 
-[Visual 4: the Progress view's session report card, `docs/screenshots/m4_progress_desktop.png`.]
+## How we measured memory
 
-### What's next
+A memory counts as recalled when the person states at least two of where, who, when and what happened, with nothing contradicting their own earlier description. We also counted how many of their original details came back.
 
-Families can now sign in and keep their own memories private to the people they invite. The
-next steps are to calibrate the model on real recall data from more people, and to work with
-clinicians on what support would actually help families living with decline.
+All 50 memories came back without any hint. Our model predicted about half. About two thirds of the original details returned, and every memory gained at least one new detail, which the app stores as unverified, never as fact. Two AI models scored the recordings, checking each other; no person has reviewed them yet.
 
-If there is one thing we learned, it is that the most important feature of an AI memory tool
-is restraint: knowing the difference between what a family remembers and what a model
-guesses, and never blurring the two.
+![Bar chart: real volunteers recalled 100% of memories with no hints; the model predicted 51% on average; the simulator predicted 44%](blog/followup_recall.png)
 
-*Try Reminisce: [link and QR code]. Code: github.com/raadhayp/ac215_Reminisce.*
+*Figure 3. Healthy volunteers did far better than our model and simulator expected.*
+
+That gap is humbling, and it shows exactly what to calibrate next.
+
+## From a laptop to the cloud
+
+The app runs on a laptop with one command and no paid AI accounts. Online, it runs on Google Cloud with Kubernetes, which adds computers as demand grows: asked for six copies of the backend, it went from one machine to three, then back to one. Every change must pass over 600 automated tests, and a retrained model replaces the old one only if it predicts better and its percentages still match reality.
+
+![Architecture diagram: family uploads flow through processing into the memory map, which feeds recall sessions and the recall model, all running on Google Cloud](figures/architecture.svg)
+
+*Figure 4. How a photo and a voice note become a memory, a session and a prediction.*
+
+## Impact and honest limits
+
+Families can keep their memories private to the people they invite. After one volunteer's voice notes landed on the wrong photos, we added a check that now catches 94 of 100 simulated mix-ups.
+
+The limits are real. Choosing memories with the model beat a simple rotation by only a hair, and we missed most targets we set in advance. Automatic deployment and retraining are tested on our laptops but have not yet run on GitHub. Our real data comes from ten healthy adults, not people with dementia.
+
+Our biggest lesson: the most important feature of an AI memory tool is restraint, knowing the difference between what a family remembers and what a model guesses.
+
+**Try it and read the code:** [github.com/raadhayp/ac215_Reminisce](https://github.com/raadhayp/ac215_Reminisce). If you care for someone with memory loss, tell us what would help.
