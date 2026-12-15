@@ -236,7 +236,7 @@ These apply to both deployments.
   On GKE, api-service alone gets `MOCK_MODELS=false` and an OpenAI key, so Ask can answer any
   question. It replays a recorded answer when there is one and makes at most
   `PUBLIC_DEMO_CHAT_DAILY_LIMIT` calls a day (Pulumi config `chatDailyLimit`, 200 in `prod`; 0
-  turns it off and needs no key). The key is the Secret Manager secret `openai-api-key`, which
+  turns it off and needs no key). nginx also limits each visitor to 20 questions a minute. The key is the Secret Manager secret `openai-api-key`, which
   Pulumi copies into a Kubernetes Secret at deploy time, like `db-password`; CD's service account
   needs `secretAccessor` on it (`make k8s-setup` grants it if the secret exists). A new key
   version reaches the pods at the next deploy followed by a restart of api-service.

@@ -5,7 +5,7 @@ Reminisce is a memory companion for brain health. Family members upload photos a
 **Current state (end of Milestone 5):**
 - **The app:** eight views for family contributors, session companions and caregivers, on the memory graph and recall model from Milestones 2–3, now with accounts and private families. It runs locally with one command and no credentials.
 - **Deployment:** a Pulumi program deploys it to Kubernetes (GKE) behind HTTPS; live at **https://34-117-222-47.sslip.io**, redeployed by CD on every green push to `main` ([Live deployment](#live-deployment)). Automated, gated retraining runs in GitHub Actions ([first run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49636806414)).
-- **Tests:** 513 Python tests in 9 services plus 15 for the Pulumi program, 139 frontend tests, 24 browser tests and 6 HTTP system tests; every Python suite is gated at 80% line coverage.
+- **Tests:** 513 Python tests in 9 services plus 15 for the Pulumi program, 140 frontend tests, 24 browser tests and 6 HTTP system tests; every Python suite is gated at 80% line coverage.
 
 Harvard AC215 (Productionizing AI) · Milestone 5 · LLM track (RAG pipeline + grounded chat) · Raadhay Patel & Zani Xu · Branch `main`
 
@@ -77,7 +77,7 @@ Every item in the Milestone 5 spec and every request from our TF (meeting of 12/
 - **GKE URL.** `https://<static-ip>.sslip.io`; `make k8s-status` prints it with the certificate's status. The IP is a reserved global address, so the URL stays the same across deploys while the address is kept.
 - **What is public.** Only synthetic data is in the cloud. Anyone can read the sample families and create an account and a private family; uploads are off on the public demo (`PUBLIC_DEMO_UPLOADS` is not set), so no one can store photos of real people there.
 - **Both deployments share** the Cloud SQL database and the bucket. The database is paused between grading sessions with `make cloud-pause`; if a page loads but shows no families, it is paused.
-- **Live Ask on the public site, with a cap.** Ask replays recorded answers where they exist, calls the model for other questions, at most 200 a day (`PUBLIC_DEMO_CHAT_DAILY_LIMIT`), and falls back to a template answer after that. Every other model call in the cloud is replayed.
+- **Live Ask on the public site, with a cap.** Ask replays recorded answers where they exist, calls the model for other questions, at most 200 a day (`PUBLIC_DEMO_CHAT_DAILY_LIMIT`), and falls back to a template answer after that. nginx limits each visitor to 20 questions a minute. Every other model call in the cloud is replayed.
 - **The Cloud Run services** run the code of their last `make deploy` (Milestone 4 unless redeployed); CD no longer updates them. Full guide: [`docs/deployment.md`](docs/deployment.md).
 
 ## Quick start (no API key needed)
@@ -708,7 +708,7 @@ Every route in one table: [`docs/design.md` §7](docs/design.md#7-api-contract-s
 | ml-workflow | 13 | 99% | ≥ 80% |
 | **9 Python services** | **513** | 89–99% | ≥ 80% each |
 | Pulumi program (`src/deployment/pulumi`, Pulumi mocks) | 15 | 91% | ≥ 80% |
-| frontend (Vitest + Testing Library) | 139 | 97.3% | ≥ 80% |
+| frontend (Vitest + Testing Library) | 140 | 97.3% | ≥ 80% |
 | browser end to end (Playwright, desktop + phone, axe) | 12 flows × 2 = 24 | | must pass |
 | HTTP system (`tests/system/`) | 6 | | must pass |
 
