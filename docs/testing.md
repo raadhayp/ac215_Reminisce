@@ -11,7 +11,7 @@ at the broken line; fewer, slower tests at the top check that the pieces work to
 
 | Layer | What it checks | Runs against | Count (now) |
 |---|---|---|---|
-| **Unit** | One function or component: parsers, the hint ladder, the recall features, the policy, password hashing, the API client's error mapping, React components, the Pulumi program's resources | Nothing external: pure Python / jsdom / Pulumi mocks, models mocked | most of the 511 Python service tests, the 14 Pulumi tests, all 139 frontend tests |
+| **Unit** | One function or component: parsers, the hint ladder, the recall features, the policy, password hashing, the API client's error mapping, React components, the Pulumi program's resources | Nothing external: pure Python / jsdom / Pulumi mocks, models mocked | most of the 513 Python service tests, the 15 Pulumi tests, all 139 frontend tests |
 | **Integration** | One service with its real dependencies: SQL against a real Postgres + pgvector, FastAPI routes through `TestClient` (accounts and sessions included), the processor's full ingest of a seed family, simulated sessions written to Postgres, a model trained and served | A throwaway Postgres (`REQUIRE_DB=1` makes these fail instead of skip) | the `integration`-marked Python tests and every test using the test database |
 | **System / end to end** | The whole product as a user meets it: the compose stack (Postgres, collector, processor, recall-service, API, nginx + React) driven over HTTP and through a real browser | `docker compose up` in mock mode | 6 HTTP system tests, 12 browser flows x 2 devices (24 runs), plus the generated-dataset ingest |
 
