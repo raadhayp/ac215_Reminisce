@@ -30,6 +30,27 @@ practice sessions yet. Every label below is copied from `src/frontend/src`.
    gets a plain template list instead of the "1992 or 1993" answer. Order matters: Ask (4.2)
    comes before Review (4.3).
 
+### Reset before recording
+
+Test runs (`make test-e2e`, `make test-system`) and rehearsals write into the running stack:
+"Test picnic" memories with coloured-square photos and *E2E Tester* / *System Test* waiting for
+confirmation in Russo, rehearsal confirmations and Ask messages in Okafor, test accounts. Clear
+them once, with the stack from step 1 running, from the repo root:
+
+```bash
+make demo-reset              # dry run: lists what it would delete, changes nothing
+make demo-reset CONFIRM=1    # apply (under a minute), then reload the browser
+```
+
+It deletes the three sample families (Okafor, Russo, Marsh) and re-ingests them from
+`data/synthetic` with the recorded model outputs (no API key), so they are exactly as after a fresh
+`make run`. It also deletes test accounts (`secprobe-*` and `@example.org/.com/.net` e-mails) and
+an empty public *Probe* family. Pilot, team and private families are never touched. The delete
+is one transaction; if anything does not fit these rules (for example an upload still processing
+in another family) it stops with an error and changes nothing. `FAMILY=fam-okafor` limits it
+to one sample family. Afterwards run the two pre-flight `curl` checks again. The footer then
+shows the data version and counts of this seed-only ingest.
+
 ### The screen
 
 - 1920×1080, browser zoom 110%, OS in light mode, bookmarks bar hidden, notifications off
@@ -76,7 +97,7 @@ afterwards. Expected text on screen is in *italics*.
 | The jollof card is missing from Review | confirmed in an earlier take | *Recently confirmed* → **Undo** (as Ada Bell); the card returns to the queue |
 | The cue says *Recall model unavailable: this cue comes from the baseline order.* | recall-service is not running | `docker compose ps`; restart the stack. If there is no time, keep the take and say "if the model is down, the session falls back to a fixed order" (that is the designed fallback) |
 | *Nothing more to revisit in this session* | every memory was already cued in this session | **End session** and start a new one |
-| Progress shows more than one session | earlier takes recorded sessions (they cannot be undone) | fine for the video ("Session 2"); for a clean slate, `make clean && FRONTEND_PORT=3001 make run` wipes the local database and reloads the data (takes a few minutes) |
+| Progress shows more than one session | earlier takes recorded sessions (they cannot be undone) | fine for the video ("Session 2"); for a clean slate, `make demo-reset FAMILY=fam-okafor CONFIRM=1` ([above](#reset-before-recording)), then reload the browser. Not `make clean`: that also deletes the pilot families |
 | The whole local stack will not start | | record parts 1-3 and 5-6 anyway; for part 4 use the Milestone 4 screenshots in [`screenshots/`](screenshots/README.md) (`m4_memories_desktop.png`, `m4_review_desktop.png`, `m4_ask_citation_desktop.png`, `m4_session_desktop.png`, `m4_progress_desktop.png`, `m4_schedule_desktop.png`), captioned "Milestone 4 screenshots", and say so in the narration |
 
 ## 4. Reset between takes
