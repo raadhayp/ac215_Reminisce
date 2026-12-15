@@ -94,9 +94,10 @@ ORDER BY mc.embedding <=> $query
 LIMIT $k;
 ```
 
-One event = one chunk, built from a fixed template (version `event-v2`, `steps/chunk.py`): title,
+One event = one chunk, built from a fixed template (version `event-v3`, `steps/chunk.py`): title,
 verified facts, the summary labelled `Summary (model-written, unverified):`, place, life
-period, people, then each scene description labelled `Scene (unverified):`.
+period, people (a place or person no verified fact gives is marked `(unverified)`), then each
+scene description labelled `Scene (unverified):`.
 
 The life period comes from the focal person's age at the event (`steps/chunk.py`): under 18
 is childhood, under 35 young adult, otherwise midlife, except that midlife events from the
@@ -318,7 +319,7 @@ Full input → output for every family: [`examples/retrieval_example.json`](exam
 
 `make repro-check` ingests the seed set twice, each time into an empty database, with the real containers in mock mode. For all 24 memories, the chunk text is byte-identical and the embedding cosine is 1.000000 (the bar is 0.9999), and the text matches the committed baseline in [`examples/repro/chunk_hashes.json`](examples/repro/chunk_hashes.json). It holds because:
 
-- **The chunk template is deterministic.** `reminisce_common/chunks.py` (shared by the processor and the API) sorts facts, people and scenes, so input order never changes the text. Its version (`CHUNK_STRATEGY_VERSION`, now `event-v2`) is stored with every chunk; changing the template means bumping it and refreshing the baseline (`make repro-check ARGS=--update-baseline`).
+- **The chunk template is deterministic.** `reminisce_common/chunks.py` (shared by the processor and the API) sorts facts, people and scenes, so input order never changes the text. Its version (`CHUNK_STRATEGY_VERSION`, now `event-v3`) is stored with every chunk; changing the template means bumping it and refreshing the baseline (`make repro-check ARGS=--update-baseline`).
 - **The embedding model is pinned and runs locally.** `BAAI/bge-small-en-v1.5` on ONNX via fastembed is baked into the image at build time, with no network call and no provider-side model update.
 - **Model responses are cached by content hash.** Transcripts, scene descriptions and extractions are keyed by sha256 of the input plus the model ID, so re-ingesting replays the same outputs instead of sampling new ones.
 - **Processing order is fixed.** Items are processed in registration order, and linking takes a per-family lock.

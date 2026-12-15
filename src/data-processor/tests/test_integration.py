@@ -929,3 +929,105 @@ def test_recorded_outputs_keep_the_real_model_name(test_db, pool, logger, record
             family_id="fam-russo",
         )
     assert sorted(r["model"] for r in rows) == sorted([test_db.transcribe_model, test_db.vlm_model])
+
+
+def test_a_new_upload_never_undoes_a_family_review(test_db, pool, logger, monkeypatch):
+    """Data integrity (c): re-running a done item, and a later upload linked to a reviewed
+    memory, keep the family's confirmation verified and its rejection out of the chunk, and
+    the stored embedding is the embedding of the new chunk text."""
+    import numpy as np
+
+    import orchestrator
+    from reminisce_common.embeddings import embed
+
+    monkeypatch.setattr(test_db, "event_match_threshold", 0.999)  # only the photo rule links
+    family, base = load_family(test_db, "fam-marsh")
+    second = _same_photo_upload(family, "David Marsh", "Our canoe trip on the lake.", "1973")
+    p = {"family_id": "fam-marsh"}
+    with pool.connection() as conn:
+        people = seed_family(conn, family)
+        a = register(conn, family, base, memory(family, "h02")["uploads"][0], with_audio=False)
+        b = register(conn, family, base, second, with_audio=False)
+    assert orchestrator.process_item(pool, a, logger) == "done"
+
+    def one(conn, sql, **params):
+        return db.fetch_one(conn, sql, **p, **params)
+
+    reviewer = people["David Marsh"]
+    with pool.connection() as conn:
+        event = one(conn, "SELECT id::text FROM memory_events WHERE family_id = %(family_id)s")
+        event = event["id"]
+        guess = {
+            v: db.execute(
+                conn,
+                """INSERT INTO facts (family_id, event_id, field, value, source)
+                   VALUES (%(family_id)s, %(e)s, %(f)s, %(v)s, 'vlm') RETURNING id::text""",
+                e=event,
+                f=f,
+                v=v,
+                **p,
+            )["id"]
+            for f, v in (("detail", "a red canoe"), ("place", "Lakeview"))
+        }
+        # The processor fills the event's place from a model guess when nobody typed one.
+        db.execute(
+            conn,
+            "UPDATE memory_events SET place = 'Lakeview' WHERE family_id = %(family_id)s",
+            **p,
+        )
+        # What the review API writes: a verified family copy for a confirm, a row for a reject.
+        copy = db.execute(
+            conn,
+            """INSERT INTO facts (family_id, event_id, field, value, source, source_person_id,
+                                  verified)
+               VALUES (%(family_id)s, %(e)s, 'detail', 'a red canoe', 'family_upload', %(r)s,
+                       true) RETURNING id::text""",
+            e=event,
+            r=reviewer,
+            **p,
+        )["id"]
+        for value, decision, confirmed in (
+            ("a red canoe", "confirm", copy),
+            ("Lakeview", "reject", None),
+        ):
+            db.execute(
+                conn,
+                """INSERT INTO fact_reviews (family_id, fact_id, decision, reviewer_person_id,
+                                             confirmed_fact_id)
+                   VALUES (%(family_id)s, %(f)s, %(d)s, %(r)s, %(c)s)""",
+                f=guess[value],
+                d=decision,
+                r=reviewer,
+                c=confirmed,
+                **p,
+            )
+    count = "SELECT count(*) AS n FROM facts WHERE family_id = %(family_id)s"
+    with pool.connection() as conn:
+        before = one(conn, count)["n"]
+    assert orchestrator.process_item(pool, a, logger) == "done"  # already done: not redone
+    with pool.connection() as conn:
+        assert one(conn, count)["n"] == before
+    assert orchestrator.process_item(pool, b, logger) == "done"  # links to the same memory
+    with pool.connection() as conn:
+        events = db.fetch_all(
+            conn, "SELECT id::text FROM memory_events WHERE family_id = %(family_id)s", **p
+        )
+        kept = one(
+            conn, "SELECT * FROM facts WHERE family_id = %(family_id)s AND id = %(i)s", i=copy
+        )
+        models = db.fetch_all(
+            conn,
+            """SELECT verified, retired_at FROM facts
+               WHERE family_id = %(family_id)s AND id = ANY(%(ids)s::uuid[])""",
+            ids=list(guess.values()),
+            **p,
+        )
+        chunk = one(conn, "SELECT * FROM memory_chunks WHERE family_id = %(family_id)s")
+    assert [e["id"] for e in events] == [event]
+    assert kept["verified"] and kept["retired_at"] is None and kept["value"] == "a red canoe"
+    assert [(m["verified"], m["retired_at"]) for m in models] == [(False, None)] * 2
+    text = chunk["chunk_text"]
+    assert "- detail: a red canoe" in text and "Lakeview" not in text
+    assert "- date: 1973" in text  # the new upload did reach the rebuilt chunk
+    [expected] = embed([text])
+    assert np.allclose(chunk["embedding"].to_numpy(), expected, atol=1e-5)

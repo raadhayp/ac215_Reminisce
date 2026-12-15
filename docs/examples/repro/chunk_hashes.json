@@ -1,6 +1,6 @@
 {
   "chunk_strategy_version": [
-    "event-v2"
+    "event-v3"
   ],
   "embedding_model": "BAAI/bge-small-en-v1.5",
   "chunks": {

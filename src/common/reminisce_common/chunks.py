@@ -11,7 +11,8 @@ across chunks and mix the end of one memory with the start of another.
 The chunk text uses a fixed template so the same event always produces the same text:
 
     Title, Verified facts, Summary (model-written, unverified), Place, Life period, People,
-    then every scene description labelled "Scene (unverified):"
+    then every scene description labelled "Scene (unverified):". A place or person on the
+    Place and People lines that no verified fact gives is marked "(unverified)" (event-v3).
 
 Re-chunking happens whenever an event changes (a new upload is linked to it, or one of the
 review actions above changes its facts). The life
@@ -31,7 +32,7 @@ from reminisce_common.logging import log_step
 from reminisce_common.schemas import SceneDescription
 
 # Stored with every chunk; bump it whenever the template below changes.
-CHUNK_STRATEGY_VERSION = "event-v2"
+CHUNK_STRATEGY_VERSION = "event-v3"
 FIELD_ORDER = {"date": 0, "place": 1, "person": 2, "detail": 3}
 
 
@@ -72,11 +73,18 @@ def build_chunk_text(chunk: ChunkInput) -> str:
             lines.append(f"- {fname}: {value}{note}")
     else:
         lines.append("- none yet")
+    given = {(f.field, f.value) for f in chunk.facts if f.verified}
+
+    def label(field: str, value: str) -> str:
+        # The event's place and people can come from a model guess; say so unless family gave it.
+        return value if (field, value) in given else f"{value} (unverified)"
+
+    people = [label("person", p) for p in sorted(set(chunk.people))]
     lines += [
         f"Summary (model-written, unverified): {chunk.summary}",
-        f"Place: {chunk.place or 'unknown'}",
+        f"Place: {label('place', chunk.place) if chunk.place else 'unknown'}",
         f"Life period: {chunk.life_period.replace('_', ' ')}",
-        f"People: {', '.join(sorted(set(chunk.people))) or 'unknown'}",
+        f"People: {', '.join(people) or 'unknown'}",
     ]
     lines += [f"Scene (unverified): {s}" for s in sorted(set(chunk.scenes))]
     return "\n".join(lines)
