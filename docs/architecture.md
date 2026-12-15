@@ -213,8 +213,8 @@ A link never overwrites facts (each relative's account stays a separate set of f
 be undone.
 
 Status at the end of Milestone 4: the review UI exists (the Review view lists duplicate
-candidates for a family decision), but decisions are only recorded; the three bands and
-recalibration from decisions move to Milestone 5.
+candidates for a family decision), but decisions are only recorded. The three bands and
+recalibration from decisions are still future work.
 
 ## Photo and voice check (Milestone 4)
 
@@ -279,9 +279,10 @@ belongs to no photo of the family is not caught.
   logs feed Cloud Logging ([`monitoring.md`](monitoring.md)). All configuration comes from env
   vars, and `storage.py` has a GCS backend.
 - Services are stateless; health endpoints exist for probes; the processor's advisory lock
-  keeps linking correct with several replicas (ready for Kubernetes in Milestone 5).
+  keeps linking correct with several replicas.
 - `recall_attempts` collects outcome, hint level and resonance. The simulator writes the same
-  shape, and the pilot follow-up session will write the first real rows.
+  shape, and the pilot follow-up wrote the first real rows
+  ([`collection/followup_results.md`](collection/followup_results.md)).
 
 ## The RAG pipeline in eleven steps
 

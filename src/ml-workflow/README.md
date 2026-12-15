@@ -82,7 +82,8 @@ submit pipelines as `reminisce-train`; see `src/deployment/scripts/cicd.sh`), th
 
 CI never reads the DVC data (the remote also holds the real pilot data), which is why the
 workflow trains on the recorded inputs rather than pulling datasets. One retrain runs at a
-time; a newer push waits. The workflow is configured but has not run on GitHub yet.
+time; a newer push waits. First run on GitHub:
+[December 15, 2026](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49636806414), not promoted because it matched production exactly.
 
 ## Environment variables
 

@@ -37,8 +37,8 @@ command shown at the top, rendered as an image (long lines cut on the right).
 | [`m5_gke_status.png`](m5_gke_status.png) | The cluster after the next CD run ([`49631215663`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49631215663)): nodes, pods, Deployments, Services, the URL and its active certificate. Text: [`gke_status.txt`](../examples/gke_status.txt) | `make k8s-status` |
 | [`m5_scaling.png`](m5_scaling.png) | api-service scaled from 1 to 6 replicas and back on the live cluster: one pod Pending, a third node added, all 6 ready. Text: [`k8s_scaling_2026-12-15.log`](../examples/k8s_scaling_2026-12-15.log); the run from one node to three is [`k8s_scaling.log`](../examples/k8s_scaling.log) | `make k8s-scale-demo` |
 | [`m5_qr.png`](m5_qr.png) | QR code for the live app | `make qr` |
-
-`retrain.yml` has not run on GitHub yet, so there is no run to show.
+| [`m5_retrain_run.png`](m5_retrain_run.png) | [Retraining run `49636806414`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49636806414): the Vertex AI pipeline succeeded, and the gate kept the production model because the new one was not strictly better | `gh run view 49636806414 -v` |
+| [`m5_precommit.png`](m5_precommit.png) | Every pre-commit hook passing on the whole repository. Text: [`precommit.log`](../examples/precommit.log) | `uvx pre-commit@4.7.0 run --all-files` |
 
 ## Milestone 4
 

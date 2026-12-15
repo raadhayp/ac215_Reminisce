@@ -81,5 +81,9 @@ the pipeline when the trainer, the simulator, the shared feature or scoring code
 or a dataset's DVC pointer changes on `main`. It trains on the simulator inputs recorded in
 `gs://<bucket>/datasets/sim-inputs/latest.json`, never on the DVC remote, which also holds the
 real pilot data. If, and only if, the gate promoted the new model, it starts `cd.yml` to
-redeploy. The workflow has not run on GitHub yet (see [`deployment.md`](deployment.md)).
+redeploy. Its first run on GitHub ([run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49636806414),
+December 15, 2026) trained on the same data and code as production and reproduced its
+validation metrics exactly (AUC 0.664, log-loss 0.6330, ECE 0.011). The gate needs a strictly
+lower log-loss, so the new model was registered as `candidate` (`recall-mlp:v40`) and production
+stayed `recall-mlp:v39`.
 

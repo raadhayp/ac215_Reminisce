@@ -334,9 +334,9 @@ Fixes (`448e88a`, `0ddff02`):
 
 | Service | URL | Access |
 |---|---|---|
-| frontend | https://frontend-xrfclq4icq-ue.a.run.app | public |
-| api-service | https://api-service-xrfclq4icq-ue.a.run.app (OpenAPI at `/docs`) | public |
-| recall-service | https://recall-service-xrfclq4icq-ue.a.run.app | public |
+| frontend | https://frontend-xrfclq4icq-ue.a.run.app | private since Dec 15, 2026 (was public) |
+| api-service | https://api-service-xrfclq4icq-ue.a.run.app (OpenAPI at `/docs`) | private since Dec 15, 2026 (was public) |
+| recall-service | https://recall-service-xrfclq4icq-ue.a.run.app | private since Dec 15, 2026 (was public) |
 | data-processor | https://data-processor-xrfclq4icq-ue.a.run.app | IAM only (403 without a token) |
 
 Verified with `make smoke-cloud` on 12 November 2026:

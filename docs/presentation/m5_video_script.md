@@ -17,8 +17,10 @@ what evaluation found → challenges and next steps.
 <https://34-117-222-47.sslip.io>, deployed by CD, and the video shows it there for a few seconds. The
 demo itself runs the same containers locally (`FRONTEND_PORT=3001 make run`,
 `http://localhost:3001`), because `make demo-reset` can restore the local families between
-takes; the script says so. `retrain.yml` is configured but has not run on GitHub
-([`README.md`](../../README.md#known-issues-and-limitations)), so the script never says it has. The app runs in mock mode, so Ask replays recorded model answers; the answer's fine print
+takes; the script says so. `retrain.yml` has run on GitHub
+once, started by hand ([run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49636806414)), and the gate kept the production model;
+the script does not claim a promotion.
+The app runs in mock mode, so Ask replays recorded model answers; the answer's fine print
 says so on screen, and we do not hide it.
 
 Every number spoken has its source in an HTML comment next to it.

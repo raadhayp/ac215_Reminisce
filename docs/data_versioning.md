@@ -172,8 +172,8 @@ Pushing the new `.dvc` pointers to `main` then starts
 [`.github/workflows/retrain.yml`](../.github/workflows/retrain.yml) (it runs on any change to
 `data/**/*.dvc`, as well as on model code changes). It trains on the inputs `latest.json`
 names (`INPUTS=latest`) and redeploys only if the gate promoted the new model
-([`src/ml-workflow/README.md`](../src/ml-workflow/README.md#automated-retraining)). The workflow
-is configured but has not run on GitHub yet.
+([`src/ml-workflow/README.md`](../src/ml-workflow/README.md#automated-retraining)). It first
+ran on GitHub on December 15, 2026 ([run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49636806414)).
 
 **CI never reads DVC data.** The DVC remote also holds the real pilot data, so no workflow pulls
 it: CI tests use the seed set in git and data generated at run time, and the retrain workflow
