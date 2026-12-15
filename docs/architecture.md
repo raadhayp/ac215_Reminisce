@@ -122,7 +122,9 @@ finer", see below.) We measured the best-match similarity of every upload during
 The fixed chunk template ("Title: … Verified facts: …") makes every pair of chunks look
 alike, so the originally planned 0.85 would not separate anything on its own; only the
 people and date rules were preventing false merges. We set the default to **0.94**, between
-the two groups in both runs.
+the two groups in both runs. Template `event-v3` adds "(unverified)" marks only for a
+model-guessed place or people; the seed chunks are byte-identical, so the seed margins here
+and for the Ask score floor (0.62) hold; generated and real families were not re-measured.
 
 The real team data confirmed why this matters. The focal person is listed in every real
 memory, so the shared-people rule always passes, and three of Raadhay's memories fall in
