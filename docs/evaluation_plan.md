@@ -204,7 +204,7 @@ almost every cue started with a hint, and the unaided rate fell to 0.2%.
 every group: for power-law families (+0.005 [−0.001, +0.011]) and healthy-baseline people
 (−0.001 [−0.006, +0.003]) the CI includes 0; the gain comes from the decline profiles and the
 exponential and retrograde-gradient rules (per-group numbers in
-[`m3_results.md`](m3_results.md), from `policy.json`). It is now the default
+[`m3_results.md`](history/m3_results.md), from `policy.json`). It is now the default
 (`ADAPTIVE_START_LEVELS=zero`) locally and on Cloud Run. **This switch is a post-hoc decision**:
 it was made after seeing the comparison, so the +0.012 is not a pre-registered result and needs
 confirming on fresh simulated people or real sessions.

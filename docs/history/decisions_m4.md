@@ -2,7 +2,7 @@
 
 One line each: decision; alternatives; why. Milestone 3 decisions are in
 [`decisions_m3.md`](decisions_m3.md); Milestone 2 decisions in
-[`architecture.md`](architecture.md#design-decisions-milestone-2).
+[`architecture.md`](../architecture.md#design-decisions-milestone-2).
 
 ## Foundation and schema
 

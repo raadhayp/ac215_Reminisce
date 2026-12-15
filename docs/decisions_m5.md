@@ -1,8 +1,8 @@
 # Milestone 5 decisions
 
 One line each: decision; alternatives; why. Milestone 4 decisions are in
-[`decisions_m4.md`](decisions_m4.md), Milestone 3 decisions in
-[`decisions_m3.md`](decisions_m3.md); Milestone 2 decisions in
+[`decisions_m4.md`](history/decisions_m4.md), Milestone 3 decisions in
+[`decisions_m3.md`](history/decisions_m3.md); Milestone 2 decisions in
 [`architecture.md`](architecture.md#design-decisions-milestone-2).
 
 ## Kubernetes deployment

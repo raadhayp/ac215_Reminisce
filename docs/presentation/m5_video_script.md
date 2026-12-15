@@ -18,7 +18,7 @@ what evaluation found → challenges and next steps.
 demo itself runs the same containers locally (`FRONTEND_PORT=3001 make run`,
 `http://localhost:3001`), because `make demo-reset` can restore the local families between
 takes; the script says so. `retrain.yml` is configured but has not run on GitHub
-([`README.md`](../README.md#known-issues-and-limitations)), so the script never says it has. The app runs in mock mode, so Ask replays recorded model answers; the answer's fine print
+([`README.md`](../../README.md#known-issues-and-limitations)), so the script never says it has. The app runs in mock mode, so Ask replays recorded model answers; the answer's fine print
 says so on screen, and we do not hide it.
 
 Every number spoken has its source in an HTML comment next to it.
@@ -69,7 +69,7 @@ diagnosis."
 >
 > One: we can't collect memories from people with dementia. That's private health data, and
 > we have no clinical partner. So healthy adults are our baseline and our first real users:
-> ten people gave us fifty photo memories with voice notes. <!-- 10 people, 50 memories: docs/m3_results.md §1 (data-v3) -->
+> ten people gave us fifty photo memories with voice notes. <!-- 10 people, 50 memories: docs/history/m3_results.md §1 (data-v3) -->
 > Decline is the motivation, and the model is built for the whole spectrum.
 >
 > Two: a recall model needs weeks of history per person, which nobody has. So we generate it:
@@ -80,8 +80,8 @@ diagnosis."
 
 ## 3. The system, box by box (1:36–3:08)
 
-**On screen:** the architecture figure [`figures/architecture.png`](figures/architecture.png)
-(1920 px wide, also in [`design.md` §3](design.md#3-solution-architecture)). Zoom into each box as it is named; a lower-third
+**On screen:** the architecture figure [`figures/architecture.png`](../figures/architecture.png)
+(1920 px wide, also in [`design.md` §3](../design.md#3-solution-architecture)). Zoom into each box as it is named; a lower-third
 label names the box.
 
 **Ingestion and the memory graph (1:36–2:01).** Zoom: data-collector → data-processor →
@@ -109,11 +109,11 @@ box: synthetic-generator → session-simulator → model-training → W&B → re
 > beats the baseline and production. <!-- gate: docs/model_selection.md "The deploy gate" -->
 
 **Deployment (2:50–3:08), the Milestone 5 work, kept to about 15 seconds.** Zoom into zones ② and ⑥ of
-[`figures/architecture.png`](figures/architecture.png) (GKE serving, CI/CD), then a terminal scrolling
-[`examples/k8s_scaling.log`](examples/k8s_scaling.log) (pause on the four `Pending` pods,
+[`figures/architecture.png`](../figures/architecture.png) (GKE serving, CI/CD), then a terminal scrolling
+[`examples/k8s_scaling.log`](../examples/k8s_scaling.log) (pause on the four `Pending` pods,
 then on the three `Ready` nodes). End on the live app in the browser with the address bar
-visible (<https://34-117-222-47.sslip.io>). Corner insets: [`screenshots/m5_cd_run.png`](screenshots/m5_cd_run.png)
-(the CD run that deployed it) and [`src/deployment/pulumi/workloads.py`](../src/deployment/pulumi/workloads.py)
+visible (<https://34-117-222-47.sslip.io>). Corner insets: [`screenshots/m5_cd_run.png`](../screenshots/m5_cd_run.png)
+(the CD run that deployed it) and [`src/deployment/pulumi/workloads.py`](../../src/deployment/pulumi/workloads.py)
 in an editor.
 
 > Over 650 tests guard it, every suite above 80% coverage. A Pulumi program builds our GKE <!-- 511 + 14 + 139 + 24 + 6 = 694 tests; 89-99% per suite: README.md "Testing" table -->
@@ -190,7 +190,7 @@ their reasons ("not practised yet", "predicted recall 0.xx is below 0.6").
 
 **On screen (4:58–5:35):** a three-row slide, *Per session · Across simulated people · Real
 people*, with the numbers appearing as spoken; then
-[`examples/figures/trajectory.png`](examples/figures/trajectory.png) for one second.
+[`examples/figures/trajectory.png`](../examples/figures/trajectory.png) for one second.
 
 > Does it help? We evaluate at three levels. Per session: the report card. Across
 > simulated people: adaptive against fixed order on the same people. Our pre-registered policy
@@ -212,7 +212,7 @@ private families, pilot data out of the cloud app.
 
 **On screen:** the Okafor *Memories* view behind a title card: "Reminisce · Raadhay Patel
 and Zani Xu · github.com/raadhayp/ac215_Reminisce". With the QR code of the live app
-([`screenshots/m5_qr.png`](screenshots/m5_qr.png)).
+([`screenshots/m5_qr.png`](../screenshots/m5_qr.png)).
 
 > Reminisce: families keep their memories in their own words, and practise them together.
 > Thank you.
@@ -225,7 +225,7 @@ and Zani Xu · github.com/raadhayp/ac215_Reminisce". With the QR code of the liv
 edit (strips the citation comments):
 
 ```bash
-grep '^>' docs/m5_video_script.md | sed -e 's/<!--.*-->//g' -e 's/^> *//' | wc -w
+grep '^>' docs/presentation/m5_video_script.md | sed -e 's/<!--.*-->//g' -e 's/^> *//' | wc -w
 ```
 
 ## Recording notes
