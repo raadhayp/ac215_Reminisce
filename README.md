@@ -58,6 +58,7 @@ Every item in the Milestone 5 spec and every request from our TF (meeting of 12/
 | README: prerequisites, setup, deployment, usage and examples, known issues | spec, deliverable 1 | this file | [Quick start](#quick-start-no-api-key-needed), [Deploying to Kubernetes](#deploying-to-kubernetes-gke), [Usage](#usage), [Known issues](#known-issues-and-limitations) |
 | App hosted on GCP at a public URL (showcase) | spec, deliverable 5 | GKE behind a global static IP, so the URL (and a QR code) stays the same across deploys; Cloud Run as a fallback. The cluster was taken down after the showcase to stop billing | [Live deployment](#live-deployment) |
 | Login and real families (narrative) | TF, 12/04 | accounts, private families, members by e-mail; cloud uploads off on the public demo by design | [Accounts and private families](#accounts-and-private-families) |
+| Model guesses stay distinct from confirmed facts; DB state, side effects and the search index tested | TF, M4 Q&A | nine invariants, each with where it is enforced and the test that proves it | [`docs/data_integrity.md`](docs/data_integrity.md) |
 | Drift monitoring and recall calibration | TF, 12/04: not required | not done in M5; listed under known issues and next steps | [Known issues](#known-issues-and-limitations) |
 
 ---

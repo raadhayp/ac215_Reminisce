@@ -64,6 +64,18 @@ describe('GraphTab (Memories)', () => {
     await userEvent.click(within(sheet).getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
+
+  it('marks a date or place no family member gave as unverified', async () => {
+    // MEMORY's place is a verified fact; its date 1958-07 is not (relatives say 1958 or 1959).
+    const guessed = { ...MEMORY, id: 'ev2', place: 'Lakeview', approx_date: '1958' } // 1958: in the conflict
+    mockFetch({ 'GET /families/f/memories': [MEMORY, guessed], 'GET /families/f/people': PEOPLE })
+    render(<GraphTab familyId="f" />)
+    const [given, guess] = await screen.findAllByRole('button', { name: /Picnic by the lake/ })
+    expect(within(given).getByText('Lake Town')).toHaveTextContent(/^Lake Town$/)
+    expect(within(guess).getByText(/Lakeview/)).toHaveTextContent('Lakeview (unverified)')
+    expect(given).toHaveTextContent('Jul 1958 (unverified)')
+    expect(guess).not.toHaveTextContent('1958 (unverified)')
+  })
 })
 
 describe('SearchTab', () => {
