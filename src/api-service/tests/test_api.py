@@ -6,6 +6,7 @@ import pytest
 from conftest import photo_bytes
 
 import uploads
+from reminisce_common import db
 from reminisce_common.images import clean_photo
 
 pytestmark = pytest.mark.integration
@@ -62,6 +63,16 @@ def test_family_scoping_returns_404(client, seeded):
     people = client.get("/families/fam-a/people").json()
     assert people[0]["is_focal"] and {p["canonical_name"] for p in people} == {"Ann Focal", "Bob A"}
     assert {f["id"] for f in client.get("/families").json()} == {"fam-a", "fam-b"}
+
+
+def test_families_open_on_a_hand_made_family(client, settings):
+    with db.connect(settings) as conn:
+        for fam, name in [("gen-v3-060", "Adaeze's friends"), ("fam-okafor", "The Okafor family")]:
+            db.execute_global(
+                conn, "INSERT INTO families (id, name) VALUES (%(id)s, %(name)s)", id=fam, name=name
+            )
+    ids = [f["id"] for f in client.get("/families").json()]
+    assert ids == ["fam-okafor", "fam-a", "fam-b", "gen-v3-060"]
 
 
 def test_upload_registers_and_notifies_processor(client, monkeypatch):
