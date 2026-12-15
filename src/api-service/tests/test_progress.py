@@ -244,6 +244,16 @@ def test_suggested_for_a_new_family_is_today_with_every_memory_due(client, seede
     assert len(body["due"]) == 2
 
 
+def test_suggested_for_a_family_without_memories_has_no_model_state(
+    client, seeded, settings, no_recall
+):
+    with db.connect(settings) as conn:
+        db.execute_global(conn, "INSERT INTO families (id, name) VALUES ('fam-new', 'fam-new')")
+    body = client.get("/families/fam-new/schedule/suggested").json()
+    assert body["due"] == [] and body["model_available"] is None
+    assert body["message"].startswith("Add memories")
+
+
 def test_suggested_date_is_the_local_date_late_in_the_evening(
     client, seeded, no_recall, monkeypatch
 ):
@@ -269,6 +279,7 @@ def test_suggested_respects_the_spacing_rule(client, practised, settings, no_rec
     body = client.get("/families/fam-a/schedule/suggested").json()
     assert body["suggested_date"] == NOW.date().isoformat()
     assert body["due"] == [] and body["message"].startswith("Every memory was practised")
+    assert body["model_available"] is False  # still an outage when nothing is due
     # A practice session today pushes the suggestion MIN_GAP_DAYS = 2 days out.
     _session(settings, "fam-a", 0, [(practised["party"], 0, "unaided", "high", 1000)])
     body = client.get("/families/fam-a/schedule/suggested").json()

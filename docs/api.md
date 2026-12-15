@@ -621,6 +621,7 @@ curl -s localhost:8000/families/fam-a/schedule/suggested
   the policy's target of 0.6. Overdue memories come first (most overdue first), then the
   lowest p. Each has a `reason`.
 - Without recall-service, `model_available` is false and only the coverage rule applies.
+  It is null when the family has no memories yet (nothing to predict for).
 - `next_scheduled` is the soonest upcoming plan still `scheduled`, so the UI can show it
   instead of suggesting a second one.
 
