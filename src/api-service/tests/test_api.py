@@ -5,6 +5,7 @@ import hashlib
 import pytest
 from conftest import photo_bytes
 
+import queries
 import uploads
 from reminisce_common import db
 from reminisce_common.images import clean_photo
@@ -91,14 +92,20 @@ def test_memory_people_are_verified_only_when_a_family_member_named_them(client,
     assert verified() == {"Ann Focal": True, "Bob A": False}
 
 
-def test_families_open_on_a_hand_made_family(client, settings):
+def test_featured_families_come_first_then_hand_made_then_generated(client, settings):
     with db.connect(settings) as conn:
-        for fam, name in [("gen-v3-060", "Adaeze's friends"), ("fam-okafor", "The Okafor family")]:
+        for fam, name in [
+            ("gen-v3-060", "Adaeze's friends"),
+            ("fam-okafor", "The Okafor family"),
+            ("gen-v2-024", "The Caldwell family"),
+            ("gen-v2-022", "The Doyle family"),
+            ("gen-v2-023", "The Yoon family"),
+        ]:
             db.execute_global(
                 conn, "INSERT INTO families (id, name) VALUES (%(id)s, %(name)s)", id=fam, name=name
             )
     ids = [f["id"] for f in client.get("/families").json()]
-    assert ids == ["fam-okafor", "fam-a", "fam-b", "gen-v3-060"]
+    assert ids == [*queries.FEATURED_FAMILIES, "fam-a", "fam-b", "gen-v3-060"]
 
 
 def test_upload_registers_and_notifies_processor(client, monkeypatch):

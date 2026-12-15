@@ -31,7 +31,7 @@ command shown at the top, rendered as an image (long lines cut on the right).
 
 | File | Shows | How to reproduce |
 |---|---|---|
-| [`m5_live_desktop.png`](m5_live_desktop.png) | The app on GKE, opened by a new visitor: the Okafor sample family's Memories (commit `6db5dc3`, deployed by CD) | open https://34-117-222-47.sslip.io → Memories |
+| [`m5_live_desktop.png`](m5_live_desktop.png) | The app on GKE: the Okafor sample family's Memories (commit `6db5dc3`, deployed by CD) | open https://34-117-222-47.sslip.io → Memories |
 | [`m5_ci_run.png`](m5_ci_run.png) | [CI run `49627889895`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49627889895) on `main` (`4f73a8b`), all 17 jobs green | `gh run view 49627889895` |
 | [`m5_cd_run.png`](m5_cd_run.png) | [CD run `49628608372`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49628608372), started by that CI run: build and push, `pulumi up`, smoke test through the public URL | `gh run view 49628608372 -v` |
 | [`m5_gke_status.png`](m5_gke_status.png) | The cluster after the next CD run ([`49631215663`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49631215663)): nodes, pods, Deployments, Services, the URL and its active certificate. Text: [`gke_status.txt`](../examples/gke_status.txt) | `make k8s-status` |

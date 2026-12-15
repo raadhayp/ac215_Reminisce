@@ -41,12 +41,17 @@ def account_for_session(conn: psycopg.Connection, token_hash: str) -> dict | Non
     )
 
 
+# Sample families the app shows first, in this order: three generated ones with natural-looking
+# photos (Yoon, Doyle, Caldwell), then Okafor, the one with recorded answers and a review queue.
+FEATURED_FAMILIES = ["gen-v2-023", "gen-v2-022", "gen-v2-024", "fam-okafor"]
+
+
 def list_families(conn: psycopg.Connection, account_id: str | None = None) -> list[dict]:
     """The families this caller may see, with small counts (the family selector).
 
     Every demo family, plus the private families the account is a member of (`mine` true).
-    The app opens on the first one: the caller's own family, else the Okafor sample family, then
-    the other hand-made families. Generated ones come last (most have placeholder photos).
+    The app opens on the first one: the caller's own family, else FEATURED_FAMILIES, then the
+    other hand-made families. Other generated ones come last (most have placeholder photos).
     """
     return db.fetch_all_global(
         conn,
@@ -61,8 +66,10 @@ def list_families(conn: psycopg.Connection, account_id: str | None = None) -> li
            WHERE NOT f.is_private
               OR EXISTS (SELECT 1 FROM family_members m WHERE m.family_id = f.id
                          AND m.account_id = %(account_id)s)
-           ORDER BY mine DESC, f.id = 'fam-okafor' DESC, f.id LIKE 'gen-%%', f.name""",
+           ORDER BY mine DESC, array_position(%(featured)s::text[], f.id),
+                    f.id LIKE 'gen-%%', f.name""",
         account_id=account_id,
+        featured=FEATURED_FAMILIES,
     )
 
 
