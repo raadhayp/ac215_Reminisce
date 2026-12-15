@@ -19,7 +19,7 @@ function fakeBackend({ signedIn = false, ownsOurs = false } = {}) {
   }
   const body = (options) => JSON.parse(options.body)
   const fetch = mockFetch({
-    'GET /auth/me': () => state.account || { status: 401, body: { detail: 'not logged in' } },
+    'GET /auth/me': () => state.account ?? null,
     'GET /families': () => state.families,
     'GET /runs/latest': RUN,
     'GET /families/fam-a/memories': [],

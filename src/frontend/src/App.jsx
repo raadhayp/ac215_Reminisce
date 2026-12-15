@@ -104,7 +104,7 @@ function FamilySwitcher({ families, activeFamily, onChange }) {
 export default function App() {
   const loadFamilies = useCallback(() => api.families(), []);
   const families = useApi(loadFamilies);
-  // null data (a 401) means signed out; the sample families work either way.
+  // null data (/auth/me answers null) means signed out; the sample families work either way.
   const loadMe = useCallback(() => api.me(), []);
   const me = useApi(loadMe);
   const [familyId, setFamilyId] = useState(() =>

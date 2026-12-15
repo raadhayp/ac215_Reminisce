@@ -11,7 +11,7 @@ import { useToast } from './toastContext.js'
  * Signed in: the account's name opens a sheet to create a private family, add a member to the
  * family on screen (owners only) and sign out. The sample families stay readable either way.
  *
- * `me` is the useApi result of api.me() (a 401 means signed out); `onChange(familyId?)` asks the
+ * `me` is the useApi result of api.me() (null data means signed out); `onChange(familyId?)` asks the
  * app to reload the account and the family list, and optionally to switch to a family.
  */
 export function AccountMenu({ me, activeFamily, onChange }) {

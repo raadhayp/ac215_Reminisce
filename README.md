@@ -148,7 +148,7 @@ In the app (http://localhost:3000 locally, or the GKE URL): pick a family with t
 |---|---|
 | `POST /auth/signup` | create an account (`email`, `password` of 8+ characters, `display_name`) and sign in |
 | `POST /auth/login` / `POST /auth/logout` | sign in / out; the same 401 for an unknown e-mail and a wrong password |
-| `GET /auth/me` | the signed-in account and its families (401 when signed out) |
+| `GET /auth/me` | the signed-in account and its families (`null` when signed out) |
 | `POST /families` | create a private family (`name`, `focal_person`); the caller becomes its owner |
 | `POST /families/{id}/members` | owner only: add an existing account by e-mail; 202 whether or not the e-mail has an account |
 

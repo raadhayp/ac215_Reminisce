@@ -24,7 +24,7 @@ The **account menu** (`src/components/AccountMenu.jsx`) sits in the header (icon
 phones). Signed out, it opens a sheet to sign in or create an account. Signed in, it shows the
 person's families and lets them create a private family, add a member by e-mail (owners only)
 and sign out. The family picker groups families as "Your families" and "Sample families". The
-session is an HttpOnly cookie the JavaScript never reads; `GET /auth/me` answering 401 means
+session is an HttpOnly cookie the JavaScript never reads; `GET /auth/me` answering `null` means
 signed out. Calls: `POST /auth/signup`, `POST /auth/login`, `POST /auth/logout`,
 `GET /auth/me`, `POST /families`, `POST /families/{id}/members`.
 
