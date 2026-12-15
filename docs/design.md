@@ -131,7 +131,7 @@ Cloud SQL, storing every model output as an unverified guess until a family memb
 in the Review queue; Ask retrieves only this family's chunks with pgvector and lets
 gpt-6.1-terra answer from them, with citations. Offline, the synthetic generator's
 DVC-versioned datasets feed the Vertex AI pipeline, whose gate alone can promote a recall model
-for recall-service, and GitHub Actions tests every push and is configured to deploy to GKE with Pulumi (not yet run on GitHub).
+for recall-service, and GitHub Actions tests every push and deploys `main` to GKE with Pulumi.
 (PNG for slides: [`figures/architecture.png`](figures/architecture.png).) The component view
 below is the same system as text.
 
@@ -426,8 +426,8 @@ sequenceDiagram
 ```
 
 `retrain.yml` ends the same way: when its gate promotes a new model it starts `cd.yml` on
-`main`, so a model reaches users only through this path. Neither CD nor retraining has run on
-GitHub yet (see [`deployment.md`](deployment.md)); the Milestone 4 Cloud Run CD run is in
+`main`, so a model reaches users only through this path. First runs: [CD](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49628608372),
+[retraining](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49636806414) (not promoted); the Milestone 4 Cloud Run CD run is in
 [`screenshots/`](screenshots/README.md).
 
 ---
@@ -826,8 +826,8 @@ are pinned per service; tests live in each service's `tests/` folder.
   family in the cloud can review, plan and practise but not add photos; real data still goes
   through a local run. Adding a member needs the person to have an account already; no
   invitation e-mail is sent, and there is no password reset.
-- The retraining workflow is written and its steps were run from a laptop, but it has not run on
-  GitHub yet.
+- The retraining workflow has run on GitHub once, by hand ([run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49636806414)); its push trigger and
+  the redeploy after a promotion have not been exercised there yet.
 - Not built on purpose: drift monitoring on predicted p (waived by the teaching staff),
   Kubernetes NetworkPolicies, a separate service account for retraining, GKE dashboards
   ([`decisions_m5.md`](decisions_m5.md#deliberately-not-done)).

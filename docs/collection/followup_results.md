@@ -142,7 +142,7 @@ after an 18–21 day gap (5 seeds), against the real unaided rate.
 
 The simulator under-predicts too, by a similar margin to the model. Both were built for a
 population with lower recall than healthy young adults on recent memories; calibrating them
-on real data is a Milestone 5 item.
+on real data is still open.
 
 ### Evolve and connect (per memory, n = 50)
 

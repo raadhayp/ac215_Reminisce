@@ -140,6 +140,9 @@ ones, as a sanity check rather than evidence.
 
 ## 4. Cloud
 
+The Milestone 3 deployment. These Cloud Run URLs have not been public since December 15, 2026; the
+live app is on GKE ([`deployment.md`](../deployment.md)).
+
 | What | Where / result |
 |---|---|
 | App (frontend) | https://frontend-xrfclq4icq-ue.a.run.app |

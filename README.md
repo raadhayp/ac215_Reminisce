@@ -4,7 +4,7 @@ Reminisce is a memory companion for brain health. Family members upload photos a
 
 **Current state (end of Milestone 5):**
 - **The app:** eight views for family contributors, session companions and caregivers, on the memory graph and recall model from Milestones 2–3, now with accounts and private families. It runs locally with one command and no credentials.
-- **Deployment:** a Pulumi program deploys it to Kubernetes (GKE) behind HTTPS; live at **https://34-117-222-47.sslip.io**, redeployed by CD on every green push to `main` ([Live deployment](#live-deployment)). Automated, gated retraining is configured in GitHub Actions but has not run on GitHub yet.
+- **Deployment:** a Pulumi program deploys it to Kubernetes (GKE) behind HTTPS; live at **https://34-117-222-47.sslip.io**, redeployed by CD on every green push to `main` ([Live deployment](#live-deployment)). Automated, gated retraining runs in GitHub Actions ([first run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49636806414)).
 - **Tests:** 511 Python tests in 9 services plus 14 for the Pulumi program, 139 frontend tests, 24 browser tests and 6 HTTP system tests; every Python suite is gated at 80% line coverage.
 
 Harvard AC215 (Productionizing AI) · Milestone 5 · LLM track (RAG pipeline + grounded chat) · Raadhay Patel & Zani Xu · Branch `main`
@@ -18,12 +18,10 @@ Harvard AC215 (Productionizing AI) · Milestone 5 · LLM track (RAG pipeline + g
 - **Kubernetes on GKE, written in Pulumi** (Python): a zonal cluster with an autoscaling node pool (1–3 nodes), the four app services as Deployments, HTTPS through an Ingress with a Google-managed certificate: [Deploying to Kubernetes](#deploying-to-kubernetes-gke), [`src/deployment/pulumi/`](src/deployment/pulumi/README.md).
 - **Scaling, recorded**: `kubectl scale` to 6 api-service replicas left 4 pods Pending on one node; the cluster autoscaler added 2 nodes, all 6 ran; scaling back to 1 let it remove the idle nodes: [`docs/examples/k8s_scaling.log`](docs/examples/k8s_scaling.log).
 - **CD to Kubernetes** ([first run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49628608372)): after CI passes on a push to `main`, `cd.yml` builds the images at that commit, runs `pulumi up` (a rolling update) and smoke-tests the public URL: [CI/CD and automated retraining](#cicd-and-automated-retraining).
-- **Automated retraining** (configured; not yet run on GitHub): `retrain.yml` runs the Vertex AI pipeline when the model code or the versioned data changes on `main`; only a model that passes the register gate is promoted, and a promotion starts CD: [Retraining and the gate](#retraining-and-the-gate).
+- **Automated retraining** ([first run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49636806414)): `retrain.yml` runs the Vertex AI pipeline when the model code or the versioned data changes on `main`; only a model that passes the register gate is promoted, and a promotion starts CD: [Retraining and the gate](#retraining-and-the-gate).
 - **80% line coverage on every Python suite** (was 50%), enforced in CI, plus a test suite for the Pulumi program and an 80% gate on the frontend: [Testing](#testing).
 - **Pre-commit hooks**: ruff, ESLint, related Vitest tests, the unit tests of touched services, and safety checks (`make hooks`): [Pre-commit hooks](#pre-commit-hooks).
 - **Login and private families**: accounts, server-side sessions, families only their members can see, and members added by e-mail; the sample families stay readable by anyone: [Accounts and private families](#accounts-and-private-families).
-
-The retraining workflow is configured, and the scripts it calls have been run from a laptop, but it has not run on GitHub yet: see [Known issues](#known-issues-and-limitations).
 
 ## Why it's built this way
 
@@ -51,12 +49,12 @@ Every item in the Milestone 5 spec and every request from our TF (meeting of 12/
 | CI/CD with GitHub Actions | spec, objective 2 | `ci.yml`, `cd.yml`, `retrain.yml` | [CI/CD and automated retraining](#cicd-and-automated-retraining) |
 | Unit tests across every container | spec | 9 Python services and the Pulumi program (pytest), the frontend (Vitest), every push and PR | [Testing](#testing) |
 | Integration tests across the exposed API on every pull request | spec | API routes through `TestClient` against Postgres + pgvector; HTTP system tests and Playwright against the full compose stack | [`.github/workflows/ci.yml`](.github/workflows/ci.yml), [`docs/testing.md`](docs/testing.md) |
-| Deploy to the Kubernetes cluster on merge to `main` | spec; TF, 12/04 | `cd.yml`: after CI passes on a push to `main`, build images, `pulumi up`, smoke test (configured; not yet run on GitHub) | [CD to GKE](#cd-to-gke) |
+| Deploy to the Kubernetes cluster on merge to `main` | spec; TF, 12/04 | `cd.yml`: after CI passes on a push to `main`, build images, `pulumi up`, smoke test ([first run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49628608372)) | [CD to GKE](#cd-to-gke) |
 | Coverage of at least 70% (API and backend); document what lacks tests | spec | `--cov-fail-under=80` per Python suite in CI; 89–99% measured | [Testing](#testing), [`docs/testing.md`](docs/testing.md) |
-| Coverage above 80% on every component | TF, 12/04 | every Python suite 89–99%, Pulumi program 90%, frontend 97.1% (gated at 80%) | [Testing](#testing) |
+| Coverage above 80% on every component | TF, 12/04 | every Python suite 89–99%, Pulumi program 90%, frontend 97.3% (gated at 80%) | [Testing](#testing) |
 | Pre-commit hooks for unit tests and linting | TF, 12/04 | `.pre-commit-config.yaml`, installed with `make hooks` | [Pre-commit hooks](#pre-commit-hooks) |
 | ML workflow: preprocessing, training and evaluation in the pipeline | spec, objective 3 | Vertex AI pipeline `simulate → featurize → train → evaluate → register` (since M3) | [ML workflows](#ml-workflows) |
-| Automated retraining and deployment on new data or code | spec | `retrain.yml` on changes to the trainer, simulator, features, scoring, pipeline or `data/**/*.dvc`; a promotion starts `cd.yml` (configured; not yet run on GitHub) | [Retraining and the gate](#retraining-and-the-gate) |
+| Automated retraining and deployment on new data or code | spec | `retrain.yml` on changes to the trainer, simulator, features, scoring, pipeline or `data/**/*.dvc`; a promotion starts `cd.yml` ([first run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49636806414)) | [Retraining and the gate](#retraining-and-the-gate) |
 | Only models meeting thresholds are deployed; document metrics and thresholds | spec | the register gate: beat the per-memory baseline on validation AUC, ECE ≤ 0.05, beat production's log-loss on the same rows | [Retraining and the gate](#retraining-and-the-gate), [`docs/model_selection.md`](docs/model_selection.md) |
 | README: prerequisites, setup, deployment, usage and examples, known issues | spec, deliverable 1 | this file | [Quick start](#quick-start-no-api-key-needed), [Deploying to Kubernetes](#deploying-to-kubernetes-gke), [Usage](#usage), [Known issues](#known-issues-and-limitations) |
 | App hosted on GCP at a public URL (showcase) | spec, deliverable 5 | GKE behind a global static IP, so the URL (and a QR code) stays the same across deploys; live at https://34-117-222-47.sslip.io; Cloud Run kept as a private fallback | [Live deployment](#live-deployment) |
@@ -116,7 +114,9 @@ open http://localhost:3000   # in a second terminal: make run stays in the foreg
 
 The app is at http://localhost:3000 and the API at http://localhost:8000 (OpenAPI docs at http://localhost:8000/docs). On Linux the containers run as uid 1000; if your user has another uid, run `sudo chown -R 1000:1000 data/uploads logs` once before `make run` (CI does the same).
 
-![Ask: the frontend sends a question to the API, which answers from retrieved memories with citations](docs/screenshots/m4_ask_citation_desktop.png) Deployment commands are in [Deploying to Kubernetes](#deploying-to-kubernetes-gke); training, pipeline, Cloud Run, follow-up, v3 and E3 commands in [MLOps how-tos](#mlops-how-tos).
+![Ask: the frontend sends a question to the API, which answers from retrieved memories with citations](docs/screenshots/m4_ask_citation_desktop.png)
+
+Deployment commands are in [Deploying to Kubernetes](#deploying-to-kubernetes-gke); training, pipeline, Cloud Run, follow-up, v3 and E3 commands in [MLOps how-tos](#mlops-how-tos).
 
 ### With a real OpenAI key
 
@@ -264,7 +264,7 @@ The recorded run ([`docs/examples/k8s_scaling.log`](docs/examples/k8s_scaling.lo
 | [`cd.yml`](.github/workflows/cd.yml) | CI succeeded on a push to `main`, or by hand | build and push the images at that commit, `k8s.sh up` (`pulumi up`), smoke test through the public URL, cluster status on the run page |
 | [`retrain.yml`](.github/workflows/retrain.yml) | a push to `main` touching the trainer, simulator, features, scoring, pipeline or `data/**/*.dvc`, or by hand | run the Vertex AI pipeline on the latest recorded inputs and wait; if the gate promoted a new model, start `cd.yml` |
 
-CD and retraining sign in with Workload Identity Federation as `reminisce-deploy` (no key file and no repository secret). **Status:** CD deploys GKE ([first run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49628608372)); retraining is configured but has not run on GitHub yet (see [Known issues](#known-issues-and-limitations)). The same scripts run from a laptop: `make deploy STEP=build`, `make k8s-up`, `make k8s-smoke`, `make pipeline-run`.
+CD and retraining sign in with Workload Identity Federation as `reminisce-deploy` (no key file and no repository secret). **Status:** CD deploys GKE ([first run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49628608372)); retraining has run once, started by hand ([run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49636806414)), and the gate kept the production model. The same scripts run from a laptop: `make deploy STEP=build`, `make k8s-up`, `make k8s-smoke`, `make pipeline-run`.
 
 ### CD to GKE
 
@@ -287,6 +287,14 @@ CD and retraining sign in with Workload Identity Federation as `reminisce-deploy
 | Expected calibration error (ECE) | ≤ 0.05 | the session policy uses p itself, not only its ranking |
 | Log-loss vs the current production model, re-scored on the same rows | must be lower | a new model must beat what is served, on the same data |
 
+**First run on GitHub** ([run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49636806414), 2026-12-15, 14 minutes). The run trained on the same data and code as production, reproduced its metrics exactly, and so was registered as a `candidate`: the gate promotes only a strictly better model.
+
+| Validation set (81,772 cues) | New model | Production (`recall-mlp:v39`) | Per-memory baseline |
+|---|---:|---:|---:|
+| AUC | 0.664 | 0.664 | 0.619 |
+| Log-loss | 0.6330 | 0.6330 | 0.6659 |
+| ECE | 0.011 | 0.011 | 0.067 |
+
 Code: [`src/model-training/trainer/pipeline_steps.py`](src/model-training/trainer/pipeline_steps.py); the rule and why: [`docs/model_selection.md`](docs/model_selection.md). The last two promotions (M3 logistic, M4 MLP) are in [ML workflows](#ml-workflows).
 
 ---
@@ -295,7 +303,7 @@ Code: [`src/model-training/trainer/pipeline_steps.py`](src/model-training/traine
 
 ![Reminisce system architecture](docs/figures/architecture.svg)
 
-**How the pieces work together.** Users reach the GKE cluster only through the HTTPS Ingress; nginx serves the React app and proxies `/api` to api-service. Uploads go to data-processor, which turns photos and voice notes into facts and retrieval chunks in Cloud SQL (pgvector), keeping every model output an unverified guess until a family member confirms it in the Review queue; Ask answers only from this family's retrieved memories, with citations. Offline, DVC-versioned synthetic datasets feed the Vertex AI pipeline, whose gate alone can promote the model recall-service serves, and GitHub Actions tests every push and is configured to deploy with Pulumi (not yet run on GitHub). PNG for slides: [`docs/figures/architecture.png`](docs/figures/architecture.png).
+**How the pieces work together.** Users reach the GKE cluster only through the HTTPS Ingress; nginx serves the React app and proxies `/api` to api-service. Uploads go to data-processor, which turns photos and voice notes into facts and retrieval chunks in Cloud SQL (pgvector), keeping every model output an unverified guess until a family member confirms it in the Review queue; Ask answers only from this family's retrieved memories, with citations. Offline, DVC-versioned synthetic datasets feed the Vertex AI pipeline, whose gate alone can promote the model recall-service serves, and GitHub Actions tests every push and deploys `main` to GKE with Pulumi. PNG for slides: [`docs/figures/architecture.png`](docs/figures/architecture.png).
 
 The full design (user flows, data flow, sequence diagrams, API contract) is in [`docs/design.md`](docs/design.md). The same containers run locally under Docker Compose, on GKE (Milestone 5) and on Cloud Run (the fallback). Boxes name the local service; the GKE and Cloud Run names are in the table below.
 
@@ -385,8 +393,9 @@ Every container listens on 8080 in the cloud (GKE and Cloud Run). Compose health
 
 | Area | Owner | Covers |
 |---|---|---|
-| Data and ingestion | Raadhay | synthetic and real data, data-collector, data-processor, models, provenance rules, entity resolution, conflict detection, DVC, GCP |
-| App and serving | Zani | api-service, retrieval, frontend, Docker Compose, tests, CI |
+| Data and ingestion | Raadhay | synthetic and real data, the memory graph (provenance rules, entity resolution, conflict detection), data-collector, data-processor, models |
+| App and serving | Zani | api-service, retrieval and search, frontend, tests, CI |
+| Infrastructure | shared | Docker Compose, DVC, GCP, the GKE deployment |
 
 ### Models
 
@@ -743,8 +752,10 @@ CI runs the same tools on every push and pull request, so a commit made without 
 | App: sign in, the account sheet with a private family, that family on a phone | [`m5_signin_desktop.png`](docs/screenshots/m5_signin_desktop.png), [`m5_account_desktop.png`](docs/screenshots/m5_account_desktop.png), [`m5_private_family_phone.png`](docs/screenshots/m5_private_family_phone.png) (all M5 shots: [`docs/screenshots/README.md`](docs/screenshots/README.md#milestone-5)) |
 | App: model guesses kept apart from confirmed facts, and a guess confirmed in Review | [`m5_memories_unverified_desktop.png`](docs/screenshots/m5_memories_unverified_desktop.png), [`m5_review_confirm_desktop.png`](docs/screenshots/m5_review_confirm_desktop.png) |
 | Kubernetes scaling (1 node → 3 nodes for 6 api-service replicas → back to 1) | [`docs/examples/k8s_scaling.log`](docs/examples/k8s_scaling.log), recorded by `make k8s-scale-demo` on 2026-12-10; repeated on the live cluster on 2026-12-15 (2 → 3 nodes): [`k8s_scaling_2026-12-15.log`](docs/examples/k8s_scaling_2026-12-15.log) |
+| Pre-commit hooks passing on the whole repository | [`docs/examples/precommit.log`](docs/examples/precommit.log), [`m5_precommit.png`](docs/screenshots/m5_precommit.png) |
+| Retraining run on GitHub: five pipeline steps on Vertex AI, then the gate's decision | [`m5_retrain_run.png`](docs/screenshots/m5_retrain_run.png) |
 | Coverage per suite | [Testing](#testing); the CI run page shows the same table |
-| CI and CD runs on GitHub | [pull request with CI green](https://github.com/raadhayp/ac215_Reminisce/pull/1), [CI on `main`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49627889895), [the CD run it started](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49628608372) (build, `pulumi up`, smoke test on the public URL); `retrain.yml` has not run yet ([Known issues](#known-issues-and-limitations)) |
+| CI and CD runs on GitHub | [pull request with CI green](https://github.com/raadhayp/ac215_Reminisce/pull/1), [CI on `main`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49627889895), [the CD run it started](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49628608372) (build, `pulumi up`, smoke test on the public URL); [retraining run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49636806414) on Vertex AI, all five steps green, not promoted ([result](#retraining-and-the-gate)) |
 | The live app, CI and CD runs, cluster status and scaling as images, and the QR code | [`m5_live_desktop.png`](docs/screenshots/m5_live_desktop.png), [`m5_ci_run.png`](docs/screenshots/m5_ci_run.png), [`m5_cd_run.png`](docs/screenshots/m5_cd_run.png), [`m5_gke_status.png`](docs/screenshots/m5_gke_status.png), [`m5_scaling.png`](docs/screenshots/m5_scaling.png), [`m5_qr.png`](docs/screenshots/m5_qr.png) ([details](docs/screenshots/README.md#milestone-5-evidence)) |
 
 **Milestone 4** (local `make run` in mock mode, synthetic families only; how to reproduce each
@@ -791,8 +802,8 @@ Open items we know about at the end of Milestone 5 (December 15, 2026), so nobod
 
 | Area | Issue | Plan |
 |---|---|---|
-| CI/CD | `retrain.yml` has never run on GitHub; its steps were run from a laptop instead (`make pipeline-run`) | run it once from the Actions page and record the run |
-| CI/CD | `retrain.yml` trains on the inputs recorded in `gs://<bucket>/datasets/sim-inputs/latest.json`; `make data-push` (or `make synth-push`) must run once to write that file before the workflow can run | run `make data-push` once with cloud credentials |
+| CI/CD | `retrain.yml` has run on GitHub once, started by hand, and was not promoted. Its push trigger and the redeploy after a promotion have not been exercised on GitHub yet | they run on the next model-code or data change on `main` |
+| CI/CD | `retrain.yml` trains on the inputs recorded in `gs://<bucket>/datasets/sim-inputs/latest.json`. New data is used only after `make synth-push` or `make data-push` has updated that file | run one of them before pushing new `.dvc` pointers |
 | Deployment | The HTTPS name `<ip>.sslip.io` depends on sslip.io, a third-party DNS service, for the managed certificate; if it is down, the name does not resolve | a domain of our own (the Pulumi program takes one in place of sslip.io) |
 | Deployment | GKE costs money while it exists, unlike Cloud Run, which scales to zero | `make k8s-down` after grading; `make k8s-up` recreates it ([Live deployment](#live-deployment)) |
 | Deployment | The Cloud Run fallback runs Milestone 4 code with no login, on the same database as GKE, so its public access was removed on Dec 15: it would show private families to anyone | redeploy it at the current commit before making it public again ([`docs/deployment.md`](docs/deployment.md#cloud-run-deployment--fallback)) |
@@ -819,7 +830,7 @@ Open items we know about at the end of Milestone 5 (December 15, 2026), so nobod
 
 - **Decisions.** Milestone 5 decisions (Pulumi, GKE, HTTPS, CD, retraining, login): [`docs/decisions_m5.md`](docs/decisions_m5.md). Milestone 4 decisions, one line each with alternatives: [`docs/history/decisions_m4.md`](docs/history/decisions_m4.md). Milestone 3 decisions, one line each with alternatives: [`docs/history/decisions_m3.md`](docs/history/decisions_m3.md). Milestone 2 decisions (pgvector instead of ChromaDB, one memory = one chunk, verified facts only from families, the 0.94 event-match threshold, and more): [`docs/architecture.md`](docs/architecture.md#design-decisions-milestone-2).
 - **Secrets.** Nothing secret is committed. Locally the OpenAI key comes from `.env` and is only needed with `MOCK_MODELS=false`. On GKE, Cloud Run and Vertex AI there is no key file: each runs as its own service account (`reminisce-run` through Workload Identity on GKE, `reminisce-train`), and secrets come from Secret Manager. CD signs in through Workload Identity Federation; the Pulumi state's passphrase is in Secret Manager. The cloud runs in mock mode and holds no OpenAI key.
-- **Exposure.** Locally every host port is bound to `127.0.0.1` only. On GKE only the frontend is reachable from outside (HTTPS, HTTP redirected), and the pods run non-root with no Linux capabilities and the RuntimeDefault seccomp profile. On Cloud Run, `frontend`, `api-service` and `recall-service` are public with synthetic data only and uploads off; `data-processor` requires IAM.
+- **Exposure.** Locally every host port is bound to `127.0.0.1` only. On GKE only the frontend is reachable from outside (HTTPS, HTTP redirected), and the pods run non-root with no Linux capabilities and the RuntimeDefault seccomp profile. The Cloud Run fallback has not been public since December 15, 2026: every service requires IAM.
 - **Accounts.** scrypt password hashes, server-side sessions (only a token hash stored), HttpOnly SameSite=Lax cookies, an `Origin` check on writes, login throttling, and 404 for private families a caller cannot see: [Accounts and private families](#accounts-and-private-families).
 - **Uploads.** Type and size checks, photos re-encoded from pixels only, files stored by content hash.
 - **Model files.** recall-service and the trainer load sklearn models with joblib, which runs code from the file. They load only from our private bucket and W&B project, so anyone with write access there can run code in those services.

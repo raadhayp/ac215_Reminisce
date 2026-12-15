@@ -60,7 +60,7 @@ The app runs on a laptop with one command and no paid AI accounts. We also deplo
 
 Families can keep their memories private to the people they invite. After one volunteer's voice notes landed on the wrong photos, we added a check that now catches 94 of 100 simulated mix-ups.
 
-The limits are real. Choosing memories with the model beat a simple rotation by only a hair, and we missed most targets we set in advance. Automatic retraining has not yet run on GitHub; we ran those steps by hand. Our real data comes from ten healthy adults, not people with dementia.
+The limits are real. Choosing memories with the model beat a simple rotation by only a hair, and we missed most targets we set in advance. Our real data comes from ten healthy adults, not people with dementia.
 
 Our biggest lesson: the most important feature of an AI memory tool is restraint, knowing the difference between what a family remembers and what a model guesses.
 

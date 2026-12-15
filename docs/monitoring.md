@@ -169,8 +169,8 @@ Done:
   pipeline when the model's code or a `.dvc` data pointer changes on `main`. A new model is
   promoted only if it beats the per-memory baseline on AUC, has ECE ≤ 0.05 and beats the current
   production model's log-loss on the same validation rows; only then is GKE redeployed
-  ([`src/ml-workflow/README.md`](../src/ml-workflow/README.md#automated-retraining)). Configured;
-  it has not run on GitHub yet.
+  ([`src/ml-workflow/README.md`](../src/ml-workflow/README.md#automated-retraining)). It first
+  ran on GitHub on December 15, 2026 ([run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49636806414)).
 
 Still open:
 

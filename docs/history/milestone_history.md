@@ -6,10 +6,10 @@ Moved from the top-level README at the end of Milestone 5; kept for the record. 
 
 | Planned for Milestone 5 | Outcome |
 |---|---|
-| Kubernetes (GKE) with manual scaling; CD from `main` to Kubernetes | done ([Deploying to Kubernetes](../../README.md#deploying-to-kubernetes-gke)); CD configured, not yet run on GitHub |
+| Kubernetes (GKE) with manual scaling; CD from `main` to Kubernetes | done ([Deploying to Kubernetes](../../README.md#deploying-to-kubernetes-gke)); CD runs on every green push to `main` ([first run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49628608372)) |
 | Coverage gate at 70% | raised to 80% on every Python suite, the Pulumi program and the frontend |
 | Login and per-family accounts, so participants can upload through the cloud app | accounts and private families done; cloud uploads left off on the public demo by design |
-| Retraining triggered by new data, gated by the same rule | `retrain.yml` (configured, not yet run on GitHub) |
+| Retraining triggered by new data, gated by the same rule | `retrain.yml` ([first run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/49636806414); the gate kept the production model) |
 | Drift monitoring on predicted p; calibrate on real data | not done; not required for M5 (TF, 12/04) |
 | Linking in three bands; wave 3 of the follow-up; method checks | not done; in [Next steps](../../README.md#next-steps) |
 

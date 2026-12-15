@@ -2,7 +2,7 @@
 
 One file per synthetic family describing how its focal person's simulated memory behaves:
 severity, decline rate, day-to-day variability, a per-memory baseline strength, and the
-forgetting rule the simulator will use in Milestone 3.
+forgetting rule the simulator uses.
 
 **Nothing in the running system reads these files.** They are not mounted into any pipeline or
 app container, and the data-processor and api-service have no code path that opens them. The
