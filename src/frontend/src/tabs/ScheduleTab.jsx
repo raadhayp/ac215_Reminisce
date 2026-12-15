@@ -37,8 +37,8 @@ function Suggested({ suggestion, onStart, starting }) {
         {s.last_session_at
           ? `At least ${s.min_gap_days} days after the last practice session, so memories have time to settle.`
           : 'No practice sessions yet, so any day works.'}
-        {/* No memories to predict for is not an unavailable model. */}
-        {!s.model_available && s.due.length > 0 && ' The recall model is unavailable, so only the every-few-sessions rule is used.'}
+        {/* null: no memories to predict for, which is not an unavailable model. */}
+        {s.model_available === false && ' The recall model is unavailable, so only the every-few-sessions rule is used.'}
       </p>
       {s.next_scheduled && (
         <p className="suggest__planned">

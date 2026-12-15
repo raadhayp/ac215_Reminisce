@@ -202,9 +202,15 @@ describe('ScheduleTab', () => {
     const first = withToasts(<ScheduleTab familyId="f" />)
     expect(await screen.findByText(/recall model is unavailable/)).toBeInTheDocument()
     first.unmount()
+    // Down with nothing overdue: still an outage, not just "practised recently".
+    const quiet = { ...down, due: [], message: 'Every memory was practised recently; any day from the suggested date is fine.' }
+    mockFetch({ 'GET /families/f/schedule': [], 'GET /families/f/schedule/suggested': quiet })
+    const second = withToasts(<ScheduleTab familyId="f" />)
+    expect(await screen.findByText(/recall model is unavailable/)).toBeInTheDocument()
+    second.unmount()
     mockFetch({
       'GET /families/f/schedule': [],
-      'GET /families/f/schedule/suggested': { ...down, due: [], message: 'Add memories with family-confirmed details before planning practice.' },
+      'GET /families/f/schedule/suggested': { ...down, model_available: null, due: [], message: 'Add memories with family-confirmed details before planning practice.' },
     })
     withToasts(<ScheduleTab familyId="f" />)
     expect(await screen.findByText(/Add memories with family-confirmed details/)).toBeInTheDocument()

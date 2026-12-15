@@ -553,6 +553,13 @@ def test_merge_person_moves_everything_to_the_kept_person(client, ids, seeded, s
             e=a["beach"],
             p=mystery,
         )
+        db.execute(  # the family verified her under the name that is about to become an alias
+            conn,
+            """INSERT INTO facts (family_id, event_id, field, value, source, verified)
+               VALUES (%(family_id)s, %(e)s, 'person', 'Aunt Dee', 'family_upload', true)""",
+            family_id="fam-a",
+            e=seeded["fam-a"]["party"][0],
+        )
     before = _facts(settings, "fam-a")
     merged = client.post(
         f"/families/fam-a/people/{mystery}/merge", json={"into_person_id": a["relative"]}
@@ -582,6 +589,8 @@ def test_merge_person_moves_everything_to_the_kept_person(client, ids, seeded, s
     assert {p["canonical_name"] for p in party} == {"Ann Focal", "Bob A"}
     people_line = _chunk(settings, "fam-a", a["beach"]).split("People: ")[1].split("\n")[0]
     assert people_line == "Ann Focal, Bob A"
+    party_line = _chunk(settings, "fam-a", seeded["fam-a"]["party"][0]).split("People: ")[1]
+    assert party_line.split("\n")[0] == "Ann Focal (unverified), Bob A"
     assert client.get("/families/fam-a/review").json()["people_to_confirm"] == []
 
 
