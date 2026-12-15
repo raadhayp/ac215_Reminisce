@@ -1,4 +1,4 @@
--- Demo reset, run by `make demo-reset` (docs/m5_demo_checklist.md). The Makefile wraps this file
+-- Demo reset, run by `make demo-reset` (docs/presentation/m5_demo_checklist.md). The Makefile wraps this file
 -- in one transaction: `BEGIN; SET LOCAL demo_reset.families = '<FAMILY or empty>';` before it, and
 -- `ROLLBACK;` (the default, a dry run) or `COMMIT;` (CONFIRM=1) after it.
 --
