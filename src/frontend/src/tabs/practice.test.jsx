@@ -177,6 +177,21 @@ describe('ScheduleTab', () => {
     expect(screen.getByLabelText('Date and time')).toHaveValue('2026-12-03T10:00')
   })
 
+  it('says the recall model is unavailable only when there are memories it would rank', async () => {
+    const down = { ...SUGGESTED, model_available: false }
+    mockFetch({ 'GET /families/f/schedule': [], 'GET /families/f/schedule/suggested': down })
+    const first = withToasts(<ScheduleTab familyId="f" />)
+    expect(await screen.findByText(/recall model is unavailable/)).toBeInTheDocument()
+    first.unmount()
+    mockFetch({
+      'GET /families/f/schedule': [],
+      'GET /families/f/schedule/suggested': { ...down, due: [], message: 'Add memories with family-confirmed details before planning practice.' },
+    })
+    withToasts(<ScheduleTab familyId="f" />)
+    expect(await screen.findByText(/Add memories with family-confirmed details/)).toBeInTheDocument()
+    expect(screen.queryByText(/recall model is unavailable/)).not.toBeInTheDocument()
+  })
+
   it('adds a plan, marks one done and cancels one', async () => {
     const fetch = mockFetch({
       'GET /families/f/schedule': [PLAN],
