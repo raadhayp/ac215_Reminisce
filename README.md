@@ -331,6 +331,10 @@ command that copies the results next to E1 and runs selection locally.
 
 ## Architecture
 
+![Reminisce system architecture](docs/figures/architecture.svg)
+
+**How the pieces work together.** Users reach the GKE cluster only through the HTTPS Ingress; nginx serves the React app and proxies `/api` to api-service. Uploads go to data-processor, which turns photos and voice notes into facts and retrieval chunks in Cloud SQL (pgvector), keeping every model output an unverified guess until a family member confirms it in the Review queue; Ask answers only from this family's retrieved memories, with citations. Offline, DVC-versioned synthetic datasets feed the Vertex AI pipeline, whose gate alone can promote the model recall-service serves, and GitHub Actions tests every push and deploys with Pulumi. PNG for slides: [`docs/figures/architecture.png`](docs/figures/architecture.png).
+
 The full design (user flows, data flow, sequence diagrams, API contract) is in [`docs/design.md`](docs/design.md). The same containers run locally under Docker Compose, on GKE (Milestone 5) and on Cloud Run (the fallback). Boxes name the local service; the GKE and Cloud Run names are in the table below.
 
 ```mermaid
