@@ -268,8 +268,11 @@ belongs to no photo of the family is not caught.
   down ([`api.md`](api.md)).
 - The session simulator and `model-training` train the model offline from hidden ground truth;
   the Vertex AI pipeline runs the same steps ([`m3_results.md`](m3_results.md)).
-- The same containers run on Cloud Run with Cloud SQL, and from Milestone 5 on GKE with Pulumi
-  ([`deployment.md`](deployment.md), [`figures/architecture.png`](figures/architecture.png)). JSON
+- Milestone 5 note: this diagram and this section predate GKE. From Milestone 5 the same
+  containers run on a GKE cluster created by a Pulumi program, with Cloud Run kept as a manual
+  fallback; see [`deployment.md`](deployment.md#kubernetes-gke-deployment--primary-from-milestone-5)
+  and the [architecture figure](figures/architecture.png).
+- The same containers run on Cloud Run with Cloud SQL ([`deployment.md`](deployment.md)). JSON
   logs feed Cloud Logging ([`monitoring.md`](monitoring.md)). All configuration comes from env
   vars, and `storage.py` has a GCS backend.
 - Services are stateless; health endpoints exist for probes; the processor's advisory lock
