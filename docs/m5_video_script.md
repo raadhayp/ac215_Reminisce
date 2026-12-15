@@ -118,7 +118,7 @@ then on the three `Ready` nodes). Corner insets: [`screenshots/m4_ci_run.png`](s
 captioned "CI, Milestone 4 run" and [`src/deployment/pulumi/workloads.py`](../src/deployment/pulumi/workloads.py)
 in an editor.
 
-> Over 650 tests guard it, every suite above 80% coverage. A Pulumi program builds our GKE <!-- 494 + 14 + 132 + 22 + 6 = 668 tests; 89-99% per suite: README.md "Testing" table -->
+> Over 650 tests guard it, every suite above 80% coverage. A Pulumi program builds our GKE <!-- 509 + 14 + 138 + 24 + 6 = 691 tests; 89-99% per suite: README.md "Testing" table -->
 > cluster; here, six API replicas forced two new nodes, then <!-- 6 replicas, 1 -> 3 nodes and back: docs/deployment.md "Scaling", docs/examples/k8s_scaling.log -->
 > scaled back. Our cloud billing is paused this week, so the demo runs these containers
 > locally.

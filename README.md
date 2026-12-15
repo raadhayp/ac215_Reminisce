@@ -5,7 +5,7 @@ Reminisce is a memory companion for brain health. Family members upload photos a
 **Current state (end of Milestone 5):**
 - **The app:** eight views for family contributors, session companions and caregivers, on the memory graph and recall model from Milestones 2–3, now with accounts and private families. It runs locally with one command and no credentials.
 - **Deployment:** a Pulumi program deploys it to Kubernetes (GKE) behind HTTPS; CD and automated, gated retraining are configured in GitHub Actions but have not run on GitHub yet. The cloud copy is offline since Dec 15 ([Live deployment](#live-deployment)).
-- **Tests:** 494 Python tests in 9 services plus 14 for the Pulumi program, 132 frontend tests, and browser and HTTP system tests; every Python suite is gated at 80% line coverage.
+- **Tests:** 509 Python tests in 9 services plus 14 for the Pulumi program, 138 frontend tests, 24 browser tests and 6 HTTP system tests; every Python suite is gated at 80% line coverage.
 
 Harvard AC215 (Productionizing AI) · Milestone 5 · LLM track (RAG pipeline + grounded chat) · Raadhay Patel & Zani Xu · Branch `milestone5`, submitted as `main`
 
@@ -694,19 +694,19 @@ Every route in one table: [`docs/design.md` §7](docs/design.md#7-api-contract-s
 
 | Suite | Tests | Line coverage | Gate in CI |
 |---|---:|---:|---|
-| api-service | 122 | 98% | ≥ 80% |
-| common | 81 | 89% | ≥ 80% |
-| data-collector | 57 | 91% | ≥ 80% |
-| data-processor | 52 | 93% | ≥ 80% |
+| api-service | 125 | 98% | ≥ 80% |
+| common | 91 | 89% | ≥ 80% |
+| data-collector | 58 | 91% | ≥ 80% |
+| data-processor | 53 | 93% | ≥ 80% |
 | synthetic-generator | 57 | 95% | ≥ 80% |
 | session-simulator | 24 | 98% | ≥ 80% |
 | model-training | 72 | 92% | ≥ 80% |
 | model-deploy (recall-service) | 16 | 99% | ≥ 80% |
 | ml-workflow | 13 | 99% | ≥ 80% |
-| **9 Python services** | **494** | 89–99% | ≥ 80% each |
+| **9 Python services** | **509** | 89–99% | ≥ 80% each |
 | Pulumi program (`src/deployment/pulumi`, Pulumi mocks) | 14 | 90% | ≥ 80% |
-| frontend (Vitest + Testing Library) | 132 | 97.1% | ≥ 80% |
-| browser end to end (Playwright, desktop + phone, axe) | 11 flows × 2 = 22 | | must pass |
+| frontend (Vitest + Testing Library) | 138 | 97.3% | ≥ 80% |
+| browser end to end (Playwright, desktop + phone, axe) | 12 flows × 2 = 24 | | must pass |
 | HTTP system (`tests/system/`) | 6 | | must pass |
 
 - Measured locally on the current commit in mock mode against Postgres 17 + pgvector; CI recomputes them on every push and pull request and fails any suite below 80% of lines.

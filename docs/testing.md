@@ -11,7 +11,7 @@ at the broken line; fewer, slower tests at the top check that the pieces work to
 
 | Layer | What it checks | Runs against | Count (now) |
 |---|---|---|---|
-| **Unit** | One function or component: parsers, the hint ladder, the recall features, the policy, password hashing, the API client's error mapping, React components, the Pulumi program's resources | Nothing external: pure Python / jsdom / Pulumi mocks, models mocked | most of the 494 Python service tests, the 14 Pulumi tests, all 132 frontend tests |
+| **Unit** | One function or component: parsers, the hint ladder, the recall features, the policy, password hashing, the API client's error mapping, React components, the Pulumi program's resources | Nothing external: pure Python / jsdom / Pulumi mocks, models mocked | most of the 509 Python service tests, the 14 Pulumi tests, all 138 frontend tests |
 | **Integration** | One service with its real dependencies: SQL against a real Postgres + pgvector, FastAPI routes through `TestClient` (accounts and sessions included), the processor's full ingest of a seed family, simulated sessions written to Postgres, a model trained and served | A throwaway Postgres (`REQUIRE_DB=1` makes these fail instead of skip) | the `integration`-marked Python tests and every test using the test database |
 | **System / end to end** | The whole product as a user meets it: the compose stack (Postgres, collector, processor, recall-service, API, nginx + React) driven over HTTP and through a real browser | `docker compose up` in mock mode | 6 HTTP system tests, 11 browser flows x 2 devices (22 runs), plus the generated-dataset ingest |
 
@@ -223,25 +223,25 @@ their token's `ref` is the default branch (`workflow_run`) or the dispatched bra
 
 ## Coverage
 
-Measured on commit `d7ac0ea` (2026-12-11, Milestone 5) on a laptop with the same commands CI
+Measured on branch `m5/final` (2026-12-15, Milestone 5) on a laptop with the same commands CI
 runs, models mocked, against Postgres 17 + pgvector. (CI has not run on this commit; the last
 CI run is Milestone 4's, [run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/47227629717).)
 CI recomputes these on every push and shows them on the run page.
 
 | Suite | Tests | Line coverage | Gate (80%) | M4 (tests, coverage) |
 |---|---:|---:|---|---|
-| api-service | 122 | 98% | pass | 101, 98% |
-| common | 81 | 89% | pass | 80, 89% |
-| data-collector | 57 | 91% | pass | 57, 92% |
-| data-processor | 52 | 93% | pass | 52, 93% |
+| api-service | 125 | 98% | pass | 101, 98% |
+| common | 91 | 89% | pass | 80, 89% |
+| data-collector | 58 | 91% | pass | 57, 92% |
+| data-processor | 53 | 93% | pass | 52, 93% |
 | synthetic-generator | 57 | 95% | pass | 57, 95% |
 | session-simulator | 24 | 98% | pass | 13, 78% |
 | model-training | 72 | 92% | pass | 36, 69% |
 | model-deploy | 16 | 99% | pass | 16, 99% |
 | ml-workflow | 13 | 99% | pass | 10, 99% |
 | deployment (Pulumi) | 14 | 90% | pass | new |
-| frontend (Vitest) | 132 | 97.1% | pass | 125, 97.0% |
-| browser end to end | 11 flows x 2 devices (22) | n/a | | 22 |
+| frontend (Vitest) | 138 | 97.3% | pass | 125, 97.0% |
+| browser end to end | 12 flows x 2 devices (24) | n/a | | 22 |
 | HTTP system | 6 | n/a | | 6 |
 
 Every Python suite and the frontend clear the 80% gate, and so the spec's 70%.
