@@ -7,6 +7,7 @@ import { Card } from '../components/Card.jsx'
 import { FactBadge } from '../components/FactBadge.jsx'
 import { PageHeader } from '../components/PageHeader.jsx'
 import { Sheet } from '../components/Sheet.jsx'
+import { plural } from './practice.js'
 
 const PERIOD_LABELS = {
   childhood: 'Childhood',
@@ -276,7 +277,7 @@ function PeoplePanel({ familyId }) {
                       <li key={p.id}>
                         <span className="people__name">{p.canonical_name} ?</span>
                         <span className="people__meta">
-                          in {p.memories} {p.memories === 1 ? 'memory' : 'memories'}
+                          {p.memories ? `in ${plural(p.memories, 'memory', 'memories')}` : 'not in any memory yet'}
                         </span>
                       </li>
                     ))}

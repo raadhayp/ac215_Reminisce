@@ -1,4 +1,4 @@
-import { useCallback, useId, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { api } from '../api.js'
 import { useApi } from '../useApi.js'
 import { Async, Empty } from '../components/States.jsx'
@@ -44,7 +44,16 @@ const SERIES = [
 function TrendChart({ sessions }) {
   const titleId = useId()
   const descId = useId()
-  const [w, h, pad] = [320, 140, { l: 44, r: 10, t: 12, b: 24 }] // room for the "100%" label
+  // Drawn at the card's own width (1:1), so it fills the card without stretching marks or text.
+  const figure = useRef(null)
+  const [w, setW] = useState(320)
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(([e]) => setW(Math.max(320, Math.round(e.contentRect.width))))
+    ro.observe(figure.current)
+    return () => ro.disconnect()
+  }, [])
+  const [h, pad] = [140, { l: 44, r: 10, t: 12, b: 24 }] // room for the "100%" label
   const x = (i) => pad.l + (sessions.length === 1 ? (w - pad.l - pad.r) / 2 : (i * (w - pad.l - pad.r)) / (sessions.length - 1))
   const y = (v) => pad.t + (1 - v) * (h - pad.t - pad.b)
   const first = sessions[0]
@@ -55,7 +64,7 @@ function TrendChart({ sessions }) {
         `On their own: ${pct(first.unaided_rate)} then ${pct(last.unaided_rate)}.`
       : `One session so far: recall support score ${pct(last.recall_score)}, on their own ${pct(last.unaided_rate)}.`
   return (
-    <figure className="trend">
+    <figure className="trend" ref={figure}>
       <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-labelledby={titleId} aria-describedby={descId}>
         <title id={titleId}>Recall support over practice sessions</title>
         <desc id={descId}>{desc}</desc>
