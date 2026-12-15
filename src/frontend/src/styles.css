@@ -349,8 +349,26 @@ code {
   justify-self: end;
 }
 
-/* Phones: the account button is just its icon; the label stays for screen readers. */
+/* Phones: the account button is just its icon; the label stays for screen readers. The family
+   picker gets its own row: next to the brand and the account button it showed only "T…". */
 @media (max-width: 599px) {
+  .shell__bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'brand account'
+      'family family'
+      'meta meta'
+      'role role';
+  }
+
+  .family-switch__control {
+    justify-self: stretch;
+  }
+
+  .family-switch select {
+    width: 100%;
+  }
+
   .account__label {
     position: absolute;
     width: 1px;
