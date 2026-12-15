@@ -11,7 +11,7 @@ at the broken line; fewer, slower tests at the top check that the pieces work to
 
 | Layer | What it checks | Runs against | Count (now) |
 |---|---|---|---|
-| **Unit** | One function or component: parsers, the hint ladder, the recall features, the policy, password hashing, the API client's error mapping, React components, the Pulumi program's resources | Nothing external: pure Python / jsdom / Pulumi mocks, models mocked | most of the 494 Python service tests, the 14 Pulumi tests, all 132 frontend tests |
+| **Unit** | One function or component: parsers, the hint ladder, the recall features, the policy, password hashing, the API client's error mapping, React components, the Pulumi program's resources | Nothing external: pure Python / jsdom / Pulumi mocks, models mocked | most of the 509 Python service tests, the 14 Pulumi tests, all 138 frontend tests |
 | **Integration** | One service with its real dependencies: SQL against a real Postgres + pgvector, FastAPI routes through `TestClient` (accounts and sessions included), the processor's full ingest of a seed family, simulated sessions written to Postgres, a model trained and served | A throwaway Postgres (`REQUIRE_DB=1` makes these fail instead of skip) | the `integration`-marked Python tests and every test using the test database |
 | **System / end to end** | The whole product as a user meets it: the compose stack (Postgres, collector, processor, recall-service, API, nginx + React) driven over HTTP and through a real browser | `docker compose up` in mock mode | 6 HTTP system tests, 11 browser flows x 2 devices (22 runs), plus the generated-dataset ingest |
 
@@ -46,7 +46,7 @@ Rules the suites keep:
 | ml-workflow | `src/ml-workflow/tests/` | unit | the Vertex AI pipeline compiles, has its five steps in order, keeps secrets out of the spec; `run.py` builds and submits the Vertex job from the environment, reports run status, fails on a failed run, and `--wait` blocks and fails on a failed run (Vertex faked) |
 | deployment (Pulumi) | `src/deployment/pulumi/tests/` | unit | the GKE program against Pulumi's mocks: settings defaults and overrides, a zonal cluster with Workload Identity and FUSE, the kubeconfig, four Deployments at the commit's tag, the Cloud SQL proxy and password only on database pods, read-only bucket mounts only on data pods, in-cluster service URLs, the Workload Identity binding, the migration Job named after the SQL, the HTTPS Ingress and certificate, unprivileged pods ([below](#the-pulumi-tests)) |
 | frontend unit | `src/frontend/src/**/*.test.js(x)` | unit | the API client (paths, JSON bodies, error messages incl. FastAPI validation errors, network failure), `useApi` (loading, data, error, reload), the shared loading/error/empty states, the components and media helpers, family labels, the App shell and role views, each tab (Ask, Review, practice sessions, Memories, Search, Upload, Progress, Schedule), and the account menu (sign in, create an account, create a private family, add a member, sign out) against a small stateful fake backend |
-| browser end to end | `src/frontend/e2e/*.e2e.js` | system | pick `fam-russo` and see its memories; search shows the retrieved chunk text; a baseline session (start, reveal a hint, record the outcome, next cue, end); an adaptive cue shows the predicted chance or the fallback notice; upload a photo + voice note (with consent), processing reaches done, the memory appears; Review: confirming a suggested detail makes it verified in Memories; Ask: a suggested question gets a grounded answer and a citation opens the memory, and an unrelated question says no memory was found; Schedule: plan, cancel, Start now opens a running session; Progress: a recorded attempt shows in the latest session card. Each on desktop Chrome and a phone (Pixel 7), with an axe WCAG 2.1 A/AA check (including colour contrast) on each view, with reduced motion so axe sees settled colours |
+| browser end to end | `src/frontend/e2e/*.e2e.js` | system | pick `fam-russo` and see its memories; the family picker has room for the whole family name; search shows the retrieved chunk text; a baseline session (start, reveal a hint, record the outcome, next cue, end); an adaptive cue shows the predicted chance or the fallback notice; upload a photo + voice note (with consent), processing reaches done, the memory appears; Review: confirming a suggested detail makes it verified in Memories; Ask: a suggested question gets a grounded answer and a citation opens the memory, and an unrelated question says no memory was found; Schedule: plan, cancel, Start now opens a running session; Progress: a recorded attempt shows in the latest session card. Each on desktop Chrome and a phone (Pixel 7), with an axe WCAG 2.1 A/AA check (including colour contrast) on each view, with reduced motion so axe sees settled colours |
 | HTTP system | `tests/system/` | system | the same flows over HTTP against the running API, plus family scoping on memories, sessions, retrieval and media |
 | generated ingest | `make e2e-generated` | system | generate a small dataset in mock mode, ingest it with the real containers, check the API serves it, and that model features from files and from the graph agree |
 
@@ -223,25 +223,25 @@ their token's `ref` is the default branch (`workflow_run`) or the dispatched bra
 
 ## Coverage
 
-Measured on commit `d7ac0ea` (2026-12-11, Milestone 5) on a laptop with the same commands CI
+Measured on branch `m5/final` (2026-12-15, Milestone 5) on a laptop with the same commands CI
 runs, models mocked, against Postgres 17 + pgvector. (CI has not run on this commit; the last
 CI run is Milestone 4's, [run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/47227629717).)
 CI recomputes these on every push and shows them on the run page.
 
 | Suite | Tests | Line coverage | Gate (80%) | M4 (tests, coverage) |
 |---|---:|---:|---|---|
-| api-service | 122 | 98% | pass | 101, 98% |
-| common | 81 | 89% | pass | 80, 89% |
-| data-collector | 57 | 91% | pass | 57, 92% |
-| data-processor | 52 | 93% | pass | 52, 93% |
+| api-service | 125 | 98% | pass | 101, 98% |
+| common | 91 | 89% | pass | 80, 89% |
+| data-collector | 58 | 91% | pass | 57, 92% |
+| data-processor | 53 | 93% | pass | 52, 93% |
 | synthetic-generator | 57 | 95% | pass | 57, 95% |
 | session-simulator | 24 | 98% | pass | 13, 78% |
 | model-training | 72 | 92% | pass | 36, 69% |
 | model-deploy | 16 | 99% | pass | 16, 99% |
 | ml-workflow | 13 | 99% | pass | 10, 99% |
 | deployment (Pulumi) | 14 | 90% | pass | new |
-| frontend (Vitest) | 132 | 97.1% | pass | 125, 97.0% |
-| browser end to end | 11 flows x 2 devices (22) | n/a | | 22 |
+| frontend (Vitest) | 138 | 97.3% | pass | 125, 97.0% |
+| browser end to end | 12 flows x 2 devices (24) | n/a | | 22 |
 | HTTP system | 6 | n/a | | 6 |
 
 Every Python suite and the frontend clear the 80% gate, and so the spec's 70%.

@@ -94,9 +94,10 @@ ORDER BY mc.embedding <=> $query
 LIMIT $k;
 ```
 
-One event = one chunk, built from a fixed template (version `event-v2`, `steps/chunk.py`): title,
+One event = one chunk, built from a fixed template (version `event-v3`, `steps/chunk.py`): title,
 verified facts, the summary labelled `Summary (model-written, unverified):`, place, life
-period, people, then each scene description labelled `Scene (unverified):`.
+period, people (a place or person no verified fact gives is marked `(unverified)`), then each
+scene description labelled `Scene (unverified):`.
 
 The life period comes from the focal person's age at the event (`steps/chunk.py`): under 18
 is childhood, under 35 young adult, otherwise midlife, except that midlife events from the
@@ -121,7 +122,9 @@ finer", see below.) We measured the best-match similarity of every upload during
 The fixed chunk template ("Title: … Verified facts: …") makes every pair of chunks look
 alike, so the originally planned 0.85 would not separate anything on its own; only the
 people and date rules were preventing false merges. We set the default to **0.94**, between
-the two groups in both runs.
+the two groups in both runs. Template `event-v3` adds "(unverified)" marks only for a
+model-guessed place or people; the seed chunks are byte-identical, so the seed margins here
+and for the Ask score floor (0.62) hold; generated and real families were not re-measured.
 
 The real team data confirmed why this matters. The focal person is listed in every real
 memory, so the shared-people rule always passes, and three of Raadhay's memories fall in
@@ -268,6 +271,10 @@ belongs to no photo of the family is not caught.
   down ([`api.md`](api.md)).
 - The session simulator and `model-training` train the model offline from hidden ground truth;
   the Vertex AI pipeline runs the same steps ([`m3_results.md`](m3_results.md)).
+- Milestone 5 note: this diagram and this section predate GKE. From Milestone 5 the same
+  containers run on a GKE cluster created by a Pulumi program, with Cloud Run kept as a manual
+  fallback; see [`deployment.md`](deployment.md#kubernetes-gke-deployment--primary-from-milestone-5)
+  and the [architecture figure](figures/architecture.png).
 - The same containers run on Cloud Run with Cloud SQL ([`deployment.md`](deployment.md)). JSON
   logs feed Cloud Logging ([`monitoring.md`](monitoring.md)). All configuration comes from env
   vars, and `storage.py` has a GCS backend.
@@ -318,12 +325,12 @@ Full input → output for every family: [`examples/retrieval_example.json`](exam
 
 `make repro-check` ingests the seed set twice, each time into an empty database, with the real containers in mock mode. For all 24 memories, the chunk text is byte-identical and the embedding cosine is 1.000000 (the bar is 0.9999), and the text matches the committed baseline in [`examples/repro/chunk_hashes.json`](examples/repro/chunk_hashes.json). It holds because:
 
-- **The chunk template is deterministic.** `reminisce_common/chunks.py` (shared by the processor and the API) sorts facts, people and scenes, so input order never changes the text. Its version (`CHUNK_STRATEGY_VERSION`, now `event-v2`) is stored with every chunk; changing the template means bumping it and refreshing the baseline (`make repro-check ARGS=--update-baseline`).
+- **The chunk template is deterministic.** `reminisce_common/chunks.py` (shared by the processor and the API) sorts facts, people and scenes, so input order never changes the text. Its version (`CHUNK_STRATEGY_VERSION`, now `event-v3`) is stored with every chunk; changing the template means bumping it and refreshing the baseline (`make repro-check ARGS=--update-baseline`).
 - **The embedding model is pinned and runs locally.** `BAAI/bge-small-en-v1.5` on ONNX via fastembed is baked into the image at build time, with no network call and no provider-side model update.
 - **Model responses are cached by content hash.** Transcripts, scene descriptions and extractions are keyed by sha256 of the input plus the model ID, so re-ingesting replays the same outputs instead of sampling new ones.
 - **Processing order is fixed.** Items are processed in registration order, and linking takes a per-family lock.
 
-One known source of change: the "recent" life period is relative to today, so a memory can move from "recent" to "midlife" when a year passes, which changes its chunk. The check would flag it, and the fix is a baseline refresh.
+One known source of change: the "recent" life period is relative to today, so a memory can move from "recent" to "midlife" when a year passes, which changes its chunk. The check would flag it, and the fix is a baseline refresh. Re-recording the cached model responses changes the chunks too: the baseline was last refreshed after the seed set was re-recorded with gpt-6.1-terra on 2 December 2026 (the `event-v3` template left the seed chunks byte-identical).
 
 ## Schema overview
 

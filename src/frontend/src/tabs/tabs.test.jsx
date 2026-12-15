@@ -43,6 +43,15 @@ describe('GraphTab (Memories)', () => {
     expect(screen.getByText('No people yet')).toBeInTheDocument()
   })
 
+  it('does not say "in 0 memories" for a person not in any memory yet', async () => {
+    const newcomer = { ...PEOPLE[2], id: 'p4', canonical_name: 'New Uploader', memories: 0 }
+    mockFetch({ 'GET /families/f/memories': [MEMORY], 'GET /families/f/people': [...PEOPLE, newcomer] })
+    render(<GraphTab familyId="f" />)
+    expect(await screen.findByText('not in any memory yet')).toBeInTheDocument()
+    expect(screen.getByText('in 1 memory')).toBeInTheDocument()
+    expect(screen.queryByText(/in 0 memories/)).not.toBeInTheDocument()
+  })
+
   it('lists memories and people, and opens a memory in a sheet', async () => {
     mockFetch({ 'GET /families/f/memories': [MEMORY], 'GET /families/f/people': PEOPLE })
     render(<GraphTab familyId="f" />)
@@ -63,6 +72,18 @@ describe('GraphTab (Memories)', () => {
 
     await userEvent.click(within(sheet).getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('marks a date or place no family member gave as unverified', async () => {
+    // MEMORY's place is a verified fact; its date 1958-07 is not (relatives say 1958 or 1959).
+    const guessed = { ...MEMORY, id: 'ev2', place: 'Lakeview', approx_date: '1958' } // 1958: in the conflict
+    mockFetch({ 'GET /families/f/memories': [MEMORY, guessed], 'GET /families/f/people': PEOPLE })
+    render(<GraphTab familyId="f" />)
+    const [given, guess] = await screen.findAllByRole('button', { name: /Picnic by the lake/ })
+    expect(within(given).getByText('Lake Town')).toHaveTextContent(/^Lake Town$/)
+    expect(within(guess).getByText(/Lakeview/)).toHaveTextContent('Lakeview (unverified)')
+    expect(given).toHaveTextContent('Jul 1958 (unverified)')
+    expect(guess).not.toHaveTextContent('1958 (unverified)')
   })
 })
 
@@ -162,6 +183,7 @@ describe('SessionTab', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'End session' }))
     expect(screen.getByRole('button', { name: 'Start a session' })).toBeInTheDocument()
+    expect(screen.getByText('Session ended.').closest('[role=status]')).toHaveTextContent('Session ended. 1 memory recorded: 0 on their own, 1 with a hint, 0 not today.')
   })
 
   it('uses the adaptive route and shows the model note', async () => {
@@ -223,6 +245,12 @@ describe('UploadTab', () => {
     expect(screen.getByRole('button', { name: 'Add to the family memories' })).toBeDisabled()
     expect(screen.getByText('Choose a photo first.')).toBeInTheDocument()
     await waitFor(() => expect(document.querySelectorAll('#family-people option')).toHaveLength(3))
+  })
+
+  it('explains the date format in the validation message', () => {
+    mockFetch({ 'GET /families/f/people': PEOPLE })
+    render(<UploadTab familyId="f" onViewGraph={() => {}} />)
+    expect(screen.getByLabelText(/Roughly when/)).toHaveAttribute('title', expect.stringContaining('1985, 1985-06 or 1970s'))
   })
 
   it('still renders when the people list fails or is empty', async () => {

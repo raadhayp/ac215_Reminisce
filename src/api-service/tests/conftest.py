@@ -26,6 +26,7 @@ def _event(conn, family_id, title, place, date, people, facts):
     from pgvector import Vector
 
     from reminisce_common import db
+    from reminisce_common.chunks import CHUNK_STRATEGY_VERSION
     from reminisce_common.embeddings import embed
 
     event = db.execute(
@@ -91,8 +92,9 @@ def _event(conn, family_id, title, place, date, people, facts):
         conn,
         """INSERT INTO memory_chunks (event_id, family_id, chunk_text, embedding, embedding_model,
                                       chunk_strategy_version)
-           VALUES (%(e)s, %(family_id)s, %(t)s, %(v)s, 'test-model', 'event-v2')""",
+           VALUES (%(e)s, %(family_id)s, %(t)s, %(v)s, 'test-model', %(version)s)""",
         family_id=family_id,
+        version=CHUNK_STRATEGY_VERSION,
         e=event["id"],
         t=text,
         v=Vector(vec),

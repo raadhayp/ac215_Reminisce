@@ -1,0 +1,292 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1262" viewBox="0 0 1920 1262" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>Reminisce system architecture (Milestone 5)</title>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#374151"/></marker></defs>
+<rect width="1920" height="1262" fill="#ffffff"/>
+<text x="24" y="46" font-size="27" fill="#1f2937" font-weight="800">Reminisce · system architecture (Milestone 5)</text>
+<text x="24" y="74" font-size="14.5" fill="#4b5563">The same container images run locally (Docker Compose, mock mode), in production on GKE (below) and on Cloud Run (manual fallback). Solid arrows: requests and data at run time. Dashed: offline jobs and deploys.</text>
+<rect x="24" y="96" width="282" height="624" rx="14" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+<text x="42" y="124" font-size="18" fill="#1e3a8a" font-weight="700">① Users &amp; frontend</text>
+<rect x="40" y="140" width="250" height="56" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+<text x="52" y="162" font-size="13.5" fill="#1f2937" font-weight="700">Family contributor · phone</text>
+<text x="52" y="182" font-size="12.5" fill="#4b5563">shares memories, confirms facts</text>
+<rect x="40" y="206" width="250" height="56" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+<text x="52" y="228" font-size="13.5" fill="#1f2937" font-weight="700">Person + companion · tablet</text>
+<text x="52" y="248" font-size="12.5" fill="#4b5563">recall sessions with photo cues</text>
+<rect x="40" y="272" width="250" height="56" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+<text x="52" y="294" font-size="13.5" fill="#1f2937" font-weight="700">Caregiver / clinician · laptop</text>
+<text x="52" y="314" font-size="12.5" fill="#4b5563">progress, schedule, Ask</text>
+<path d="M165 336 L165 356" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="40" y="358" width="250" height="118" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+<text x="52" y="380" font-size="13.5" fill="#1f2937" font-weight="700">Browser: React 19 + Vite SPA</text>
+<text x="52" y="400.0" font-size="12.5" fill="#1f2937">8 views, phone and desktop layouts</text>
+<text x="52" y="417.5" font-size="12.5" fill="#1f2937">plain CSS, legible bundled fonts</text>
+<text x="52" y="435.0" font-size="12.5" fill="#1f2937">login via HttpOnly session cookie</text>
+<text x="52" y="452.5" font-size="12.5" fill="#4b5563">loading / error / empty states</text>
+<rect x="40" y="600" width="250" height="104" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+<text x="52" y="622" font-size="13.5" fill="#1f2937" font-weight="700">Local: docker compose</text>
+<text x="52" y="642.0" font-size="12.5" fill="#1f2937">make run: same images + a</text>
+<text x="52" y="659.5" font-size="12.5" fill="#1f2937">Postgres container, mock mode</text>
+<text x="52" y="677.0" font-size="12.5" fill="#4b5563">no API key or cloud account</text>
+<rect x="330" y="96" width="1160" height="464" rx="14" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.5"/>
+<text x="348" y="124" font-size="18" fill="#115e59" font-weight="700">② Serving on GKE · autoscaling node pool (1–3 nodes)</text>
+<rect x="346" y="166" width="222" height="166" rx="10" fill="#ffffff" stroke="#0d9488" stroke-width="1.5"/>
+<text x="358" y="188" font-size="13.5" fill="#1f2937" font-weight="700">Every pod</text>
+<text x="358" y="208" font-size="12" fill="#1f2937">Workload Identity → reminisce-run</text>
+<text x="358" y="227" font-size="12" fill="#1f2937">Cloud SQL Auth Proxy sidecar</text>
+<text x="358" y="246" font-size="12" fill="#1f2937">runtime data: GCS FUSE, read-only</text>
+<text x="358" y="265" font-size="12" fill="#1f2937">non-root, capabilities dropped</text>
+<text x="358" y="284" font-size="12" fill="#1f2937">db-migrate-&lt;sql hash&gt; Job first</text>
+<text x="358" y="303" font-size="12" fill="#4b5563">e2-standard-2 nodes, us-east1-b</text>
+<rect x="346" y="352" width="222" height="96" rx="10" fill="#ffffff" stroke="#0d9488" stroke-width="1.5"/>
+<text x="358" y="374" font-size="13.5" fill="#1f2937" font-weight="700">GKE Ingress · HTTPS</text>
+<text x="358" y="394.0" font-size="12" fill="#1f2937">global static IP, &lt;ip&gt;.sslip.io</text>
+<text x="358" y="411.5" font-size="12" fill="#1f2937">Google-managed certificate</text>
+<text x="358" y="429.0" font-size="12" fill="#1f2937">HTTP → HTTPS redirect</text>
+<path d="M290 400 L344 400" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="317" y="392" font-size="11.5" fill="#4b5563" font-weight="700" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">HTTPS</text>
+<path d="M457 448 L457 466" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="346" y="468" width="222" height="78" rx="10" fill="#ffffff" stroke="#0d9488" stroke-width="1.5"/>
+<text x="358" y="490" font-size="13.5" fill="#1f2937" font-weight="700">frontend pod · nginx</text>
+<text x="358" y="510.0" font-size="12" fill="#1f2937">serves the SPA build</text>
+<text x="358" y="527.5" font-size="12" fill="#1f2937">proxies /api → api-service</text>
+<path d="M568 515 L588 515" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="590" y="166" width="396" height="380" rx="10" fill="#ffffff" stroke="#0d9488" stroke-width="1.5"/>
+<text x="602" y="190" font-size="15.5" fill="#1f2937" font-weight="700">api-service · FastAPI</text>
+<text x="602" y="209" font-size="12" fill="#4b5563">accounts, private families, uploads, sessions, progress</text>
+<rect x="600" y="220" width="376" height="170" rx="8" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.2"/>
+<text x="612" y="241" font-size="13" fill="#115e59" font-weight="700">Ask = RAG over this family&#x27;s memories only</text>
+<circle cx="620" cy="258" r="8" fill="#0f766e"/>
+<text x="620" y="262" font-size="10.5" fill="#ffffff" font-weight="700" text-anchor="middle">1</text>
+<text x="634" y="262" font-size="12.5" fill="#1f2937">embed question: BAAI/bge-small-en-v1.5</text>
+<circle cx="620" cy="278" r="8" fill="#0f766e"/>
+<text x="620" y="282" font-size="10.5" fill="#ffffff" font-weight="700" text-anchor="middle">2</text>
+<text x="634" y="282" font-size="12.5" fill="#1f2937">pgvector cosine top-5, family-scoped, ≥ 0.62</text>
+<circle cx="620" cy="298" r="8" fill="#0f766e"/>
+<text x="620" y="302" font-size="10.5" fill="#ffffff" font-weight="700" text-anchor="middle">3</text>
+<text x="634" y="302" font-size="12.5" fill="#1f2937">gpt-6.1-terra answers, citing memory ids</text>
+<circle cx="620" cy="318" r="8" fill="#0f766e"/>
+<text x="620" y="322" font-size="10.5" fill="#ffffff" font-weight="700" text-anchor="middle">4</text>
+<text x="634" y="322" font-size="12.5" fill="#1f2937">keep only retrieved ids → citation chips</text>
+<text x="612" y="344" font-size="12" fill="#4b5563" font-style="italic">fallback: recorded answer, then a template</text>
+<rect x="610" y="357" width="272" height="21" rx="10.5" fill="#fdf2f8" stroke="#db2777" stroke-width="1.2"/>
+<text x="619" y="372" font-size="10" fill="#be185d" font-weight="800">WHY</text>
+<text x="648" y="372" font-size="11.5" fill="#831843" font-style="italic">local, pinned: no GPU, network or cost</text>
+<rect x="600" y="400" width="376" height="72" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+<circle cx="618" cy="418" r="8" fill="#047857"/>
+<path d="M614 418 l3 3 l5 -6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="632" y="423" font-size="13" fill="#065f46" font-weight="700">Review queue: confirmation happens here</text>
+<text x="612" y="443" font-size="12.5" fill="#1f2937">a family member confirms or corrects a model guess</text>
+<text x="612" y="461" font-size="12.5" fill="#1f2937">→ new verified fact credited to them; chunk rebuilt</text>
+<rect x="600" y="480" width="376" height="56" rx="8" fill="#ffffff" stroke="#99f6e4" stroke-width="1.2"/>
+<text x="612" y="499" font-size="13" fill="#115e59" font-weight="700">Recall cues</text>
+<text x="612" y="517" font-size="12.5" fill="#1f2937">hints use confirmed facts only; next cue from recall-</text>
+<text x="612" y="532" font-size="12.5" fill="#1f2937">service, baseline order if it is down or slow (2 s)</text>
+<rect x="1062" y="166" width="412" height="118" rx="10" fill="#ffffff" stroke="#0d9488" stroke-width="1.5"/>
+<text x="1074" y="188" font-size="15" fill="#1f2937" font-weight="700">recall-service · FastAPI</text>
+<text x="1074" y="208.0" font-size="12.5" fill="#1f2937">POST /predict → p(unaided recall) per memory</text>
+<text x="1074" y="225.5" font-size="12.5" fill="#1f2937">serves recall-mlp (scikit-learn MLP), the folder</text>
+<text x="1074" y="243.0" font-size="12.5" fill="#1f2937">named by models/recall/production.json in GCS</text>
+<text x="1074" y="260.5" font-size="12.5" fill="#4b5563">GET /model: version, W&amp;B run, data version</text>
+<path d="M986 226 L1060 226" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="1023" y="218" font-size="11.5" fill="#4b5563" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">features</text>
+<rect x="1062" y="304" width="412" height="242" rx="10" fill="#ffffff" stroke="#0d9488" stroke-width="1.5"/>
+<text x="1074" y="328" font-size="15" fill="#1f2937" font-weight="700">data-processor · upload → memory graph</text>
+<text x="1074" y="347" font-size="12" fill="#4b5563">one transaction per upload, per-family lock</text>
+<text x="1074" y="370" font-size="12.5" fill="#1f2937" font-weight="700">transcribe</text>
+<text x="1166" y="370" font-size="12.5" fill="#1f2937">whisper-1, word timestamps, pauses</text>
+<text x="1074" y="391" font-size="12.5" fill="#1f2937" font-weight="700">describe</text>
+<text x="1166" y="391" font-size="12.5" fill="#1f2937">gpt-6.1-terra, scene only, never names</text>
+<text x="1074" y="412" font-size="12.5" fill="#1f2937" font-weight="700">extract</text>
+<text x="1166" y="412" font-size="12.5" fill="#1f2937">gpt-6.1-terra, a claimed source per field</text>
+<text x="1074" y="433" font-size="12.5" fill="#1f2937" font-weight="700">provenance</text>
+<text x="1166" y="433" font-size="12.5" fill="#1f2937"></text>
+<text x="1074" y="454" font-size="12.5" fill="#1f2937" font-weight="700">resolve, link</text>
+<text x="1166" y="454" font-size="12.5" fill="#1f2937">people, same event, conflicts flagged</text>
+<text x="1074" y="475" font-size="12.5" fill="#1f2937" font-weight="700">chunk</text>
+<text x="1166" y="475" font-size="12.5" fill="#1f2937">one memory = one chunk, bge-small → pgvector</text>
+<circle cx="1174" cy="429" r="8" fill="#047857"/>
+<path d="M1170 429 l3 3 l5 -6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1186" y="433" font-size="12.5" fill="#1f2937">if the family&#x27;s own words, else</text>
+<circle cx="1384" cy="429" r="7" fill="#fef3c7" stroke="#b45309" stroke-width="1.8"/>
+<text x="1396" y="433" font-size="12.5" fill="#1f2937">guess</text>
+<rect x="1074" y="500" width="313" height="21" rx="10.5" fill="#fdf2f8" stroke="#db2777" stroke-width="1.2"/>
+<text x="1083" y="515" font-size="10" fill="#be185d" font-weight="800">WHY</text>
+<text x="1112" y="515" font-size="11.5" fill="#831843" font-style="italic">code, not the model, decides what is verified</text>
+<path d="M986 400 L1060 400" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="1023" y="392" font-size="11.5" fill="#4b5563" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">new upload</text>
+<rect x="1530" y="96" width="366" height="464" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+<text x="1548" y="124" font-size="18" fill="#334155" font-weight="700">③ External model API</text>
+<rect x="1546" y="196" width="334" height="300" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="1558" y="218" font-size="15" fill="#1f2937" font-weight="700">OpenAI API</text>
+<text x="1558" y="238.0" font-size="12.5" fill="#1f2937">whisper-1 (speech to text)</text>
+<text x="1558" y="255.5" font-size="12.5" fill="#1f2937">gpt-6.1-terra (scene, extraction, Ask)</text>
+<text x="1558" y="273.0" font-size="12.5" fill="#4b5563"></text>
+<text x="1558" y="290.5" font-size="12.5" fill="#1f2937">called only for families whose consent</text>
+<text x="1558" y="308.0" font-size="12.5" fill="#1f2937">allows it (allow_external_models)</text>
+<text x="1558" y="325.5" font-size="12.5" fill="#4b5563"></text>
+<text x="1558" y="343.0" font-size="12.5" fill="#1f2937">in the cloud MOCK_MODELS=true:</text>
+<text x="1558" y="360.5" font-size="12.5" fill="#1f2937">recorded responses are replayed,</text>
+<text x="1558" y="378.0" font-size="12.5" fill="#1f2937">no OpenAI key in the cluster</text>
+<rect x="1558" y="460" width="248" height="21" rx="10.5" fill="#fdf2f8" stroke="#db2777" stroke-width="1.2"/>
+<text x="1567" y="475" font-size="10" fill="#be185d" font-weight="800">WHY</text>
+<text x="1596" y="475" font-size="11.5" fill="#831843" font-style="italic">the whole app runs with no API key</text>
+<path d="M960 166 L960 148 L1713 148 L1713 194" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="1200" y="142" font-size="11.5" fill="#4b5563" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Ask: question + quoted memories</text>
+<path d="M1474 420 L1544 420" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="330" y="584" width="1566" height="136" rx="14" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.5"/>
+<text x="348" y="612" font-size="18" fill="#92400e" font-weight="700">④ Managed data (Google Cloud)</text>
+<rect x="346" y="620" width="736" height="90" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.5"/>
+<text x="358" y="642" font-size="14.5" fill="#1f2937" font-weight="700">Cloud SQL · PostgreSQL 17 + pgvector  (the only stateful service)</text>
+<text x="358" y="662" font-size="12.5" fill="#1f2937">memory graph: people, events, media, facts (verified only if source = family_upload, a DB CHECK)</text>
+<text x="358" y="680" font-size="12.5" fill="#1f2937">memory_chunks vector(384), HNSW cosine · sessions, recall attempts · accounts · chat history</text>
+<rect x="358" y="686" width="272" height="21" rx="10.5" fill="#fdf2f8" stroke="#db2777" stroke-width="1.2"/>
+<text x="367" y="701" font-size="10" fill="#be185d" font-weight="800">WHY</text>
+<text x="396" y="701" font-size="11.5" fill="#831843" font-style="italic">one store for graph, facts and vectors</text>
+<rect x="1098" y="620" width="382" height="90" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.5"/>
+<text x="1110" y="642" font-size="14.5" fill="#1f2937" font-weight="700">GCS bucket</text>
+<text x="1110" y="662.0" font-size="12" fill="#1f2937">runtime/ (FUSE) · uploads/ · DVC remote · Pulumi state</text>
+<text x="1110" y="679.5" font-size="12" fill="#1f2937">models/recall/production.json · datasets/sim-inputs/</text>
+<rect x="1546" y="620" width="160" height="90" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.5"/>
+<text x="1558" y="642" font-size="13.5" fill="#1f2937" font-weight="700">Artifact Registry</text>
+<text x="1558" y="662.0" font-size="12" fill="#1f2937">images tagged</text>
+<text x="1558" y="679.5" font-size="12" fill="#1f2937">with the commit</text>
+<rect x="1720" y="620" width="160" height="90" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.5"/>
+<text x="1732" y="642" font-size="13.5" fill="#1f2937" font-weight="700">Secret Manager</text>
+<text x="1732" y="662.0" font-size="12" fill="#1f2937">secrets injected at start</text>
+<text x="1732" y="679.5" font-size="12" fill="#1f2937">+ Cloud Logging</text>
+<path d="M800 546 L800 618" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="808" y="576" font-size="11.5" fill="#4b5563" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">family-scoped SQL + pgvector search</text>
+<path d="M1072 546 L1072 618" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="1080" y="576" font-size="11.5" fill="#4b5563" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">events, facts, chunks</text>
+<path d="M1300 546 L1300 618" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="1308" y="576" font-size="11.5" fill="#4b5563" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">uploads, recorded outputs</text>
+<rect x="24" y="744" width="1156" height="368" rx="14" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1.5"/>
+<text x="42" y="772" font-size="18" fill="#4c1d95" font-weight="700">⑤ Data generation &amp; ML training (offline)</text>
+<rect x="40" y="790" width="292" height="112" rx="10" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>
+<text x="52" y="812" font-size="14.5" fill="#1f2937" font-weight="700">synthetic-generator</text>
+<text x="52" y="832" font-size="12" fill="#1f2937">plan → write → media → hidden truth</text>
+<text x="52" y="849" font-size="12" fill="#1f2937">writers: gpt-6-luna · claude-haiku-5-5</text>
+<text x="52" y="866" font-size="12" fill="#1f2937">· gemini-3.8-flash (3 providers)</text>
+<text x="52" y="883" font-size="12" fill="#1f2937">photos gpt-image-2 · voice gpt-4o-mini-tts</text>
+<path d="M332 840 L352 840" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="354" y="790" width="206" height="112" rx="10" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>
+<text x="366" y="812" font-size="14.5" fill="#1f2937" font-weight="700">Versioned datasets</text>
+<text x="366" y="832" font-size="12" fill="#1f2937">DVC, remote in GCS</text>
+<text x="366" y="849" font-size="12" fill="#1f2937">family.json, photos, voices</text>
+<text x="366" y="866" font-size="12" fill="#1f2937">ground truth (hidden)</text>
+<text x="366" y="883" font-size="12" fill="#4b5563">never in a serving image</text>
+<path d="M560 840 L578 840" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="580" y="790" width="184" height="112" rx="10" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>
+<text x="592" y="812" font-size="14.5" fill="#1f2937" font-weight="700">data-collector (job)</text>
+<text x="592" y="832" font-size="12" fill="#1f2937">validate, enforce consent</text>
+<text x="592" y="849" font-size="12" fill="#1f2937">sha256: no duplicates</text>
+<text x="592" y="866" font-size="12" fill="#1f2937">data version ID</text>
+<text x="592" y="883" font-size="12" fill="#4b5563">one-shot, then exits</text>
+<path d="M700 790 L700 712" fill="none" stroke="#374151" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+<text x="708" y="737" font-size="11.5" fill="#4b5563" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">registers pending uploads + data version</text>
+<rect x="786" y="790" width="196" height="112" rx="10" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>
+<text x="798" y="812" font-size="14.5" fill="#1f2937" font-weight="700">Weights &amp; Biases</text>
+<text x="798" y="832" font-size="12" fill="#1f2937">every run: config, data</text>
+<text x="798" y="849" font-size="12" fill="#1f2937">version, commit, metrics</text>
+<text x="798" y="866" font-size="12" fill="#1f2937">Model Registry aliases</text>
+<rect x="40" y="930" width="292" height="96" rx="10" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>
+<text x="52" y="952" font-size="14.5" fill="#1f2937" font-weight="700">Real pilot data</text>
+<text x="52" y="972" font-size="12" fill="#1f2937">intake CLI: consent, EXIF stripped</text>
+<text x="52" y="989" font-size="12" fill="#1f2937">DVC only, local runs only</text>
+<text x="52" y="1006" font-size="12" fill="#4b5563">never uploaded to the cloud runtime</text>
+<rect x="354" y="930" width="810" height="168" rx="10" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>
+<rect x="370" y="944" width="137" height="108" rx="8" fill="#faf5ff" stroke="#c4b5fd" stroke-width="1.2"/>
+<text x="380" y="965" font-size="13" fill="#4c1d95" font-weight="700">simulate</text>
+<text x="380" y="985" font-size="12" fill="#1f2937">session-simulator:</text>
+<text x="380" y="1002" font-size="12" fill="#1f2937">sessions from</text>
+<text x="380" y="1019" font-size="12" fill="#1f2937">hidden ground truth</text>
+<path d="M507 998 L525 998" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="527" y="944" width="137" height="108" rx="8" fill="#faf5ff" stroke="#c4b5fd" stroke-width="1.2"/>
+<text x="537" y="965" font-size="13" fill="#4c1d95" font-weight="700">featurize</text>
+<text x="537" y="985" font-size="12" fill="#1f2937">shared feature code,</text>
+<text x="537" y="1002" font-size="12" fill="#1f2937">same as serving</text>
+<path d="M664 998 L682 998" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="684" y="944" width="137" height="108" rx="8" fill="#faf5ff" stroke="#c4b5fd" stroke-width="1.2"/>
+<text x="694" y="965" font-size="13" fill="#4c1d95" font-weight="700">train</text>
+<text x="694" y="985" font-size="12" fill="#1f2937">logistic · MLP ·</text>
+<text x="694" y="1002" font-size="12" fill="#1f2937">LightGBM · HLR</text>
+<text x="694" y="1019" font-size="12" fill="#1f2937">→ W&amp;B run</text>
+<path d="M821 998 L839 998" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="841" y="944" width="137" height="108" rx="8" fill="#faf5ff" stroke="#c4b5fd" stroke-width="1.2"/>
+<text x="851" y="965" font-size="13" fill="#4c1d95" font-weight="700">evaluate</text>
+<text x="851" y="985" font-size="12" fill="#1f2937">AUC, ECE, log-loss</text>
+<text x="851" y="1002" font-size="12" fill="#1f2937">vs per-memory</text>
+<text x="851" y="1019" font-size="12" fill="#1f2937">baseline</text>
+<path d="M978 998 L996 998" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="998" y="944" width="137" height="108" rx="8" fill="#faf5ff" stroke="#c4b5fd" stroke-width="1.2"/>
+<text x="1008" y="965" font-size="13" fill="#4c1d95" font-weight="700">register = gate</text>
+<text x="1008" y="985" font-size="12" fill="#1f2937">AUC &gt; baseline</text>
+<text x="1008" y="1002" font-size="12" fill="#1f2937">ECE ≤ 0.05</text>
+<text x="1008" y="1019" font-size="12" fill="#1f2937">log-loss &lt; prod</text>
+<text x="370" y="1082" font-size="13" fill="#4c1d95" font-weight="700">Vertex AI pipeline reminisce-recall · every step runs the model-training image</text>
+<path d="M440 902 L440 942" fill="none" stroke="#374151" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+<text x="448" y="924" font-size="11.5" fill="#4b5563" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">recorded sim inputs</text>
+<path d="M806 944 L806 904" fill="none" stroke="#374151" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+<path d="M1120 944 L1120 712" fill="none" stroke="#374151" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+<text x="1128" y="737" font-size="11.5" fill="#4b5563" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">promote: production.json</text>
+<path d="M1060 944 L1060 846 L984 846" fill="none" stroke="#374151" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+<text x="1022" y="838" font-size="11.5" fill="#4b5563" text-anchor="middle" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">alias</text>
+<rect x="1204" y="744" width="692" height="368" rx="14" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="1222" y="772" font-size="18" fill="#1e293b" font-weight="700">⑥ CI/CD &amp; infrastructure</text>
+<rect x="1220" y="790" width="362" height="140" rx="10" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+<text x="1232" y="812" font-size="14" fill="#1f2937" font-weight="700">cd.yml · on main, after CI passes</text>
+<text x="1232" y="832.0" font-size="12.5" fill="#1f2937">Workload Identity Federation, no key files</text>
+<text x="1232" y="849.5" font-size="12.5" fill="#1f2937">1  build images → Artifact Registry</text>
+<text x="1232" y="867.0" font-size="12.5" fill="#1f2937">2  pulumi up: cluster, node pool, workloads</text>
+<text x="1232" y="884.5" font-size="12.5" fill="#1f2937">3  smoke-test the public HTTPS URL</text>
+<rect x="1232" y="900" width="272" height="21" rx="10.5" fill="#fdf2f8" stroke="#db2777" stroke-width="1.2"/>
+<text x="1241" y="915" font-size="10" fill="#be185d" font-weight="800">WHY</text>
+<text x="1270" y="915" font-size="11.5" fill="#831843" font-style="italic">cluster + k8s objects in tested Python</text>
+<rect x="1600" y="790" width="280" height="140" rx="10" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+<text x="1612" y="812" font-size="14" fill="#1f2937" font-weight="700">ci.yml · every push and PR</text>
+<text x="1612" y="832.0" font-size="12.5" fill="#1f2937">ruff lint + format check</text>
+<text x="1612" y="849.5" font-size="12.5" fill="#1f2937">pytest, ≥ 80% coverage per suite</text>
+<text x="1612" y="867.0" font-size="12.5" fill="#1f2937">Pulumi tests · Vitest ≥ 80%</text>
+<text x="1612" y="884.5" font-size="12.5" fill="#1f2937">docker build · Playwright + axe</text>
+<path d="M1600 860 L1584 860" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<rect x="1220" y="952" width="362" height="144" rx="10" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+<text x="1232" y="974" font-size="14" fill="#1f2937" font-weight="700">retrain.yml · model code or data changed</text>
+<text x="1232" y="994.0" font-size="12.5" fill="#1f2937">runs the Vertex pipeline on recorded inputs</text>
+<text x="1232" y="1011.5" font-size="12.5" fill="#1f2937">gate promoted? → starts cd.yml</text>
+<text x="1232" y="1029.0" font-size="12.5" fill="#4b5563">rejected model: nothing deploys</text>
+<rect x="1232" y="1064" width="284" height="21" rx="10.5" fill="#fdf2f8" stroke="#db2777" stroke-width="1.2"/>
+<text x="1241" y="1079" font-size="10" fill="#be185d" font-weight="800">WHY</text>
+<text x="1270" y="1079" font-size="11.5" fill="#831843" font-style="italic">one gate; a rejected model never deploys</text>
+<path d="M1220 1000 L1166 1000" fill="none" stroke="#374151" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+<path d="M1400 952 L1400 932" fill="none" stroke="#374151" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+<rect x="1600" y="952" width="280" height="144" rx="10" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+<text x="1612" y="974" font-size="14" fill="#1f2937" font-weight="700">pre-commit (make hooks)</text>
+<text x="1612" y="994.0" font-size="12.5" fill="#1f2937">ruff · ESLint · related Vitest</text>
+<text x="1612" y="1011.5" font-size="12.5" fill="#1f2937">unit tests of touched services</text>
+<text x="1612" y="1029.0" font-size="12.5" fill="#1f2937">no private keys, no large files</text>
+<text x="1612" y="1046.5" font-size="12.5" fill="#4b5563">CI re-runs all of it</text>
+<path d="M1740 952 L1740 932" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M1566 790 L1566 712" fill="none" stroke="#374151" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+<path d="M1508 790 L1508 520 L1492 520" fill="none" stroke="#374151" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+<text x="1520" y="655" font-size="11.5" fill="#4b5563" font-weight="700" text-anchor="middle" transform="rotate(-90 1520 655)">pulumi up</text>
+<rect x="24" y="1128" width="1872" height="118" rx="14" fill="#ffffff" stroke="#e5e7eb" stroke-width="1.5"/>
+<text x="42" y="1156" font-size="16" fill="#1f2937" font-weight="800">Key guardrail: model guesses vs. family-confirmed facts</text>
+<circle cx="52" cy="1182" r="7" fill="#fef3c7" stroke="#b45309" stroke-width="1.8"/>
+<text x="66" y="1187" font-size="13" fill="#1f2937">guess: anything a model produced (transcript, scene, LLM extraction) is stored unverified and shown as a guess</text>
+<circle cx="52" cy="1206" r="8" fill="#047857"/>
+<path d="M48 1206 l3 3 l5 -6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="66" y="1211" font-size="13" fill="#1f2937">confirmed: the family&#x27;s own words, or a family member confirming it in the Review queue; only these feed hints and cues</text>
+<circle cx="52" cy="1230" r="8" fill="#b91c1c"/>
+<text x="52" y="1234.5" font-size="12" fill="#ffffff" font-weight="800" text-anchor="middle">!</text>
+<text x="66" y="1235" font-size="13" fill="#1f2937">conflict: two relatives disagree, both are kept and flagged, nothing is auto-resolved</text>
+<text x="860" y="1187" font-size="13" fill="#1f2937" font-weight="700">Enforced in code, not by the model:</text>
+<text x="860" y="1211" font-size="13" fill="#1f2937">data-processor assigns provenance · a DB CHECK rejects a verified model fact</text>
+<text x="860" y="1235" font-size="13" fill="#1f2937">retrieval chunks label model-written text “unverified” · Review adds a copy, never flips</text>
+<path d="M1440 1172 L1500 1172" fill="none" stroke="#374151" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="1510" y="1176" font-size="12.5" fill="#4b5563">request or data flow at run time</text>
+<path d="M1440 1198 L1500 1198" fill="none" stroke="#374151" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+<text x="1510" y="1202" font-size="12.5" fill="#4b5563">offline job or deploy</text>
+<rect x="1440" y="1214" width="319" height="21" rx="10.5" fill="#fdf2f8" stroke="#db2777" stroke-width="1.2"/>
+<text x="1449" y="1229" font-size="10" fill="#be185d" font-weight="800">WHY</text>
+<text x="1478" y="1229" font-size="11.5" fill="#831843" font-style="italic">the reason for a choice (docs/decisions_m*.md)</text>
+</svg>

@@ -1,5 +1,5 @@
 // Progress, Schedule and Session views, with fetch mocked.
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ProgressTab from './ProgressTab.jsx'
@@ -114,6 +114,25 @@ describe('ProgressTab', () => {
     expect(within(sheet).getByText('resonance not rated')).toBeInTheDocument()
   })
 
+  it('draws the chart at the width of its card, so it fills a wide card', async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(cb) {
+          this.cb = cb
+        }
+        observe() {
+          this.cb([{ contentRect: { width: 900 } }])
+        }
+        disconnect() {}
+      },
+    )
+    mockFetch({ 'GET /families/f/progress': PROGRESS })
+    withToasts(<ProgressTab familyId="f" />)
+    const chart = await screen.findByRole('img', { name: 'Recall support over practice sessions' })
+    await waitFor(() => expect(chart).toHaveAttribute('viewBox', '0 0 900 140')) // 1:1, labels keep their size
+  })
+
   it('says when there is no prediction', async () => {
     mockFetch({
       'GET /families/f/progress': PROGRESS,
@@ -175,6 +194,27 @@ describe('ScheduleTab', () => {
     expect(await screen.findByText(/Adaptive session · after lunch/)).toBeInTheDocument()
     expect(screen.getByText('Done and cancelled (1)')).toBeInTheDocument()
     expect(screen.getByLabelText('Date and time')).toHaveValue('2026-12-03T10:00')
+  })
+
+  it('says the recall model is unavailable only when there are memories it would rank', async () => {
+    const down = { ...SUGGESTED, model_available: false }
+    mockFetch({ 'GET /families/f/schedule': [], 'GET /families/f/schedule/suggested': down })
+    const first = withToasts(<ScheduleTab familyId="f" />)
+    expect(await screen.findByText(/recall model is unavailable/)).toBeInTheDocument()
+    first.unmount()
+    // Down with nothing overdue: still an outage, not just "practised recently".
+    const quiet = { ...down, due: [], message: 'Every memory was practised recently; any day from the suggested date is fine.' }
+    mockFetch({ 'GET /families/f/schedule': [], 'GET /families/f/schedule/suggested': quiet })
+    const second = withToasts(<ScheduleTab familyId="f" />)
+    expect(await screen.findByText(/recall model is unavailable/)).toBeInTheDocument()
+    second.unmount()
+    mockFetch({
+      'GET /families/f/schedule': [],
+      'GET /families/f/schedule/suggested': { ...down, model_available: null, due: [], message: 'Add memories with family-confirmed details before planning practice.' },
+    })
+    withToasts(<ScheduleTab familyId="f" />)
+    expect(await screen.findByText(/Add memories with family-confirmed details/)).toBeInTheDocument()
+    expect(screen.queryByText(/recall model is unavailable/)).not.toBeInTheDocument()
   })
 
   it('adds a plan, marks one done and cancels one', async () => {

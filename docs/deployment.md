@@ -2,8 +2,8 @@
 
 The same containers that `make run` starts locally run in Google Cloud, against Cloud SQL, with
 the synthetic dataset mounted from our bucket. From Milestone 5 they run on **Google
-Kubernetes Engine** (GKE), created and updated by a Pulumi program and redeployed by CD on every
-green push to `main`. The Cloud Run deployment from Milestones 3-4 is kept as a manual
+Kubernetes Engine** (GKE), created and updated by a Pulumi program with CD configured
+to redeploy on every green push to `main` (it has not run on GitHub yet). The Cloud Run deployment from Milestones 3-4 is kept as a manual
 fallback ([below](#cloud-run-deployment--fallback)). The cloud is an extra deployment:
 everything still runs locally in mock mode with no credentials.
 

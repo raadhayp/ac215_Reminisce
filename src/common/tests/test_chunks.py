@@ -43,6 +43,26 @@ def test_chunk_without_verified_facts_or_place():
     assert "- none yet" in text and "Place: unknown" in text and "People: unknown" in text
 
 
+def test_model_guessed_place_and_people_are_marked_unverified():
+    """The Place/People lines come from the event, which a model guess can fill."""
+    guessed = build_chunk_text(sample([ChunkFact("person", "Rosa Russo", True)]))
+    assert "Place: Providence (unverified)" in guessed
+    assert "People: Joseph Russo (unverified), Rosa Russo" in guessed
+    given = build_chunk_text(
+        sample(
+            [
+                ChunkFact("place", "Providence", True),
+                ChunkFact("person", "Joseph Russo", True),
+                ChunkFact("person", "Rosa Russo", True),
+            ]
+        )
+    )
+    assert "Place: Providence\n" in given and "People: Joseph Russo, Rosa Russo\n" in given
+    assert "(unverified)" not in given.replace("Summary (model-written, unverified)", "").replace(
+        "Scene (unverified)", ""
+    )
+
+
 def test_scene_text_has_a_fixed_field_order_and_skips_empty_lists():
     scene = SceneDescription(
         setting="beach",

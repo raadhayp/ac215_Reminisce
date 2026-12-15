@@ -158,6 +158,7 @@ describe('VoiceRecorder', () => {
     const file = new File(['x'], 'note.mp3', { type: 'audio/mpeg' })
     await act(() => userEvent.upload(screen.getByLabelText(/choose an audio file/i), file))
     expect(onAudio).toHaveBeenCalledWith(file)
+    expect(screen.getByRole('button', { name: 'Record instead' })).toBeInTheDocument() // nothing was recorded
   })
 
   it('offers only the file picker without MediaRecorder', () => {

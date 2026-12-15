@@ -12,6 +12,23 @@ test('pick fam-russo and see its memories in the graph', async ({ page }) => {
   await expectAccessible(page)
 })
 
+test('the family picker has room for the whole family name (desktop and phone)', async ({ page }) => {
+  await openFamily(page)
+  const fits = await page.getByRole('combobox', { name: /^Family/ }).evaluate((select) => {
+    const style = getComputedStyle(select)
+    const probe = document.createElement('span')
+    probe.style.font = style.font
+    probe.style.whiteSpace = 'pre'
+    probe.textContent = select.selectedOptions[0].textContent
+    document.body.append(probe)
+    const text = probe.getBoundingClientRect().width
+    probe.remove()
+    const room = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+    return { text, room }
+  })
+  expect(fits.text).toBeLessThanOrEqual(fits.room)
+})
+
 test('search returns a memory with its retrieved chunk text', async ({ page }) => {
   await openFamily(page)
   await openTab(page, /search/i)

@@ -185,6 +185,25 @@ describe('ReviewTab', () => {
     expect(within(article(/Aunt Dee/)).getByRole('button', { name: 'Yes, we know them' })).toBeDisabled()
   })
 
+  it('a person confirmed here becomes a reviewer at once', async () => {
+    let people = PEOPLE
+    mockFetch(
+      routes({
+        'GET /families/f/people': () => people,
+        'POST /families/f/people/p3/confirm': () => {
+          people = PEOPLE.map((p) => (p.id === 'p3' ? { ...p, needs_confirmation: false } : p))
+          return { id: 'p3' }
+        },
+      }),
+    )
+    renderTab()
+    const select = await screen.findByLabelText('Who is reviewing?')
+    await waitFor(() => expect(within(select).queryByRole('option', { name: /Cy Test/ })).toBeInTheDocument())
+    expect(within(select).queryByRole('option', { name: /Aunt Dee/ })).not.toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Yes, we know them' }))
+    await waitFor(() => expect(within(select).getByRole('option', { name: /Aunt Dee/ })).toBeInTheDocument())
+  })
+
   it('shows other errors as a toast and keeps the buttons usable', async () => {
     localStorage.setItem('reminisce.reviewer.f', 'p2')
     mockFetch(routes({ 'POST /families/f/people/p3/confirm': { status: 500, body: { detail: 'Server unavailable' } } }))

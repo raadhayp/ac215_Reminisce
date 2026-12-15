@@ -122,6 +122,19 @@ Milestone 5 on a GKE cluster created by Pulumi, behind an HTTPS Ingress, with Cl
 and Vertex AI (the Milestone 3-4 Cloud Run deployment is kept as a manual fallback). The
 browser talks only to the API, through nginx.
 
+![Reminisce system architecture: users and frontend, serving on GKE, external model API, managed data, data generation and ML training, CI/CD](figures/architecture.svg)
+
+**How the pieces work together.** Every user reaches the cluster only through the HTTPS
+Ingress; nginx serves the React app and proxies `/api` to api-service. An upload goes to
+data-processor, which turns the photo and voice note into facts and one retrieval chunk in
+Cloud SQL, storing every model output as an unverified guess until a family member confirms it
+in the Review queue; Ask retrieves only this family's chunks with pgvector and lets
+gpt-6.1-terra answer from them, with citations. Offline, the synthetic generator's
+DVC-versioned datasets feed the Vertex AI pipeline, whose gate alone can promote a recall model
+for recall-service, and GitHub Actions tests every push and is configured to deploy to GKE with Pulumi (not yet run on GitHub).
+(PNG for slides: [`figures/architecture.png`](figures/architecture.png).) The component view
+below is the same system as text.
+
 ```mermaid
 flowchart LR
     subgraph users["Users"]
@@ -435,7 +448,7 @@ to their own private family).
 | POST | `/auth/signup` | `{email, password (8-200), display_name}` | 201 the account + session cookie; 409 e-mail taken; 422 invalid | M5 |
 | POST | `/auth/login` | `{email, password}` | 200 the account and its families; 401 (same for unknown e-mail and wrong password); 429 after 10 failures in 15 min | M5 |
 | POST | `/auth/logout` | | 204; the session is deleted on the server | M5 |
-| GET | `/auth/me` | | `{id, email, display_name, families: [{id, name, role}]}`; 401 if not logged in | M5 |
+| GET | `/auth/me` | | `{id, email, display_name, families: [{id, name, role}]}`; `null` if not logged in | M5 |
 | POST | `/families` | `{name, focal_person}` | 201 `{id, name, role: owner}`; a private family; 401 if not logged in | M5 |
 | POST | `/families/{id}/members` | `{email}` | 202 whether or not the account exists; 403 unless the caller is the owner | M5 |
 | GET | `/families` | | `[{id, name, memories, people, focal_person, mine}]`: demo families plus the caller's private ones | M2, `mine` M5 |

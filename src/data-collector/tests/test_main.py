@@ -28,6 +28,28 @@ def test_collector_registers_everything_once(settings):
     assert sum(p["is_focal"] for p in people) == 3
 
 
+def test_rerunning_the_collector_never_requeues_a_processed_item(settings):
+    """Data integrity (c): only `failed` items go back to pending, so a processed upload is
+    never processed again (which would add a second copy of its facts next to reviewed ones)."""
+    require_database(settings)
+    reset_test_database(settings)
+    import main
+
+    assert main.run() == 0
+    with db.connect(settings) as conn:
+        db.execute_global(conn, "UPDATE media_items SET status = 'done'")
+        db.execute_global(
+            conn,
+            """UPDATE media_items SET status = 'failed', error = 'boom'
+               WHERE id = (SELECT id FROM media_items ORDER BY created_at LIMIT 1)""",
+        )
+    assert main.run() == 0
+    with db.connect(settings) as conn:
+        items = db.fetch_all_global(conn, "SELECT status, error FROM media_items")
+    assert sorted(i["status"] for i in items) == ["done"] * (len(items) - 1) + ["pending"]
+    assert all(i["error"] is None for i in items)
+
+
 @pytest.mark.integration
 def test_generated_set_loads_only_when_requested(settings, generated_dataset, monkeypatch):
     require_database(settings)

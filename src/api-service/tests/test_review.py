@@ -348,6 +348,93 @@ def test_undo_confirm_retires_the_copy_and_requeues_the_fact(client, ids, settin
     assert "- detail: SECRET GUESS" in _chunk(settings, "fam-a", a["beach"])
 
 
+def _index(client, settings, fam, event_id):
+    """The event's chunk as search returns it, after checking the stored embedding is the
+    embedding of the stored text (no stale vector left behind by a review)."""
+    import numpy as np
+
+    from reminisce_common.embeddings import embed
+
+    row = _one(
+        settings,
+        """SELECT chunk_text, embedding FROM memory_chunks
+           WHERE family_id = %(family_id)s AND event_id = %(e)s""",
+        fam,
+        e=event_id,
+    )
+    [expected] = embed([row["chunk_text"]])
+    assert np.allclose(row["embedding"].to_numpy(), expected, atol=1e-5)
+    hits = client.post("/retrieve", json={"family_id": fam, "query": "Lakeview", "k": 5}).json()
+    [hit] = [h for h in hits["results"] if h["event_id"] == event_id]
+    assert hit["chunk_text"] == row["chunk_text"]
+    return hit
+
+
+def test_place_guess_is_labelled_until_confirmed_and_search_follows_every_decision(
+    client, ids, settings
+):
+    """Data integrity (a) and (b): a model-guessed place on the event is marked unverified in
+    the chunk that search returns and Ask sends to the model, becomes plain only once a
+    family member confirms it, and every decision re-embeds the chunk in the same request."""
+    import chat
+    from reminisce_common.schemas import RetrievedMemory
+
+    a = ids["fam-a"]
+    with db.connect(settings) as conn:
+        # Nobody typed a place for this memory, so the processor used the model's guess.
+        db.execute(
+            conn,
+            "DELETE FROM facts WHERE family_id = %(family_id)s AND field = 'place'",
+            family_id="fam-a",
+        )
+        guess = db.execute(
+            conn,
+            """INSERT INTO facts (family_id, event_id, field, value, source)
+               VALUES (%(family_id)s, %(e)s, 'place', 'Lakeview', 'vlm') RETURNING id::text""",
+            family_id="fam-a",
+            e=a["beach"],
+        )["id"]
+        db.execute(
+            conn,
+            "UPDATE memory_events SET place = 'Lakeview' WHERE family_id = %(family_id)s"
+            " AND id = %(id)s",
+            family_id="fam-a",
+            id=a["beach"],
+        )
+
+    def step(decision, url_suffix=""):
+        r = client.post(
+            f"/families/fam-a/facts/{guess}/review{url_suffix}",
+            json={"decision": decision, "reviewer_person_id": a["relative"]},
+        )
+        assert r.status_code in (200, 201), r.text
+        hit = _index(client, settings, "fam-a", a["beach"])
+        prompt = chat.model_input("Where was the party?", [RetrievedMemory(**hit)])
+        return hit["chunk_text"], prompt, _hints(settings, "fam-a", a["beach"])
+
+    text, prompt, hints = step("unsure")
+    assert "Place: Lakeview (unverified)" in text and "- place: Lakeview" not in text
+    assert "Lakeview (unverified)" in prompt and "Lakeview" not in hints
+
+    text, prompt, hints = step("confirm")
+    assert "- place: Lakeview" in text and "Place: Lakeview\n" in text
+    assert "Lakeview (unverified)" not in prompt and "This was at Lakeview" in hints
+
+    text, prompt, hints = step("undo", "/undo")
+    assert "Place: Lakeview (unverified)" in text and "- place: Lakeview" not in text
+    assert "Lakeview" not in hints
+
+    text, prompt, hints = step("reject")
+    assert "Lakeview" not in text and "Lakeview" not in prompt and "Place: unknown" in text
+    model = _one(
+        settings,
+        "SELECT verified, source FROM facts WHERE family_id = %(family_id)s AND id = %(id)s",
+        "fam-a",
+        id=guess,
+    )
+    assert (model["verified"], model["source"]) == (False, "vlm")  # the guess row never changes
+
+
 def test_confirming_twice_is_refused_so_one_undo_requeues_the_fact(client, ids):
     a = ids["fam-a"]
     assert _review(client, "fam-a", a["guess"], "confirm", a["relative"]).status_code == 201
@@ -466,6 +553,13 @@ def test_merge_person_moves_everything_to_the_kept_person(client, ids, seeded, s
             e=a["beach"],
             p=mystery,
         )
+        db.execute(  # the family verified her under the name that is about to become an alias
+            conn,
+            """INSERT INTO facts (family_id, event_id, field, value, source, verified)
+               VALUES (%(family_id)s, %(e)s, 'person', 'Aunt Dee', 'family_upload', true)""",
+            family_id="fam-a",
+            e=seeded["fam-a"]["party"][0],
+        )
     before = _facts(settings, "fam-a")
     merged = client.post(
         f"/families/fam-a/people/{mystery}/merge", json={"into_person_id": a["relative"]}
@@ -495,6 +589,8 @@ def test_merge_person_moves_everything_to_the_kept_person(client, ids, seeded, s
     assert {p["canonical_name"] for p in party} == {"Ann Focal", "Bob A"}
     people_line = _chunk(settings, "fam-a", a["beach"]).split("People: ")[1].split("\n")[0]
     assert people_line == "Ann Focal, Bob A"
+    party_line = _chunk(settings, "fam-a", seeded["fam-a"]["party"][0]).split("People: ")[1]
+    assert party_line.split("\n")[0] == "Ann Focal (unverified), Bob A"
     assert client.get("/families/fam-a/review").json()["people_to_confirm"] == []
 
 

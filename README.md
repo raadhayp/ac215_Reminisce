@@ -2,7 +2,10 @@
 
 Reminisce is a memory companion for brain health. Family members upload photos and voice notes about shared memories, and Reminisce turns them into a family-verified memory graph: who was there, where, when, and what happened. What relatives said is kept strictly apart from what models guess. A companion runs recall sessions with the person, where a learned recall model picks which memory to cue next; the family and a caregiver see how practice is going, plan the next session, and ask questions that are answered only from the family's memories, with citations. Healthy people are our baseline and first real data. Early cognitive decline, including young-onset Alzheimer's, is the motivation. Reminisce is not a medical device and makes no diagnosis.
 
-**Current state (end of Milestone 5):** the app from Milestone 4 (eight views for family contributors, session companions and caregivers, on the memory graph and recall model from Milestones 2–3), now with accounts and private families, deployed to Kubernetes (GKE) with Pulumi behind HTTPS, with CD to the cluster and automated, gated retraining configured in GitHub Actions. 494 Python tests in 9 services plus 14 for the Pulumi program, 132 frontend tests, and browser and HTTP system tests; every Python suite is gated at 80% line coverage. Everything still runs locally with one command and no credentials.
+**Current state (end of Milestone 5):**
+- **The app:** eight views for family contributors, session companions and caregivers, on the memory graph and recall model from Milestones 2–3, now with accounts and private families. It runs locally with one command and no credentials.
+- **Deployment:** a Pulumi program deploys it to Kubernetes (GKE) behind HTTPS; CD and automated, gated retraining are configured in GitHub Actions but have not run on GitHub yet. The cloud copy is offline since Dec 15 ([Live deployment](#live-deployment)).
+- **Tests:** 509 Python tests in 9 services plus 14 for the Pulumi program, 138 frontend tests, 24 browser tests and 6 HTTP system tests; every Python suite is gated at 80% line coverage.
 
 Harvard AC215 (Productionizing AI) · Milestone 5 · LLM track (RAG pipeline + grounded chat) · Raadhay Patel & Zani Xu · Branch `milestone5`, submitted as `main`
 
@@ -14,13 +17,27 @@ Harvard AC215 (Productionizing AI) · Milestone 5 · LLM track (RAG pipeline + g
 
 - **Kubernetes on GKE, written in Pulumi** (Python): a zonal cluster with an autoscaling node pool (1–3 nodes), the four app services as Deployments, HTTPS through an Ingress with a Google-managed certificate: [Deploying to Kubernetes](#deploying-to-kubernetes-gke), [`src/deployment/pulumi/`](src/deployment/pulumi/README.md).
 - **Scaling, recorded**: `kubectl scale` to 6 api-service replicas left 4 pods Pending on one node; the cluster autoscaler added 2 nodes, all 6 ran; scaling back to 1 let it remove the idle nodes: [`docs/examples/k8s_scaling.log`](docs/examples/k8s_scaling.log).
-- **CD to Kubernetes**: after CI passes on a push to `main`, `cd.yml` builds the images at that commit, runs `pulumi up` (a rolling update) and smoke-tests the public URL: [CI/CD and automated retraining](#cicd-and-automated-retraining).
-- **Automated retraining**: `retrain.yml` runs the Vertex AI pipeline when the model code or the versioned data changes on `main`; only a model that passes the register gate is promoted, and a promotion starts CD: [Retraining and the gate](#retraining-and-the-gate).
+- **CD to Kubernetes** (configured; not yet run on GitHub): after CI passes on a push to `main`, `cd.yml` builds the images at that commit, runs `pulumi up` (a rolling update) and smoke-tests the public URL: [CI/CD and automated retraining](#cicd-and-automated-retraining).
+- **Automated retraining** (configured; not yet run on GitHub): `retrain.yml` runs the Vertex AI pipeline when the model code or the versioned data changes on `main`; only a model that passes the register gate is promoted, and a promotion starts CD: [Retraining and the gate](#retraining-and-the-gate).
 - **80% line coverage on every Python suite** (was 50%), enforced in CI, plus a test suite for the Pulumi program and an 80% gate on the frontend: [Testing](#testing).
 - **Pre-commit hooks**: ruff, ESLint, related Vitest tests, the unit tests of touched services, and safety checks (`make hooks`): [Pre-commit hooks](#pre-commit-hooks).
 - **Login and private families**: accounts, server-side sessions, families only their members can see, and members added by e-mail; the sample families stay readable by anyone: [Accounts and private families](#accounts-and-private-families).
 
 CD to GKE and the retraining workflow are configured, and the scripts they call have been run from a laptop, but the workflows have not run on GitHub yet: see [Known issues](#known-issues-and-limitations).
+
+## Why it's built this way
+
+Each choice below starts from a constraint of the problem; the linked page has the full reasoning and the numbers.
+
+- **Real memories of people with cognitive decline are out of reach, so the training data is synthetic.** They are private, health-adjacent photos and voices of whole families, we have no clinical partner or IRB approval, and recall data needs weeks between sessions. So code plans every fact of a synthetic family (v3: 299 families, text by three LLM providers), each simulated person gets a hidden memory strength and forgetting rule, and a simulator turns that into 403,264 cues from 332 people to train and test the recall model. Real data (a 10-person pilot) is a sanity check only, versioned with DVC in a private bucket, never in git or in the deployed app. [`docs/design.md` §8–9](docs/design.md#8-why-the-data-is-hard-to-get), [`docs/synthetic_data.md`](docs/synthetic_data.md).
+- **Healthy adults are the baseline and the first real data.** They are the people we can ethically recruit now, and a tool for early decline needs to know what normal recall looks like. The simulator covers healthy, mild-decline and moderate-decline profiles. The pilot follow-up shows why the baseline matters: all 50 cues were recalled unaided after 18–21 days, while the served model of the time predicted 0.51 and the simulator 0.44. [`docs/design.md` §1](docs/design.md#1-problem-and-one-story), [follow-up results](docs/collection/followup_results.md#results).
+- **There is no clinical score to optimise, so we built our own measures of recall.** A per-session report card (recall credit by hint level, hint cost, resonance, latency, coverage, a composite) is computed by one function, `reminisce_common/scoring.py`, for simulated sessions and for real ones in the Progress view. Model quality is measured on held-out families against the simulator's own ceiling, and policies are compared on the same simulated people with bootstrap CIs. Per-memory targets were written down before the v3 results. [`docs/evaluation_plan.md`](docs/evaluation_plan.md), [`docs/design.md` §11](docs/design.md#11-evaluation).
+- **Models guess, families know, so the two are stored apart.** Transcripts, photo descriptions and extractions are stored as unverified facts with their source; a database constraint makes a fact verified only if a family member supplied it, review adds a verified copy credited to that person, and conflicts are flagged, never resolved automatically. Session hints use only verified, undisputed facts, and the memory text Ask retrieves labels every model-written part as unverified ([screenshot](docs/screenshots/m5_memories_unverified_desktop.png)). [`docs/architecture.md`](docs/architecture.md#provenance-rules-the-core-safety-principle).
+- **Models are chosen by rules written before the results.** The recall model is the lowest validation log-loss with ECE ≤ 0.05, the simpler family wins within 0.005, and it must beat the per-memory baseline: that picked logistic regression on v2 and an MLP on 10× the data. The same rule is the deploy gate. Perception models were picked for what they return: word timestamps from Whisper (pauses, speech rate), structured JSON with a claimed source per field from `gpt-6.1-terra`, and a small local embedding model (no GPU, no cost). [`docs/model_selection.md`](docs/model_selection.md), [`docs/design.md` §4 and §10](docs/design.md#4-technical-architecture).
+- **Deploys must be repeatable by two students and by a robot.** One Pulumi program in Python creates the GKE cluster and every Kubernetes object, run the same way from a laptop (`make k8s-up`) and from CD, with its state in our bucket. Images are tagged with the commit, and the cloud signs in with Workload Identity (no key files). GKE Standard was chosen so node autoscaling is visible. [`docs/decisions_m5.md`](docs/decisions_m5.md#kubernetes-deployment), [`docs/examples/k8s_scaling.log`](docs/examples/k8s_scaling.log).
+- **Graders may not have an API key, so mock mode is the default.** Every model call goes through one adapter that, with `MOCK_MODELS=true`, replays real responses recorded once (keyed by a content hash, in `data/cache/`). `make setup && make run`, CI and the cloud demo all run with no key and still show real Whisper and `gpt-6.1-terra` outputs. [`docs/design.md` §4 Patterns](docs/design.md#patterns), [Quick start](#quick-start-no-api-key-needed).
+
+How the technologies fit together, layer by layer: [`docs/design.md` §4](docs/design.md#technologies-and-why).
 
 ## Milestone 5 requirements checklist
 
@@ -42,8 +59,9 @@ Every item in the Milestone 5 spec and every request from our TF (meeting of 12/
 | Automated retraining and deployment on new data or code | spec | `retrain.yml` on changes to the trainer, simulator, features, scoring, pipeline or `data/**/*.dvc`; a promotion starts `cd.yml` (configured; not yet run on GitHub) | [Retraining and the gate](#retraining-and-the-gate) |
 | Only models meeting thresholds are deployed; document metrics and thresholds | spec | the register gate: beat the per-memory baseline on validation AUC, ECE ≤ 0.05, beat production's log-loss on the same rows | [Retraining and the gate](#retraining-and-the-gate), [`docs/model_selection.md`](docs/model_selection.md) |
 | README: prerequisites, setup, deployment, usage and examples, known issues | spec, deliverable 1 | this file | [Quick start](#quick-start-no-api-key-needed), [Deploying to Kubernetes](#deploying-to-kubernetes-gke), [Usage](#usage), [Known issues](#known-issues-and-limitations) |
-| App hosted on GCP at a public URL (showcase) | spec, deliverable 5 | GKE behind a global static IP, so the URL (and a QR code) stays the same across deploys; Cloud Run as a fallback | [Live deployment](#live-deployment) |
+| App hosted on GCP at a public URL (showcase) | spec, deliverable 5 | GKE behind a global static IP, so the URL (and a QR code) stays the same across deploys; Cloud Run as a fallback. Offline since Dec 15: a Google Cloud billing problem suspended the project (see Live deployment) | [Live deployment](#live-deployment) |
 | Login and real families (narrative) | TF, 12/04 | accounts, private families, members by e-mail; cloud uploads off on the public demo by design | [Accounts and private families](#accounts-and-private-families) |
+| Model guesses stay distinct from confirmed facts; DB state, side effects and the search index tested | TF, M4 Q&A | nine invariants, each with where it is enforced and the test that proves it | [`docs/data_integrity.md`](docs/data_integrity.md) |
 | Drift monitoring and recall calibration | TF, 12/04: not required | not done in M5; listed under known issues and next steps | [Known issues](#known-issues-and-limitations) |
 
 ---
@@ -52,12 +70,13 @@ Every item in the Milestone 5 spec and every request from our TF (meeting of 12/
 
 | Deployment | URL | Updated by |
 |---|---|---|
-| GKE (primary, Milestone 5): app, with the API under `/api` | `GKE-URL-PENDING` | CD after CI on `main`, or `make k8s-up` |
-| Cloud Run (fallback, Milestones 3–4): app | https://frontend-xrfclq4icq-ue.a.run.app | `make deploy` by hand only |
-| Cloud Run: API (OpenAPI docs at `/docs`) | https://api-service-xrfclq4icq-ue.a.run.app | `make deploy` |
-| Cloud Run: recall-service | https://recall-service-xrfclq4icq-ue.a.run.app | `make deploy` |
+| GKE (primary, Milestone 5): app, with the API under `/api` | offline since Dec 15 (Google Cloud billing problem; see below) | `make k8s-up` (Pulumi); CD after CI on `main` once Actions runs |
+| Cloud Run (fallback, Milestones 3–4): app | https://frontend-xrfclq4icq-ue.a.run.app (offline since Dec 15) | `make deploy` by hand only |
+| Cloud Run: API (OpenAPI docs at `/docs`) | https://api-service-xrfclq4icq-ue.a.run.app (offline since Dec 15) | `make deploy` |
+| Cloud Run: recall-service | https://recall-service-xrfclq4icq-ue.a.run.app (offline since Dec 15) | `make deploy` |
 
-- **GKE URL.** The app is at `https://<static-ip>.sslip.io`; `make k8s-status` prints it with the certificate's status. The IP is a reserved global address, so the URL stays the same across deploys.
+- **GKE status.** The cluster was created and deployed with the Pulumi program from a laptop (`make deploy STEP=build`, `make k8s-up`); CD to GKE is configured but has not run on GitHub ([Known issues](#known-issues-and-limitations)). Since Dec 15 the whole cloud deployment is offline: a Google Cloud billing problem suspended the project (Cloud SQL shows `SUSPENDED`, the cluster is unreachable, Cloud Run returns errors), so there is no live URL to list. Locally, `make run` runs the same containers. Evidence that it ran: the recorded scaling run in [`docs/examples/k8s_scaling.log`](docs/examples/k8s_scaling.log) (2026-12-10, cluster `reminisce`, us-east1-b) and the setup in [`docs/deployment.md`](docs/deployment.md#kubernetes-gke-deployment--primary-from-milestone-5). `make k8s-up` recreates it in about 10 minutes.
+- **GKE URL, when the cluster is up.** The app is at `https://<static-ip>.sslip.io`; `make k8s-status` prints it with the certificate's status. The IP is a reserved global address, so the URL stays the same across deploys while the address is kept.
 - **What is public.** Only synthetic data is in the cloud. Anyone can read the sample families and create an account and a private family; uploads are off on the public demo (`PUBLIC_DEMO_UPLOADS` is not set), so no one can store photos of real people there.
 - **Both deployments share** the Cloud SQL database and the bucket. The database is paused between grading sessions with `make cloud-pause`; if a page loads but shows no families, it is paused.
 - **Mock mode in the cloud.** Ask replays recorded answers for the suggested questions and gives the template answer for anything else.
@@ -124,7 +143,7 @@ cd src/api-service && uv sync           # local virtual environment for one serv
 
 ## Usage
 
-In the app (http://localhost:3000 locally, or the GKE URL): pick a family with the family switch. **Family** has Upload, Review, Memories, Ask and Search; **Sessions** has Session, Progress and Schedule. The three sample families are readable without an account. **Sign in** (in the header) creates an account; from the account sheet you create a private family and, as its owner, add members by e-mail. Each view is described in [`docs/design.md` §2](docs/design.md#2-users-and-primary-flows).
+In the app (http://localhost:3000 locally, or the GKE URL): pick a family with the family switch. **Family** has Upload, Review, Memories, Ask and Search; **Sessions** has Session, Progress and Schedule. The three sample families are readable without an account. **Sign in** (in the header) creates an account; from the account sheet you create a private family and, as its owner, add members by e-mail ([sign in](docs/screenshots/m5_signin_desktop.png), [account sheet](docs/screenshots/m5_account_desktop.png)). Each view is described in [`docs/design.md` §2](docs/design.md#2-users-and-primary-flows).
 
 ### Accounts and private families
 
@@ -132,7 +151,7 @@ In the app (http://localhost:3000 locally, or the GKE URL): pick a family with t
 |---|---|
 | `POST /auth/signup` | create an account (`email`, `password` of 8+ characters, `display_name`) and sign in |
 | `POST /auth/login` / `POST /auth/logout` | sign in / out; the same 401 for an unknown e-mail and a wrong password |
-| `GET /auth/me` | the signed-in account and its families (401 when signed out) |
+| `GET /auth/me` | the signed-in account and its families (`null` when signed out) |
 | `POST /families` | create a private family (`name`, `focal_person`); the caller becomes its owner |
 | `POST /families/{id}/members` | owner only: add an existing account by e-mail; 202 whether or not the e-mail has an account |
 
@@ -178,7 +197,7 @@ https://<static-ip>.sslip.io  (global static IP, GKE Ingress, Google-managed cer
 | Part | What we use |
 |---|---|
 | Cluster | zonal GKE Standard cluster `reminisce` in us-east1-b |
-| Nodes | one node pool, e2-standard-2, cluster autoscaler 1–3 nodes; nodes run as `reminisce-gke-node` (logs, metrics, image pull only) |
+| Nodes | one node pool, e2-standard-2, cluster autoscaler 1–3 nodes (node-level only: no HorizontalPodAutoscaler; replicas are fixed per Deployment, 1 by default, or set by hand with `kubectl scale`); nodes run as `reminisce-gke-node` (logs, metrics, image pull only) |
 | Workloads | frontend, api-service, recall-service, data-processor: a Deployment and a ClusterIP Service each, rolling updates; only the frontend is reachable from outside |
 | Database | the Cloud SQL instance from Milestone 3, through Cloud SQL Auth Proxy native sidecars |
 | Schema | a migration Job named after the hash of the SQL files, so it runs once per change |
@@ -330,6 +349,10 @@ command that copies the results next to E1 and runs selection locally.
 ---
 
 ## Architecture
+
+![Reminisce system architecture](docs/figures/architecture.svg)
+
+**How the pieces work together.** Users reach the GKE cluster only through the HTTPS Ingress; nginx serves the React app and proxies `/api` to api-service. Uploads go to data-processor, which turns photos and voice notes into facts and retrieval chunks in Cloud SQL (pgvector), keeping every model output an unverified guess until a family member confirms it in the Review queue; Ask answers only from this family's retrieved memories, with citations. Offline, DVC-versioned synthetic datasets feed the Vertex AI pipeline, whose gate alone can promote the model recall-service serves, and GitHub Actions tests every push and is configured to deploy with Pulumi (not yet run on GitHub). PNG for slides: [`docs/figures/architecture.png`](docs/figures/architecture.png).
 
 The full design (user flows, data flow, sequence diagrams, API contract) is in [`docs/design.md`](docs/design.md). The same containers run locally under Docker Compose, on GKE (Milestone 5) and on Cloud Run (the fallback). Boxes name the local service; the GKE and Cloud Run names are in the table below.
 
@@ -513,11 +536,11 @@ cue it now, from 17 features built by one function shared by training and servin
   (`sim-8567dcad-4da811`, the experiments' data) and got the same validation numbers as the
   selection (AUC 0.664, log-loss 0.633, ECE 0.011), so the result reproduced. The gate re-scored
   the M3 logistic model on the same validation rows (AUC 0.654, log-loss 0.640); the MLP beat
-  it and was promoted (`recall-mlp:v39`). recall-service on Cloud Run now serves
+  it and was promoted (`recall-mlp:v39`). recall-service (Cloud Run and GKE) serves
   `mlp-sim-8567dcad-4da811-kn9ivuvw`. Caveat: the split is by hashed order, so adding v3's
   families moved 4 of the logistic's v2 training families into the new validation set, which
   flatters the logistic in this comparison; the MLP still won. A fixed-threshold hash split
-  is planned for M5.
+  was planned for M5 and is not done yet ([Known issues](#known-issues-and-limitations)).
 
 E3 ran as four parallel Vertex AI custom jobs (`reminisce-e3-<family>-20261202-014233`); every
 run, with its W&B link, is in [`docs/examples/experiments_v3.md`](docs/examples/experiments_v3.md).
@@ -671,19 +694,19 @@ Every route in one table: [`docs/design.md` §7](docs/design.md#7-api-contract-s
 
 | Suite | Tests | Line coverage | Gate in CI |
 |---|---:|---:|---|
-| api-service | 122 | 98% | ≥ 80% |
-| common | 81 | 89% | ≥ 80% |
-| data-collector | 57 | 91% | ≥ 80% |
-| data-processor | 52 | 93% | ≥ 80% |
+| api-service | 125 | 98% | ≥ 80% |
+| common | 91 | 89% | ≥ 80% |
+| data-collector | 58 | 91% | ≥ 80% |
+| data-processor | 53 | 93% | ≥ 80% |
 | synthetic-generator | 57 | 95% | ≥ 80% |
 | session-simulator | 24 | 98% | ≥ 80% |
 | model-training | 72 | 92% | ≥ 80% |
 | model-deploy (recall-service) | 16 | 99% | ≥ 80% |
 | ml-workflow | 13 | 99% | ≥ 80% |
-| **9 Python services** | **494** | 89–99% | ≥ 80% each |
+| **9 Python services** | **509** | 89–99% | ≥ 80% each |
 | Pulumi program (`src/deployment/pulumi`, Pulumi mocks) | 14 | 90% | ≥ 80% |
-| frontend (Vitest + Testing Library) | 132 | 97.1% | ≥ 80% |
-| browser end to end (Playwright, desktop + phone, axe) | 11 flows × 2 = 22 | | must pass |
+| frontend (Vitest + Testing Library) | 138 | 97.3% | ≥ 80% |
+| browser end to end (Playwright, desktop + phone, axe) | 12 flows × 2 = 24 | | must pass |
 | HTTP system (`tests/system/`) | 6 | | must pass |
 
 - Measured locally on the current commit in mock mode against Postgres 17 + pgvector; CI recomputes them on every push and pull request and fails any suite below 80% of lines.
@@ -723,6 +746,8 @@ CI runs the same tools on every push and pull request, so a commit made without 
 
 | Evidence | Link |
 |---|---|
+| App: sign in, the account sheet with a private family, that family on a phone | [`m5_signin_desktop.png`](docs/screenshots/m5_signin_desktop.png), [`m5_account_desktop.png`](docs/screenshots/m5_account_desktop.png), [`m5_private_family_phone.png`](docs/screenshots/m5_private_family_phone.png) (all M5 shots: [`docs/screenshots/README.md`](docs/screenshots/README.md#milestone-5)) |
+| App: model guesses kept apart from confirmed facts, and a guess confirmed in Review | [`m5_memories_unverified_desktop.png`](docs/screenshots/m5_memories_unverified_desktop.png), [`m5_review_confirm_desktop.png`](docs/screenshots/m5_review_confirm_desktop.png) |
 | Kubernetes scaling (1 node → 3 nodes for 6 api-service replicas → back to 1) | [`docs/examples/k8s_scaling.log`](docs/examples/k8s_scaling.log), recorded by `make k8s-scale-demo` on 2026-12-10 |
 | Coverage per suite | [Testing](#testing); the CI run page shows the same table once Actions runs again |
 | CI, CD and retrain runs on GitHub | none yet: Actions is blocked by a billing issue ([Known issues](#known-issues-and-limitations)) |
@@ -745,7 +770,7 @@ one: [`docs/screenshots/README.md`](docs/screenshots/README.md)):
 |---|---|
 | CI run page with the test and coverage summary | [`m4_ci_run.png`](docs/screenshots/m4_ci_run.png): [green CI run on `4129f21`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/47227629717), all 16 jobs, with the tests and coverage table the summary job writes to the run page. The first CI run on GitHub failed and caught a Linux-only upload-folder permission bug, fixed in `847fcd0` |
 | Playwright HTML report (artifact `playwright-report`) | [`m4_ci_playwright_report.png`](docs/screenshots/m4_ci_playwright_report.png): 22 of 22 passed (11 flows x desktop + phone) in CI |
-| CD run (deploy + smoke test) | [`m4_cd_run.png`](docs/screenshots/m4_cd_run.png): [CD run on `4129f21`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/47228316419) (build, migrate, deploy, smoke test) and the deployed recall-service serving the MLP; [first CD run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46816708140) (build, migrate, deploy, smoke test, all green; keyless via Workload Identity Federation); [automatic CD run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46820994666) started by a green CI run (`workflow_run`) |
+| CD run to Cloud Run, Milestone 4 (deploy + smoke test; CD to GKE has not run on GitHub) | [`m4_cd_run.png`](docs/screenshots/m4_cd_run.png): [CD run on `4129f21`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/47228316419) (build, migrate, deploy, smoke test) and the deployed recall-service serving the MLP; [first CD run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46816708140) (build, migrate, deploy, smoke test, all green; keyless via Workload Identity Federation); [automatic CD run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46820994666) started by a green CI run (`workflow_run`) |
 | The app on Cloud Run after CD | [`m4_cloud_session_desktop.png`](docs/screenshots/m4_cloud_session_desktop.png) (an adaptive session; the served MLP gives the predicted chance), [`m4_cloud_ask_phone.png`](docs/screenshots/m4_cloud_ask_phone.png), [`m4_cloud_memories_desktop.png`](docs/screenshots/m4_cloud_memories_desktop.png); monitoring: [`m4_cloud_monitoring.png`](docs/screenshots/m4_cloud_monitoring.png) |
 | W&B v2-vs-v3 comparison | [`docs/examples/experiments_v2_v3.md`](docs/examples/experiments_v2_v3.md) (every v3 run links to W&B). The W&B project is private, so there is no public report; the comparison tables and figures are committed in that page |
 
@@ -767,19 +792,29 @@ results in [`docs/m3_results.md`](docs/m3_results.md).
 
 ## Known issues and limitations
 
-Open items we know about at the end of Milestone 5, so nobody has to find them.
+Open items we know about at the end of Milestone 5 (December 15, 2026), so nobody has to find them. Reminisce is not a medical device: it makes no diagnosis and measures no cognitive score.
 
 | Area | Issue | Plan |
 |---|---|---|
-| CI/CD | GitHub Actions is blocked by an account billing issue, and `main` did not exist yet, so CD to GKE and `retrain.yml` have not run on GitHub; there is no green run to show for them. Their steps were run from a laptop (`make deploy STEP=build`, `make k8s-up`, `make k8s-smoke`, `make pipeline-run`) | fix billing, make `main` the default branch, push, and record the first CI, CD and retrain runs |
+| CI/CD | GitHub Actions on our repository is blocked by an account billing issue, so CI has not run on `milestone5` (the last green CI run is Milestone 4's), and CD to GKE and `retrain.yml` have never run on GitHub; there is no run to show for them. `main` did not exist when they were written. Their steps were run from a laptop instead (`make deploy STEP=build`, `make k8s-up`, `make k8s-smoke`, `make pipeline-run`), and every suite passes locally ([Testing](#testing)) | fix billing, make `main` the default branch, merge `milestone5` through a pull request, and record the first CI, CD and retrain runs |
+| CI/CD | `retrain.yml` trains on the inputs recorded in `gs://<bucket>/datasets/sim-inputs/latest.json`; `make data-push` (or `make synth-push`) must run once to write that file before the workflow can run | run `make data-push` once with cloud credentials |
 | Deployment | The HTTPS name `<ip>.sslip.io` depends on sslip.io, a third-party DNS service, for the managed certificate; if it is down, the name does not resolve | a domain of our own (the Pulumi program takes one in place of sslip.io) |
-| Deployment | The Cloud Run fallback runs the code of its last `make deploy` (Milestone 4 unless redeployed), with no login; CD does not update it | redeploy with `make deploy`, or delete it once GKE has run through a showcase |
+| Deployment | The cloud deployment (GKE, Cloud SQL, Cloud Run) is offline since Dec 15 because a Google Cloud billing problem suspended the project, so there is no live URL; GKE costs money while it exists, unlike Cloud Run, which scales to zero | `make k8s-up` recreates it ([Live deployment](#live-deployment)) |
+| Deployment | The Cloud Run fallback runs the code of its last `make deploy` (Milestone 4 unless redeployed), with no login; CD does not update it. It shares the Cloud SQL database with GKE, so a private family created through the GKE app would be visible to anyone through the Milestone 4 Cloud Run app | redeploy it at the current commit, or delete its services, before private families exist in the cloud ([`docs/deployment.md`](docs/deployment.md#cloud-run-deployment--fallback)) |
+| Deployment | No GKE screenshots: the evidence for the cluster is the recorded scaling log and the deploy scripts, not the Console | take `m5_gke_workloads.png` when the cluster is next up ([`docs/screenshots/README.md`](docs/screenshots/README.md)) |
 | Uploads | Uploads are off on the public cloud demo by design (`PUBLIC_DEMO_UPLOADS` unset): sign-up is open, so anyone could otherwise store photos of real people. Real data stays out of the cloud (`REAL_IN_CLOUD=false`) | turn on only with consent, retention and abuse limits in place |
 | Monitoring | The dashboard, the 5xx alert and the request metrics cover Cloud Run, not GKE | GKE request metrics and an alert on the Ingress |
 | Security | IAM is not fully least-privilege: CD's `reminisce-deploy` account holds Kubernetes Engine Admin on the project and can administer `reminisce-run`'s IAM, so that `pulumi up` can create the cluster and the Workload Identity binding | narrower custom roles once the deployment stops changing |
+| Security | No Kubernetes NetworkPolicies (they need Dataplane V2 or Calico on the cluster); only the frontend is exposed. recall-service and the trainer load sklearn models with joblib, which runs code from the file, so write access to our bucket or W&B project means code execution there | NetworkPolicies on a cluster with enforcement; a non-executable model format |
+| Accounts | No password reset, e-mail verification or invitation e-mails (they need an e-mail sender); a member must already have an account before the owner adds them | an e-mail provider |
+| Cloud demo | The cloud runs in mock mode with no OpenAI key: Ask replays recorded answers for the suggested questions and gives a template answer (the top memories and their verified facts) for anything else | a key in Secret Manager, with a cost cap |
+| Model | The recall model is trained and tested on simulated people only, so every model number holds under our simulator's assumptions (three forgetting rules, a spacing effect, hint benefits) | calibrate on real sessions as they accumulate |
 | Model | The per-memory trajectory target is not met (correlation 0.172 vs 0.5), and recent memories are under-predicted (−0.050) | modelling work beyond the course |
+| Model | The adaptive policy's gain is tiny on v3 (+0.002 composite [+0.001, +0.003]), and its default (selection only, start at the open prompt) was chosen after seeing the M3 comparison, so it still needs confirming on fresh data | confirm on new simulated people and real sessions |
+| Model | The train/validation split is by hashed order, so adding families moves some old training families into validation; the M4 gate comparison flattered the old logistic model (the MLP still won) | a fixed-threshold hash split |
 | Model | Calibration on real data is open: the M3 logistic model (mean p 0.512) and the simulator (0.44) both under-predict the pilot's real unaided recall (1.0); the MLP has not been scored on the follow-up. Drift monitoring is not built (our TF agreed neither was required for M5) | calibrate when more real sessions exist |
 | Data | The follow-up rows (`data-v4`) were scored by two models with a rubric cross-check; no person reviewed them | a human pass over the 50 rows; wave 3 reviewed by a person |
+| Data | The real data is small (10 healthy young adults, 50 memories, 50 follow-up cues, all recalled unaided), so it is a sanity check, not an evaluation; v3's 299 generated families have placeholder photos and silent voice notes, so the perception models were exercised at scale only on v2 (30 families) and the pilot | more real families; real media for a v3 subset |
 | Review | Two memories decided "same memory" are recorded but not merged: a merge would join two recall histories ([why](docs/decisions_m4.md#acting-on-review-decisions)) | linking in three bands, recalibrated from decisions |
 | Ask | The score floor (0.62) has a thin margin on the seed families (lowest memory question 0.630, highest unrelated 0.611); one unrelated question still retrieves a memory | recalibrate if the embedding model or chunk template changes |
 | Calibration | Threshold calibration on generated families runs on stub processor outputs (no recorded responses for them) | re-run with recorded responses |

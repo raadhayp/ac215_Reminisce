@@ -106,6 +106,7 @@ export default function ReviewTab({ familyId }) {
       toast(message)
       queue.reload()
       flags.reload()
+      people.reload() // a confirmed or merged person changes the reviewer list
     } catch (error) {
       if (error.status === 403) setReadOnly(error.message)
       else toast(error.message, { tone: 'danger' })

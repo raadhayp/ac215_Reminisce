@@ -3,7 +3,7 @@
     POST /auth/signup        create an account and log in
     POST /auth/login         log in (sets the session cookie)
     POST /auth/logout        end the session (deletes it server-side)
-    GET  /auth/me            the logged-in account and its families, or 401
+    GET  /auth/me            the logged-in account and its families, or null
     POST /families           create a private family; the caller becomes its owner
     POST /families/{id}/members   the owner adds another account by e-mail
 
@@ -220,9 +220,13 @@ def me(
     account: dict | None = Depends(current_account),
     conn: psycopg.Connection = Depends(get_conn, scope="function"),
 ):
-    """The logged-in account and its families; 401 when not logged in."""
+    """The logged-in account and its families; null when not logged in.
+
+    200 null rather than 401: being signed out is a normal state the page checks on every load,
+    not an error, so the browser does not log a failed request for it.
+    """
     if account is None:
-        raise HTTPException(status_code=401, detail="not logged in")
+        return None
     return account_view(conn, account)
 
 

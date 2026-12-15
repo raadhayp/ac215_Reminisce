@@ -192,7 +192,8 @@ def suggested(
         "last_session_at": last,
         "min_gap_days": MIN_GAP_DAYS,
         "due": due,
-        "model_available": model_version is not None,
+        # null when there is nothing to predict for, so the UI never calls that an outage
+        "model_available": (model_version is not None) if memories else None,
         "model_version": model_version,
         "next_scheduled": _out(upcoming) if upcoming else None,
         "message": message,

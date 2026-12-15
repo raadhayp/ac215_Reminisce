@@ -105,7 +105,7 @@ def test_login_logout_and_wrong_password(client, other):
     ).status_code == 200
     assert other.get("/auth/me").status_code == 200
     assert other.post("/auth/logout").status_code == 204
-    assert other.get("/auth/me").status_code == 401
+    assert other.get("/auth/me").json() is None
     assert client.get("/auth/me").status_code == 200  # the first browser's session survives
 
 
@@ -115,7 +115,7 @@ def test_logout_ends_the_session_server_side(client, other):
     token = client.cookies["reminisce_session"]
     client.post("/auth/logout")
     other.cookies.set("reminisce_session", token)
-    assert other.get("/auth/me").status_code == 401
+    assert other.get("/auth/me").json() is None
 
 
 def test_expired_session_is_ignored(client, settings):
@@ -123,13 +123,13 @@ def test_expired_session_is_ignored(client, settings):
     signup(client)
     with db.connect(settings) as conn:
         db.execute_global(conn, "UPDATE login_sessions SET expires_at = now() - interval '1 s'")
-    assert client.get("/auth/me").status_code == 401
+    assert client.get("/auth/me").json() is None
 
 
 def test_garbage_cookie_is_just_anonymous(client):
     """An unknown token is treated as not logged in, not as an error."""
     client.cookies.set("reminisce_session", "made-up")
-    assert client.get("/auth/me").status_code == 401
+    assert client.get("/auth/me").json() is None
     assert client.get("/families").status_code == 200
 
 
@@ -242,6 +242,42 @@ def test_secure_cookie_uses_the_host_prefix(client, monkeypatch):
         assert "Secure" in cookie and "Path=/" in cookie and "Domain" not in cookie
     finally:
         get_settings.cache_clear()
+
+
+def test_a_private_memory_never_reaches_a_non_member(client, other, settings):
+    """Data integrity (d): a private family's memory text, chunk and photo are served only to
+    its members, through search, Ask, memories and media, and never in another family's search."""
+    from conftest import _event
+
+    signup(client)
+    fam = make_family(client)
+    with db.connect(settings) as conn:
+        event, media = _event(conn, fam, "Private picnic", "Secret Cove", "1999", [], [])
+    ask = {"message": "Tell me about the picnic at Secret Cove"}
+    search = {"family_id": fam, "query": "picnic at Secret Cove", "k": 5}
+    urls = [
+        f"/families/{fam}/memories",
+        f"/families/{fam}/memories/{event}",
+        f"/families/{fam}/media/{media}",
+        f"/families/{fam}/review",
+    ]
+
+    hits = client.post("/retrieve", json=search).json()["results"]
+    assert [h["event_id"] for h in hits] == [event]  # the member sees it
+    assert (
+        client.post(f"/families/{fam}/chat", json=ask).json()["citations"][0]["event_id"] == event
+    )
+    assert all(client.get(u).status_code == 200 for u in urls)
+
+    signup(other, email="eve@example.com", name="Eve")
+    assert other.post("/retrieve", json=search).status_code == 404
+    assert other.post(f"/families/{fam}/chat", json=ask).status_code == 404
+    assert [other.get(u).status_code for u in urls] == [404] * len(urls)
+    for demo in ("fam-a", "fam-b"):  # family_id filters search and Ask, so nothing crosses over
+        found = other.post("/retrieve", json={**search, "family_id": demo}).json()["results"]
+        assert event not in {h["event_id"] for h in found}
+        cited = other.post(f"/families/{demo}/chat", json=ask).json()["citations"]
+        assert event not in {c["event_id"] for c in cited}
 
 
 def test_a_family_stays_private_without_members(client, other, settings):

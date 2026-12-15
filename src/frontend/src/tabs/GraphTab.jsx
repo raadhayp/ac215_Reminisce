@@ -7,6 +7,7 @@ import { Card } from '../components/Card.jsx'
 import { FactBadge } from '../components/FactBadge.jsx'
 import { PageHeader } from '../components/PageHeader.jsx'
 import { Sheet } from '../components/Sheet.jsx'
+import { plural } from './practice.js'
 
 const PERIOD_LABELS = {
   childhood: 'Childhood',
@@ -23,6 +24,16 @@ const SOURCE_LABELS = {
   transcript: 'from voice note',
   vlm: 'from photo model',
   llm_inferred: 'AI inferred',
+}
+
+// The memory's own date and place can be a model guess (nobody typed one); say so unless a
+// family member gave that value, the same rule as the search chunk's Place line.
+function unverifiedMark(memory, field, value) {
+  const { verified, conflicts } = memory.facts
+  const given =
+    verified.some((f) => f.field === field && f.value === value) ||
+    conflicts.some((c) => c.field === field && c.facts.some((f) => f.value === value))
+  return value && !given ? ' (unverified)' : ''
 }
 
 function formatDate(value) {
@@ -110,7 +121,8 @@ export function MemoryDetail({ memory }) {
     <div className="detail">
       <p className="memory__period">
         {PERIOD_LABELS[memory.life_period]}, {formatDate(memory.approx_date)}
-        {memory.place ? `, ${memory.place}` : ''}
+        {unverifiedMark(memory, 'date', memory.approx_date)}
+        {memory.place ? `, ${memory.place}${unverifiedMark(memory, 'place', memory.place)}` : ''}
       </p>
       {photos[0] && (
         <figure className="print print--detail">
@@ -204,9 +216,15 @@ function MemoryCard({ memory, onOpen, index }) {
         <div className="memory__text">
           <span className="memory__period">
             {PERIOD_LABELS[memory.life_period]}, {formatDate(memory.approx_date)}
+            {unverifiedMark(memory, 'date', memory.approx_date)}
           </span>
           <h3>{memory.title}</h3>
-          {memory.place && <p className="memory__place">{memory.place}</p>}
+          {memory.place && (
+            <p className="memory__place">
+              {memory.place}
+              {unverifiedMark(memory, 'place', memory.place)}
+            </p>
+          )}
           <PeopleChips people={memory.people} />
           <div className="memory__badges">
             <FactBadge kind="verified" count={verified.length} />
@@ -259,7 +277,7 @@ function PeoplePanel({ familyId }) {
                       <li key={p.id}>
                         <span className="people__name">{p.canonical_name} ?</span>
                         <span className="people__meta">
-                          in {p.memories} {p.memories === 1 ? 'memory' : 'memories'}
+                          {p.memories ? `in ${plural(p.memories, 'memory', 'memories')}` : 'not in any memory yet'}
                         </span>
                       </li>
                     ))}

@@ -64,7 +64,7 @@ that opens a `Sheet`:
 After signing in or out, or creating a family, the app reloads the account and the family list;
 a new family opens straight away, and signing out drops a private family from the screen.
 Errors appear inline under the form (`role="alert"`). The session itself is an HttpOnly cookie
-the page never reads; `GET /auth/me` answering 401 means signed out, and the sample families
+the page never reads; `GET /auth/me` answering `null` means signed out, and the sample families
 work either way.
 - `viewport-fit=cover` with `env(safe-area-inset-*)` padding everywhere, so content clears
   notches and the home indicator. There is no horizontal scroll at 360px (checked at 375, 768
