@@ -22,6 +22,20 @@ Harvard AC215 (Productionizing AI) · Milestone 5 · LLM track (RAG pipeline + g
 
 CD to GKE and the retraining workflow are configured, and the scripts they call have been run from a laptop, but the workflows have not run on GitHub yet: see [Known issues](#known-issues-and-limitations).
 
+## Why it's built this way
+
+Each choice below starts from a constraint of the problem; the linked page has the full reasoning and the numbers.
+
+- **Real memories of people with cognitive decline are out of reach, so the training data is synthetic.** They are private, health-adjacent photos and voices of whole families, we have no clinical partner or IRB approval, and recall data needs weeks between sessions. So code plans every fact of a synthetic family (v3: 299 families, text by three LLM providers), each simulated person gets a hidden memory strength and forgetting rule, and a simulator turns that into 403,264 cues from 332 people to train and test the recall model. Real data (a 10-person pilot) is a sanity check only, kept in DVC and never in git or the cloud. [`docs/design.md` §8–9](docs/design.md#8-why-the-data-is-hard-to-get), [`docs/synthetic_data.md`](docs/synthetic_data.md).
+- **Healthy adults are the baseline and the first real data.** They are the people we can ethically recruit now, and a tool for early decline needs to know what normal recall looks like. The simulator covers healthy, mild-decline and moderate-decline profiles. The pilot follow-up shows why the baseline matters: all 50 cues were recalled unaided after 18–21 days, while the served model of the time predicted 0.51 and the simulator 0.44. [`docs/design.md` §1](docs/design.md#1-problem-and-one-story), [follow-up results](docs/collection/followup_results.md#results).
+- **There is no clinical score to optimise, so we built our own measures of recall.** A per-session report card (recall credit by hint level, hint cost, resonance, latency, coverage, a composite) is computed by one function, `reminisce_common/scoring.py`, for simulated sessions and for real ones in the Progress view. Model quality is measured on held-out families against the simulator's own ceiling, and policies are compared on the same simulated people with bootstrap CIs. Per-memory targets were written down before the v3 results. [`docs/evaluation_plan.md`](docs/evaluation_plan.md), [`docs/design.md` §11](docs/design.md#11-evaluation).
+- **Models guess, families know, so the two are stored apart.** Transcripts, photo descriptions and extractions are stored as unverified facts with their source; a database constraint makes a fact verified only if a family member supplied it, review adds a verified copy credited to that person, and conflicts are flagged, never resolved automatically. Session hints use only verified, undisputed facts, and the memory text Ask retrieves labels every model-written part as unverified. [`docs/architecture.md`](docs/architecture.md#provenance-rules-the-core-safety-principle).
+- **Models are chosen by rules written before the results.** The recall model is the lowest validation log-loss with ECE ≤ 0.05, the simpler family wins within 0.005, and it must beat the per-memory baseline: that picked logistic regression on v2 and an MLP on 10× the data. The same rule is the deploy gate. Perception models were picked for what they return: word timestamps from Whisper (pauses, speech rate), structured JSON with a claimed source per field from `gpt-6.1-terra`, and a small local embedding model (no GPU, no cost). [`docs/model_selection.md`](docs/model_selection.md), [`docs/design.md` §4 and §10](docs/design.md#4-technical-architecture).
+- **Deploys must be repeatable by two students and by a robot.** One Pulumi program in Python creates the GKE cluster and every Kubernetes object, run the same way from a laptop (`make k8s-up`) and from CD, with its state in our bucket. Images are tagged with the commit, and the cloud signs in with Workload Identity (no key files). GKE Standard was chosen so node autoscaling is visible. [`docs/decisions_m5.md`](docs/decisions_m5.md#kubernetes-deployment), [`docs/examples/k8s_scaling.log`](docs/examples/k8s_scaling.log).
+- **Graders may not have an API key, so mock mode is the default.** Every model call goes through one adapter that, with `MOCK_MODELS=true`, replays real responses recorded once (keyed by a content hash, in `data/cache/`). `make setup && make run`, CI and the cloud demo all run with no key and still show real Whisper and `gpt-6.1-terra` outputs. [`docs/design.md` §4 Patterns](docs/design.md#patterns), [Quick start](#quick-start-no-api-key-needed).
+
+How the technologies fit together, layer by layer: [`docs/design.md` §4](docs/design.md#technologies-and-why).
+
 ## Milestone 5 requirements checklist
 
 Every item in the Milestone 5 spec and every request from our TF (meeting of 12/04), and where it is.
@@ -42,7 +56,7 @@ Every item in the Milestone 5 spec and every request from our TF (meeting of 12/
 | Automated retraining and deployment on new data or code | spec | `retrain.yml` on changes to the trainer, simulator, features, scoring, pipeline or `data/**/*.dvc`; a promotion starts `cd.yml` (configured; not yet run on GitHub) | [Retraining and the gate](#retraining-and-the-gate) |
 | Only models meeting thresholds are deployed; document metrics and thresholds | spec | the register gate: beat the per-memory baseline on validation AUC, ECE ≤ 0.05, beat production's log-loss on the same rows | [Retraining and the gate](#retraining-and-the-gate), [`docs/model_selection.md`](docs/model_selection.md) |
 | README: prerequisites, setup, deployment, usage and examples, known issues | spec, deliverable 1 | this file | [Quick start](#quick-start-no-api-key-needed), [Deploying to Kubernetes](#deploying-to-kubernetes-gke), [Usage](#usage), [Known issues](#known-issues-and-limitations) |
-| App hosted on GCP at a public URL (showcase) | spec, deliverable 5 | GKE behind a global static IP, so the URL (and a QR code) stays the same across deploys; Cloud Run as a fallback | [Live deployment](#live-deployment) |
+| App hosted on GCP at a public URL (showcase) | spec, deliverable 5 | GKE behind a global static IP, so the URL (and a QR code) stays the same across deploys; Cloud Run as a fallback. The cluster was taken down after the showcase to stop billing | [Live deployment](#live-deployment) |
 | Login and real families (narrative) | TF, 12/04 | accounts, private families, members by e-mail; cloud uploads off on the public demo by design | [Accounts and private families](#accounts-and-private-families) |
 | Drift monitoring and recall calibration | TF, 12/04: not required | not done in M5; listed under known issues and next steps | [Known issues](#known-issues-and-limitations) |
 
@@ -52,12 +66,13 @@ Every item in the Milestone 5 spec and every request from our TF (meeting of 12/
 
 | Deployment | URL | Updated by |
 |---|---|---|
-| GKE (primary, Milestone 5): app, with the API under `/api` | `GKE-URL-PENDING` | CD after CI on `main`, or `make k8s-up` |
+| GKE (primary, Milestone 5): app, with the API under `/api` | not live: the cluster was taken down after the Dec 14 showcase to stop billing (see below) | `make k8s-up` (Pulumi); CD after CI on `main` once Actions runs |
 | Cloud Run (fallback, Milestones 3–4): app | https://frontend-xrfclq4icq-ue.a.run.app | `make deploy` by hand only |
 | Cloud Run: API (OpenAPI docs at `/docs`) | https://api-service-xrfclq4icq-ue.a.run.app | `make deploy` |
 | Cloud Run: recall-service | https://recall-service-xrfclq4icq-ue.a.run.app | `make deploy` |
 
-- **GKE URL.** The app is at `https://<static-ip>.sslip.io`; `make k8s-status` prints it with the certificate's status. The IP is a reserved global address, so the URL stays the same across deploys.
+- **GKE status.** The cluster was created and deployed with the Pulumi program from a laptop (`make deploy STEP=build`, `make k8s-up`); CD to GKE is configured but has not run on GitHub ([Known issues](#known-issues-and-limitations)). After the Dec 14 showcase the cluster was taken down to stop its billing, so there is no live GKE URL to list. Evidence that it ran: the recorded scaling run in [`docs/examples/k8s_scaling.log`](docs/examples/k8s_scaling.log) (2026-12-10, cluster `reminisce`, us-east1-b) and the setup in [`docs/deployment.md`](docs/deployment.md#kubernetes-gke-deployment--primary-from-milestone-5). `make k8s-up` recreates it in about 10 minutes.
+- **GKE URL, when the cluster is up.** The app is at `https://<static-ip>.sslip.io`; `make k8s-status` prints it with the certificate's status. The IP is a reserved global address, so the URL stays the same across deploys while the address is kept.
 - **What is public.** Only synthetic data is in the cloud. Anyone can read the sample families and create an account and a private family; uploads are off on the public demo (`PUBLIC_DEMO_UPLOADS` is not set), so no one can store photos of real people there.
 - **Both deployments share** the Cloud SQL database and the bucket. The database is paused between grading sessions with `make cloud-pause`; if a page loads but shows no families, it is paused.
 - **Mock mode in the cloud.** Ask replays recorded answers for the suggested questions and gives the template answer for anything else.
@@ -513,11 +528,11 @@ cue it now, from 17 features built by one function shared by training and servin
   (`sim-8567dcad-4da811`, the experiments' data) and got the same validation numbers as the
   selection (AUC 0.664, log-loss 0.633, ECE 0.011), so the result reproduced. The gate re-scored
   the M3 logistic model on the same validation rows (AUC 0.654, log-loss 0.640); the MLP beat
-  it and was promoted (`recall-mlp:v39`). recall-service on Cloud Run now serves
+  it and was promoted (`recall-mlp:v39`). recall-service (Cloud Run and GKE) serves
   `mlp-sim-8567dcad-4da811-kn9ivuvw`. Caveat: the split is by hashed order, so adding v3's
   families moved 4 of the logistic's v2 training families into the new validation set, which
   flatters the logistic in this comparison; the MLP still won. A fixed-threshold hash split
-  is planned for M5.
+  was planned for M5 and is not done yet ([Known issues](#known-issues-and-limitations)).
 
 E3 ran as four parallel Vertex AI custom jobs (`reminisce-e3-<family>-20261202-014233`); every
 run, with its W&B link, is in [`docs/examples/experiments_v3.md`](docs/examples/experiments_v3.md).
@@ -767,19 +782,29 @@ results in [`docs/m3_results.md`](docs/m3_results.md).
 
 ## Known issues and limitations
 
-Open items we know about at the end of Milestone 5, so nobody has to find them.
+Open items we know about at the end of Milestone 5 (December 15, 2026), so nobody has to find them. Reminisce is not a medical device: it makes no diagnosis and measures no cognitive score.
 
 | Area | Issue | Plan |
 |---|---|---|
-| CI/CD | GitHub Actions is blocked by an account billing issue, and `main` did not exist yet, so CD to GKE and `retrain.yml` have not run on GitHub; there is no green run to show for them. Their steps were run from a laptop (`make deploy STEP=build`, `make k8s-up`, `make k8s-smoke`, `make pipeline-run`) | fix billing, make `main` the default branch, push, and record the first CI, CD and retrain runs |
+| CI/CD | GitHub Actions on our repository is blocked by an account billing issue, so CI has not run on `milestone5` (the last green CI run is Milestone 4's), and CD to GKE and `retrain.yml` have never run on GitHub; there is no run to show for them. `main` did not exist when they were written. Their steps were run from a laptop instead (`make deploy STEP=build`, `make k8s-up`, `make k8s-smoke`, `make pipeline-run`), and every suite passes locally ([Testing](#testing)) | fix billing, make `main` the default branch, merge `milestone5` through a pull request, and record the first CI, CD and retrain runs |
+| CI/CD | `retrain.yml` trains on the inputs recorded in `gs://<bucket>/datasets/sim-inputs/latest.json`; `make data-push` (or `make synth-push`) must run once to write that file before the workflow can run | run `make data-push` once with cloud credentials |
 | Deployment | The HTTPS name `<ip>.sslip.io` depends on sslip.io, a third-party DNS service, for the managed certificate; if it is down, the name does not resolve | a domain of our own (the Pulumi program takes one in place of sslip.io) |
-| Deployment | The Cloud Run fallback runs the code of its last `make deploy` (Milestone 4 unless redeployed), with no login; CD does not update it | redeploy with `make deploy`, or delete it once GKE has run through a showcase |
+| Deployment | The GKE cluster is down: it was taken down after the Dec 14 showcase to stop billing, so there is no live GKE URL; GKE costs money while it exists, unlike Cloud Run, which scales to zero | `make k8s-up` recreates it ([Live deployment](#live-deployment)) |
+| Deployment | The Cloud Run fallback runs the code of its last `make deploy` (Milestone 4 unless redeployed), with no login; CD does not update it. It shares the Cloud SQL database with GKE, so a private family created through the GKE app would be visible to anyone through the Milestone 4 Cloud Run app | redeploy it at the current commit, or delete its services, before private families exist in the cloud ([`docs/deployment.md`](docs/deployment.md#cloud-run-deployment--fallback)) |
+| Deployment | No GKE screenshots: the evidence for the cluster is the recorded scaling log and the deploy scripts, not the Console | take `m5_gke_workloads.png` when the cluster is next up ([`docs/screenshots/README.md`](docs/screenshots/README.md)) |
 | Uploads | Uploads are off on the public cloud demo by design (`PUBLIC_DEMO_UPLOADS` unset): sign-up is open, so anyone could otherwise store photos of real people. Real data stays out of the cloud (`REAL_IN_CLOUD=false`) | turn on only with consent, retention and abuse limits in place |
 | Monitoring | The dashboard, the 5xx alert and the request metrics cover Cloud Run, not GKE | GKE request metrics and an alert on the Ingress |
 | Security | IAM is not fully least-privilege: CD's `reminisce-deploy` account holds Kubernetes Engine Admin on the project and can administer `reminisce-run`'s IAM, so that `pulumi up` can create the cluster and the Workload Identity binding | narrower custom roles once the deployment stops changing |
+| Security | No Kubernetes NetworkPolicies (they need Dataplane V2 or Calico on the cluster); only the frontend is exposed. recall-service and the trainer load sklearn models with joblib, which runs code from the file, so write access to our bucket or W&B project means code execution there | NetworkPolicies on a cluster with enforcement; a non-executable model format |
+| Accounts | No password reset, e-mail verification or invitation e-mails (they need an e-mail sender); a member must already have an account before the owner adds them | an e-mail provider |
+| Cloud demo | The cloud runs in mock mode with no OpenAI key: Ask replays recorded answers for the suggested questions and gives a template answer (the top memories and their verified facts) for anything else | a key in Secret Manager, with a cost cap |
+| Model | The recall model is trained and tested on simulated people only, so every model number holds under our simulator's assumptions (three forgetting rules, a spacing effect, hint benefits) | calibrate on real sessions as they accumulate |
 | Model | The per-memory trajectory target is not met (correlation 0.172 vs 0.5), and recent memories are under-predicted (−0.050) | modelling work beyond the course |
+| Model | The adaptive policy's gain is tiny on v3 (+0.002 composite [+0.001, +0.003]), and its default (selection only, start at the open prompt) was chosen after seeing the M3 comparison, so it still needs confirming on fresh data | confirm on new simulated people and real sessions |
+| Model | The train/validation split is by hashed order, so adding families moves some old training families into validation; the M4 gate comparison flattered the old logistic model (the MLP still won) | a fixed-threshold hash split |
 | Model | Calibration on real data is open: the M3 logistic model (mean p 0.512) and the simulator (0.44) both under-predict the pilot's real unaided recall (1.0); the MLP has not been scored on the follow-up. Drift monitoring is not built (our TF agreed neither was required for M5) | calibrate when more real sessions exist |
 | Data | The follow-up rows (`data-v4`) were scored by two models with a rubric cross-check; no person reviewed them | a human pass over the 50 rows; wave 3 reviewed by a person |
+| Data | The real data is small (10 healthy young adults, 50 memories, 50 follow-up cues, all recalled unaided), so it is a sanity check, not an evaluation; v3's 299 generated families have placeholder photos and silent voice notes, so the perception models were exercised at scale only on v2 (30 families) and the pilot | more real families; real media for a v3 subset |
 | Review | Two memories decided "same memory" are recorded but not merged: a merge would join two recall histories ([why](docs/decisions_m4.md#acting-on-review-decisions)) | linking in three bands, recalibrated from decisions |
 | Ask | The score floor (0.62) has a thin margin on the seed families (lowest memory question 0.630, highest unrelated 0.611); one unrelated question still retrieves a memory | recalibrate if the embedding model or chunk template changes |
 | Calibration | Threshold calibration on generated families runs on stub processor outputs (no recorded responses for them) | re-run with recorded responses |
