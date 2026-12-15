@@ -131,7 +131,7 @@ The next memory to cue, chosen by the recall model and the shared policy
 never cued, come first, so every memory is cued at least once every 5 sessions (the coverage rule), then the one whose predicted p is closest to 0.6. The start hint level is 0
 (the open prompt) by default (`ADAPTIVE_START_LEVELS=zero`). With
 `ADAPTIVE_START_LEVELS=spec` it comes from p (≥ 0.7 → 0, 0.5–0.7 → 1, 0.3–0.5 → 2, < 0.3 → 3);
-see [`m3_results.md`](m3_results.md) for why the default changed. With `session_id`,
+see [`m3_results.md`](history/m3_results.md) for why the default changed. With `session_id`,
 memories already cued in that session are skipped; when none is left the response is 409. The hint ladder is the same as the baseline's:
 verified, non-conflicting family facts only.
 
@@ -332,7 +332,7 @@ Everything waiting for a family member:
   titles, dates and places. Decide them with
   `POST /families/{id}/duplicate-candidates/{candidate_id}/decision`. The decision is
   recorded and a pair decided `different` is never suggested again; memories are not merged
-  (see [`decisions_m4.md`](decisions_m4.md#acting-on-review-decisions)).
+  (see [`decisions_m4.md`](history/decisions_m4.md#acting-on-review-decisions)).
 - `conflicts`: verified facts from different relatives that disagree (same `conflict_group`).
   They are shown, never resolved automatically.
 - `people_to_confirm`: people the pipeline created from a name it could not match.

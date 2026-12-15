@@ -12,12 +12,12 @@ linked; nothing here is computed by hand.
 | Real: team pilot | 2 | 11 | DVC → GCS (private) | tag `data-v2.1` |
 | Real: pilot batch, 10 people | 10 | 50 (50 photos, 50 voice clips, 67 min of speech) | DVC → GCS (private) | tag **`data-v3`** |
 
-- **Pilot batch** ([`examples/pilot_summary.md`](examples/pilot_summary.md)): all 10 consented
+- **Pilot batch** ([`examples/pilot_summary.md`](../examples/pilot_summary.md)): all 10 consented
   to storage and external models; 100 of 100 media items processed with real models, 0
   failures; local retrieval check 10 of 10 at rank 1; total model cost about $1.37. Real data
   stays out of the cloud deployment.
 - **Generated data validation** (Milestone 3 part 1): 11 automatic checks per family, report
-  in [`examples/synthetic_report_v2.md`](examples/synthetic_report_v2.md).
+  in [`examples/synthetic_report_v2.md`](../examples/synthetic_report_v2.md).
 - **Simulated sessions for the recall model**: data version `sim-61252b2a-da44f9`, 33 families
   (3 seed + 30 generated, each with hidden ground truth), 5,940 sessions, 40,626 cues. Split by
   family 60/20/20.
@@ -27,7 +27,7 @@ linked; nothing here is computed by hand.
 All runs are in W&B, project
 [`raadhaypatel-work/reminisce-recall`](https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall)
 (73 experiment runs in E1–E5, 41 of them the E3 sweeps, plus the final test run). Full tables:
-[`examples/experiments.md`](examples/experiments.md).
+[`examples/experiments.md`](../examples/experiments.md).
 
 **E1, which model family** (validation, default settings):
 
@@ -54,7 +54,7 @@ calibration on power-law families (ECE 0.013) and loses some on retrograde-gradi
 **E5, more data** (logistic, validation AUC): 25% of training families 0.637 → 50% 0.660 →
 100% 0.664. Gains flatten after half the families.
 
-**Selection rule** (written in [`model_selection.md`](model_selection.md) before E1–E3 ran):
+**Selection rule** (written in [`model_selection.md`](../model_selection.md) before E1–E3 ran):
 lowest validation log-loss among each family's best tuned run; ECE at most 0.05; within 0.005,
 the simpler model wins (HLR < logistic < MLP < LightGBM); the winner must beat the per-memory
 rate on AUC.
@@ -67,11 +67,11 @@ rate on validation AUC (0.664 vs 0.621).
 **Test set, scored once:** AUC 0.633, log-loss 0.667, ECE 0.041 (8,612 cues). The simulator's own
 hidden probability scores AUC 0.725 on the same cues, so that is the most any model could reach.
 
-![Reliability on test](examples/figures/calibration_test.png)
+![Reliability on test](../examples/figures/calibration_test.png)
 
 ## 3. Evaluation
 
-**Scoring one session** ([`evaluation_plan.md`](evaluation_plan.md#scoring-one-session-a-report-card)).
+**Scoring one session** ([`evaluation_plan.md`](../evaluation_plan.md#scoring-one-session-a-report-card)).
 Example: simulated `fam-okafor`, baseline policy, seed 1, session index 10 (the 11th session),
 from `data/simulated/current` (`sim-61252b2a-da44f9`), scored with
 `trainer.evaluate.session_report`:
@@ -112,9 +112,9 @@ seeds = 140 units, 30 sessions each; paired difference vs. the fixed-hint baseli
 - The pre-registered policy loses under all three weightings and in every forgetting rule and
   every profile.
 - Selection only wins overall and under all three weightings (sensitivity table in
-  [`examples/experiments.md`](examples/experiments.md)), but not in every group. Per group
+  [`examples/experiments.md`](../examples/experiments.md)), but not in every group. Per group
   (composite difference vs. baseline, 95% CI, from
-  [`policy.json`](../src/model-training/experiments/results/policy.json)):
+  [`policy.json`](../../src/model-training/experiments/results/policy.json)):
 
   | Group | Δ composite |
   |---|---|
@@ -129,13 +129,13 @@ seeds = 140 units, 30 sessions each; paired difference vs. the fixed-hint baseli
   For power-law families and healthy-baseline people we cannot tell selection only from the
   baseline.
 
-![Session score over sessions, per profile](examples/figures/trajectory.png)
+![Session score over sessions, per profile](../examples/figures/trajectory.png)
 
 **Limits.** Simulated people are not real people: the comparison measures behaviour under our
 simulator's assumptions (three forgetting rules, a spacing effect, hint benefits). (family,
 seed) units from one family are not independent, so CIs are somewhat narrow. The 10-person
 pilot has no recall attempts yet; the follow-up session
-([`collection/followup_session.md`](collection/followup_session.md)) produces the first real
+([`collection/followup_session.md`](../collection/followup_session.md)) produces the first real
 ones, as a sanity check rather than evidence.
 
 ## 4. Cloud
@@ -152,7 +152,7 @@ ones, as a sanity check rather than evidence.
 | Model registry | W&B artifact `recall-logistic:v18`, alias `production`; files at `gs://reminisce-dvc-rmz/models/recall/logistic-sim-61252b2a-da44f9-45xet5bd/` |
 | Vertex AI Model Registry | Same model (`recall-logistic:v18`, W&B run `45xet5bd`) uploaded as `reminisce-recall`, model ID `6039206154024779776`, version 1, pointing at the folder above. Stored only: recall-service serves it, no Vertex endpoint is deployed |
 | W&B project | https://forge.coreweave.com/wandb/raadhaypatel-work/reminisce-recall |
-| Monitoring | Dashboard "Reminisce (M3)" (7 charts), 4 log-based metrics, 1 alert on api-service 5xx ([`monitoring.md`](monitoring.md)) |
+| Monitoring | Dashboard "Reminisce (M3)" (7 charts), 4 log-based metrics, 1 alert on api-service 5xx ([`monitoring.md`](../monitoring.md)) |
 | Smoke test | `make smoke-cloud`: `/health`, `/model`, `/predict` (p = 0.565 on the example row) and the adaptive next-cue (`policy: adaptive`) all answer |
 
 Only synthetic data is in the cloud; the pilot stays in the private bucket via DVC.

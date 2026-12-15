@@ -10,7 +10,7 @@ dependencies = [
     "uvicorn>=0.54,<0.55",
     # What the trainer's model code (trainer/io.py, trainer/models/) needs to load and predict,
     # at the trainer's own version ranges. The code itself is put on the path, not installed,
-    # so training-only packages stay out of this image (docs/decisions_m3.md).
+    # so training-only packages stay out of this image (docs/history/decisions_m3.md).
     "numpy>=2.5,<3",
     "scipy>=1.18,<2",
     "pandas>=3.1,<4",

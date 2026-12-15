@@ -270,7 +270,7 @@ belongs to no photo of the family is not caught.
   for `/adaptive/next-cue` and `/recall-predictions`, and falls back to the baseline if it is
   down ([`api.md`](api.md)).
 - The session simulator and `model-training` train the model offline from hidden ground truth;
-  the Vertex AI pipeline runs the same steps ([`m3_results.md`](m3_results.md)).
+  the Vertex AI pipeline runs the same steps ([`m3_results.md`](history/m3_results.md)).
 - Milestone 5 note: this diagram and this section predate GKE. From Milestone 5 the same
   containers run on a GKE cluster created by a Pulumi program, with Cloud Run kept as a manual
   fallback; see [`deployment.md`](deployment.md#kubernetes-gke-deployment--primary-from-milestone-5)
@@ -362,7 +362,7 @@ Accounts, sessions and failures are not family data, so they have no `family_id`
 
 ## Design decisions (Milestone 2)
 
-Milestone 3 decisions are in [`decisions_m3.md`](decisions_m3.md).
+Milestone 3 decisions are in [`decisions_m3.md`](history/decisions_m3.md).
 
 | Decision | Why |
 |---|---|

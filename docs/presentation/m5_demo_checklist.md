@@ -66,10 +66,10 @@ shows the data version and counts of this seed-only ingest.
 | 1, 0:00 | Raadhay's move-in-day photo (his own; any personal photo works) |
 | 1, 0:15 | title card "Reminisce: a memory companion" |
 | 2 | constraints slide: three rows *Constraint → Decision* (text in the script) |
-| 3 | the architecture figure: [`figures/architecture.png`](figures/architecture.png) (1920 px; open [`figures/architecture.svg`](figures/architecture.svg) in a browser for sharp zooms) |
-| 3, deployment | zones ② and ⑥ of [`figures/architecture.png`](figures/architecture.png), [`examples/k8s_scaling.log`](examples/k8s_scaling.log), [`screenshots/m5_cd_run.png`](screenshots/m5_cd_run.png), and <https://34-117-222-47.sslip.io> open in a tab |
-| 5 | evaluation slide (three rows), challenge slide (two columns), [`examples/figures/trajectory.png`](examples/figures/trajectory.png) |
-| 6 | end card: "Reminisce · Raadhay Patel and Zani Xu · github.com/raadhayp/ac215_Reminisce" with [`screenshots/m5_qr.png`](screenshots/m5_qr.png) |
+| 3 | the architecture figure: [`figures/architecture.png`](../figures/architecture.png) (1920 px; open [`figures/architecture.svg`](../figures/architecture.svg) in a browser for sharp zooms) |
+| 3, deployment | zones ② and ⑥ of [`figures/architecture.png`](../figures/architecture.png), [`examples/k8s_scaling.log`](../examples/k8s_scaling.log), [`screenshots/m5_cd_run.png`](../screenshots/m5_cd_run.png), and <https://34-117-222-47.sslip.io> open in a tab |
+| 5 | evaluation slide (three rows), challenge slide (two columns), [`examples/figures/trajectory.png`](../examples/figures/trajectory.png) |
+| 6 | end card: "Reminisce · Raadhay Patel and Zani Xu · github.com/raadhayp/ac215_Reminisce" with [`screenshots/m5_qr.png`](../screenshots/m5_qr.png) |
 
 ## 2. Shot list: the demo (script part 4, 3:08–4:58)
 
@@ -90,7 +90,7 @@ afterwards. Expected text on screen is in *italics*.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Ask answers with a bullet list ("Here are the memories that best match…") instead of the 1992/1993 answer | the jollof detail was confirmed before asking (the recorded answer is keyed on the chunk text) | Review → *Recently confirmed* → **Undo** as Ada Bell, then ask again. If it still lists, cut to [`screenshots/m4_ask_citation_desktop.png`](screenshots/m4_ask_citation_desktop.png) captioned "Milestone 4 screenshot" |
+| Ask answers with a bullet list ("Here are the memories that best match…") instead of the 1992/1993 answer | the jollof detail was confirmed before asking (the recorded answer is keyed on the chunk text) | Review → *Recently confirmed* → **Undo** as Ada Bell, then ask again. If it still lists, cut to [`screenshots/m4_ask_citation_desktop.png`](../screenshots/m4_ask_citation_desktop.png) captioned "Milestone 4 screenshot" |
 | The Lagos question gets an answer instead of *No memory found* | a chunk scored above the threshold | skip that half of 4.2 and drop the line "Ask about something nobody shared…" |
 | Review buttons are greyed out | no reviewer chosen | choose **Ada Bell (daughter)** in *Who is reviewing?* |
 | A banner says the family is read-only, or a 403 toast | the stack was started with `PUBLIC_DEMO=true` | `make down`, set `PUBLIC_DEMO=false` in `.env`, `FRONTEND_PORT=3001 make run` |
@@ -98,7 +98,7 @@ afterwards. Expected text on screen is in *italics*.
 | The cue says *Recall model unavailable: this cue comes from the baseline order.* | recall-service is not running | `docker compose ps`; restart the stack. If there is no time, keep the take and say "if the model is down, the session falls back to a fixed order" (that is the designed fallback) |
 | *Nothing more to revisit in this session* | every memory was already cued in this session | **End session** and start a new one |
 | Progress shows more than one session | earlier takes recorded sessions (they cannot be undone) | fine for the video ("Session 2"); for a clean slate, `make demo-reset FAMILY=fam-okafor CONFIRM=1` ([above](#reset-before-recording)), then reload the browser. Not `make clean`: that also deletes the pilot families |
-| The whole local stack will not start | | record parts 1-3 and 5-6 anyway; for part 4 use the Milestone 4 screenshots in [`screenshots/`](screenshots/README.md) (`m4_memories_desktop.png`, `m4_review_desktop.png`, `m4_ask_citation_desktop.png`, `m4_session_desktop.png`, `m4_progress_desktop.png`, `m4_schedule_desktop.png`), captioned "Milestone 4 screenshots", and say so in the narration |
+| The whole local stack will not start | | record parts 1-3 and 5-6 anyway; for part 4 use the Milestone 4 screenshots in [`screenshots/`](../screenshots/README.md) (`m4_memories_desktop.png`, `m4_review_desktop.png`, `m4_ask_citation_desktop.png`, `m4_session_desktop.png`, `m4_progress_desktop.png`, `m4_schedule_desktop.png`), captioned "Milestone 4 screenshots", and say so in the narration |
 
 ## 4. Reset between takes
 

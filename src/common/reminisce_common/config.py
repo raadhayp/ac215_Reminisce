@@ -78,7 +78,7 @@ class Settings(BaseSettings):
     recall_timeout_s: float = 2.0
     # How the adaptive policy picks the start hint level: "zero" (always the open prompt; the
     # model only picks the memory) or "spec" (start level from predicted p). "zero" is the
-    # default since the policy comparison (post-hoc; see docs/decisions_m3.md).
+    # default since the policy comparison (post-hoc; see docs/history/decisions_m3.md).
     adaptive_start_levels: Literal["spec", "zero"] = "zero"
     # Public cloud demo: writes to the demo (seed and synthetic) families are refused (403);
     # sessions and Ask still work. Members of a private family may write to it (deps.py).
