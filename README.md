@@ -193,7 +193,7 @@ https://<static-ip>.sslip.io  (global static IP, GKE Ingress, Google-managed cer
 | Part | What we use |
 |---|---|
 | Cluster | zonal GKE Standard cluster `reminisce` in us-east1-b |
-| Nodes | one node pool, e2-standard-2, cluster autoscaler 1–3 nodes; nodes run as `reminisce-gke-node` (logs, metrics, image pull only) |
+| Nodes | one node pool, e2-standard-2, cluster autoscaler 1–3 nodes (node-level only: no HorizontalPodAutoscaler; replicas are fixed per Deployment, 1 by default, or set by hand with `kubectl scale`); nodes run as `reminisce-gke-node` (logs, metrics, image pull only) |
 | Workloads | frontend, api-service, recall-service, data-processor: a Deployment and a ClusterIP Service each, rolling updates; only the frontend is reachable from outside |
 | Database | the Cloud SQL instance from Milestone 3, through Cloud SQL Auth Proxy native sidecars |
 | Schema | a migration Job named after the hash of the SQL files, so it runs once per change |
@@ -760,7 +760,7 @@ one: [`docs/screenshots/README.md`](docs/screenshots/README.md)):
 |---|---|
 | CI run page with the test and coverage summary | [`m4_ci_run.png`](docs/screenshots/m4_ci_run.png): [green CI run on `4129f21`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/47227629717), all 16 jobs, with the tests and coverage table the summary job writes to the run page. The first CI run on GitHub failed and caught a Linux-only upload-folder permission bug, fixed in `847fcd0` |
 | Playwright HTML report (artifact `playwright-report`) | [`m4_ci_playwright_report.png`](docs/screenshots/m4_ci_playwright_report.png): 22 of 22 passed (11 flows x desktop + phone) in CI |
-| CD run (deploy + smoke test) | [`m4_cd_run.png`](docs/screenshots/m4_cd_run.png): [CD run on `4129f21`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/47228316419) (build, migrate, deploy, smoke test) and the deployed recall-service serving the MLP; [first CD run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46816708140) (build, migrate, deploy, smoke test, all green; keyless via Workload Identity Federation); [automatic CD run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46820994666) started by a green CI run (`workflow_run`) |
+| CD run to Cloud Run, Milestone 4 (deploy + smoke test; CD to GKE has not run on GitHub) | [`m4_cd_run.png`](docs/screenshots/m4_cd_run.png): [CD run on `4129f21`](https://github.com/raadhayp/ac215_Reminisce/actions/runs/47228316419) (build, migrate, deploy, smoke test) and the deployed recall-service serving the MLP; [first CD run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46816708140) (build, migrate, deploy, smoke test, all green; keyless via Workload Identity Federation); [automatic CD run](https://github.com/raadhayp/ac215_Reminisce/actions/runs/46820994666) started by a green CI run (`workflow_run`) |
 | The app on Cloud Run after CD | [`m4_cloud_session_desktop.png`](docs/screenshots/m4_cloud_session_desktop.png) (an adaptive session; the served MLP gives the predicted chance), [`m4_cloud_ask_phone.png`](docs/screenshots/m4_cloud_ask_phone.png), [`m4_cloud_memories_desktop.png`](docs/screenshots/m4_cloud_memories_desktop.png); monitoring: [`m4_cloud_monitoring.png`](docs/screenshots/m4_cloud_monitoring.png) |
 | W&B v2-vs-v3 comparison | [`docs/examples/experiments_v2_v3.md`](docs/examples/experiments_v2_v3.md) (every v3 run links to W&B). The W&B project is private, so there is no public report; the comparison tables and figures are committed in that page |
 
