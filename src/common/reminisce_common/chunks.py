@@ -55,6 +55,7 @@ class ChunkInput:
     people: list[str]
     facts: list[ChunkFact]
     scenes: list[str] = field(default_factory=list)
+    aliases: dict[str, list[str]] = field(default_factory=dict)  # canonical name -> aliases
 
 
 def build_chunk_text(chunk: ChunkInput) -> str:
@@ -77,7 +78,8 @@ def build_chunk_text(chunk: ChunkInput) -> str:
 
     def label(field: str, value: str) -> str:
         # The event's place and people can come from a model guess; say so unless family gave it.
-        return value if (field, value) in given else f"{value} (unverified)"
+        names = [value, *chunk.aliases.get(value, [])] if field == "person" else [value]
+        return value if any((field, n) in given for n in names) else f"{value} (unverified)"
 
     people = [label("person", p) for p in sorted(set(chunk.people))]
     lines += [
@@ -150,7 +152,7 @@ def rebuild_chunk(
     }
     people = db.fetch_all(
         conn,
-        """SELECT p.canonical_name FROM event_people ep JOIN people p ON p.id = ep.person_id
+        """SELECT p.canonical_name, p.aliases FROM event_people ep JOIN people p ON p.id = ep.person_id
            WHERE p.family_id = %(family_id)s AND ep.event_id = %(id)s""",
         family_id=family_id,
         id=event_id,
@@ -180,6 +182,8 @@ def rebuild_chunk(
                 for f in facts
             ],
             scenes=[scene_text(SceneDescription.model_validate(s)) for s in scenes],
+            # A verified fact may name a person by an old or merged name (see merge_person).
+            aliases={p["canonical_name"]: p["aliases"] for p in people},
         )
     )
     with log_step(logger, "embed", item_id=item_id, model=settings.embedding_model):
